@@ -5,6 +5,7 @@ import com.ajustor.mushoku.client.chant.ChantController;
 import com.ajustor.mushoku.client.config.ClientConfig;
 import com.ajustor.mushoku.client.hud.CameraShake;
 import com.ajustor.mushoku.client.hud.ScreenFlash;
+import com.ajustor.mushoku.client.hud.ChargeHud;
 import com.ajustor.mushoku.client.hud.MagicHud;
 import com.ajustor.mushoku.client.screen.GrimoireScreen;
 import com.ajustor.mushoku.client.screen.RaceScreen;
@@ -65,6 +66,7 @@ public final class MushokuClient implements ClientModInitializer {
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("magic"), MagicHud::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("flash"), ScreenFlash::extract);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("charge"), ChargeHud::extract);
 
 		ClientTickEvents.END_CLIENT_TICK.register(MushokuClient::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -81,6 +83,8 @@ public final class MushokuClient implements ClientModInitializer {
 					ScreenFlash.add(payload.color(), payload.flash());
 					ScreenFlash.dim(payload.dim());
 				});
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.ChargeStatus.TYPE,
+				(payload, context) -> ChargeHud.update(payload.formed(), payload.charge(), payload.color()));
 		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.CreateResult.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof SpellCreatorScreen screen) {
 				screen.result(payload.success(), payload.message());

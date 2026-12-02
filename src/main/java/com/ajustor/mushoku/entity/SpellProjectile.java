@@ -6,6 +6,7 @@ import com.ajustor.mushoku.magic.SpellEffects;
 import com.ajustor.mushoku.magic.SpellForm;
 import com.ajustor.mushoku.magic.SpellVisuals;
 import com.ajustor.mushoku.registry.MkEntities;
+import com.ajustor.mushoku.world.Terrain;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -38,6 +39,11 @@ public class SpellProjectile extends ThrowableProjectile {
 
 	private float damage;
 	private int pierced;
+	/** Ce qu'un obus perceur peut encore creuser (en blocs), et la largeur de son tunnel. */
+	private float drill;
+	private float drillRadius;
+	/** Un perceur ne frappe chaque créature qu'une fois. */
+	private final java.util.Set<java.util.UUID> struck = new java.util.HashSet<>();
 
 	public SpellProjectile(EntityType<? extends SpellProjectile> type, Level level) {
 		super(type, level);
@@ -68,6 +74,25 @@ public class SpellProjectile extends ThrowableProjectile {
 		return SpellForm.values()[Mth.clamp(entityData.get(FORM), 0, SpellForm.values().length - 1)];
 	}
 
+	/** Fait de ce projectile un perceur : il traverse les créatures et creuse {@code depth} blocs de roche. */
+	public void drill(float depth, float radius) {
+		drill = depth;
+		drillRadius = radius;
+	}
+
+	public boolean drilling() {
+		return drill > 0;
+	}
+
+	/** L'obus a creusé {@code depth} blocs de plus. */
+	public void drilled(float depth) {
+		drill -= depth;
+	}
+
+	public float damage() {
+		return damage;
+	}
+
 	public float power() {
 		return entityData.get(POWER);
 	}
@@ -75,6 +100,9 @@ public class SpellProjectile extends ThrowableProjectile {
 	@Override
 	protected double getDefaultGravity() {
 		// La pierre retombe un peu ; le reste file droit.
+		if (drilling()) {
+			return 0;
+		}
 		return element() == Element.EARTH && form() == SpellForm.BALL ? 0.01 : 0;
 	}
 
@@ -85,6 +113,20 @@ public class SpellProjectile extends ThrowableProjectile {
 
 	@Override
 	public void tick() {
+		if (drill > 0 && level() instanceof ServerLevel level) {
+			// L'obus vrille dans la roche : il creuse devant lui le tunnel où il va passer.
+			Vec3 motion = getDeltaMovement();
+			int dug = Terrain.sweep(level, position(), position().add(motion), drillRadius, getOwner());
+			if (dug > 0) {
+				drill -= (float) motion.length();
+				if (tickCount % 2 == 0) {
+					level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.STONE_BREAK,
+							net.minecraft.sounds.SoundSource.PLAYERS, 1.6f, 0.5f);
+				}
+				level.sendParticles(MkParticles.spark(0xFFE0B0, 0.25f, 6), true, true, getX(), getY(), getZ(), 6, 0.3, 0.3, 0.3, 0.4);
+				SpellVisuals.shake(level, position(), 12, 0.15f);
+			}
+		}
 		super.tick();
 		if (level().isClientSide()) {
 			trail();
@@ -112,14 +154,57 @@ public class SpellProjectile extends ThrowableProjectile {
 		if (random.nextInt(3) == 0) {
 			level().addParticle(SpellVisuals.accent(element), getX(), getY(), getZ(), 0, 0, 0);
 		}
+		if (form() == SpellForm.LANCE && element == Element.EARTH) {
+			windSpiral(motion, power);
+		}
+		if (form() == SpellForm.BALL && element == Element.WATER) {
+			// La boule d'eau ruisselle en vol : des gouttes s'en détachent et tombent.
+			double spread = 0.3 + Math.min(2, power * 0.08);
+			for (int i = 0; i < 3; i++) {
+				level().addParticle(MkParticles.splash(0x3F8FE0, 0.14f, 20), getX() + random.nextGaussian() * spread,
+						getY() - spread * 0.5, getZ() + random.nextGaussian() * spread, motion.x * 0.3, -0.05, motion.z * 0.3);
+			}
+		}
 		if (form() == SpellForm.LANCE) {
 			// La lance laisse un sillage d'air déchiré.
 			level().addParticle(MkParticles.spark(0xFFFFFF, 0.16f, 8), getX(), getY(), getZ(), 0, 0, 0);
 		}
 	}
 
+	/** Le vent arraché par l'obus qui tourne : des filets d'air qui s'enroulent derrière lui en s'évasant. */
+	private void windSpiral(Vec3 motion, float power) {
+		if (motion.lengthSqr() < 1e-4) {
+			return;
+		}
+		Vec3 dir = motion.normalize();
+		Vec3 side = dir.cross(new Vec3(0, 1, 0));
+		side = side.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : side.normalize();
+		Vec3 up = side.cross(dir).normalize();
+		double base = 0.25 + Math.min(2, power * 0.04);
+		for (int strand = 0; strand < 4; strand++) {
+			for (int s = 0; s < 5; s++) {
+				double a = tickCount * 1.3 + strand * Math.PI / 2 + s * 0.7;
+				double r = base * (1 + s * 0.45);
+				Vec3 p = position().subtract(dir.scale(s * 0.7)).add(side.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r));
+				level().addParticle(MkParticles.glow(s < 2 ? 0xFFFFFF : 0xD8E8F0, 0.12f, 5), p.x, p.y, p.z, 0, 0, 0);
+			}
+		}
+		if (random.nextInt(2) == 0) {
+			level().addParticle(MkParticles.smoke(0xC8BFB0, 0.6f, 12), getX() - dir.x * 1.5, getY() - dir.y * 1.5,
+					getZ() - dir.z * 1.5, 0, 0, 0);
+		}
+	}
+
+	@Override
+	protected boolean canHitEntity(net.minecraft.world.entity.Entity entity) {
+		return super.canHitEntity(entity) && !struck.contains(entity.getUUID());
+	}
+
 	@Override
 	protected void onHitEntity(EntityHitResult hit) {
+		if (drilling()) {
+			struck.add(hit.getEntity().getUUID());
+		}
 		super.onHitEntity(hit);
 		if (level() instanceof ServerLevel level) {
 			SpellEffects.projectileHitEntity(level, this, hit.getEntity(), damage);
@@ -139,8 +224,8 @@ public class SpellProjectile extends ThrowableProjectile {
 		super.onHit(hit);
 		if (!level().isClientSide()) {
 			// Une lance puissante transperce une première cible.
-			boolean pierce = hit.getType() == HitResult.Type.ENTITY && form() == SpellForm.LANCE && power() >= 2
-					&& pierced++ < 1;
+			boolean pierce = drilling() || hit.getType() == HitResult.Type.ENTITY && form() == SpellForm.LANCE
+					&& power() >= 2 && pierced++ < 1;
 			if (!pierce) {
 				discard();
 			}

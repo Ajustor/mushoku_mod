@@ -204,7 +204,8 @@ public final class ChantController {
 	/** Le lancer sans incantation (muei). */
 	public static void castSilently() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) {
+		// La touche tenue maintient le sort déjà lancé : elle ne le relance pas.
+		if (mc.player == null || holding) {
 			return;
 		}
 		MagicData data = MagicState.get(mc.player);

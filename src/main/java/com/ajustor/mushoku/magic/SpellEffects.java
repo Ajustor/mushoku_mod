@@ -10,6 +10,7 @@ import com.ajustor.mushoku.particle.MkParticles;
 import com.ajustor.mushoku.entity.SpellProjectile;
 import com.ajustor.mushoku.world.BlockFx;
 import com.ajustor.mushoku.world.MagicTasks;
+import com.ajustor.mushoku.world.Terrain;
 import com.ajustor.mushoku.world.MagicWeather;
 import com.ajustor.mushoku.world.TemporaryBlocks;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -76,7 +78,6 @@ public final class SpellEffects {
 	/** Le temps entre deux salves d'un sort instantané maintenu (0 : le sort dure de lui-même). */
 	private static int repeatInterval(SpellForm form) {
 		return switch (form) {
-			case BALL, LANCE -> 10;
 			case BOLT -> 30;
 			case BURST -> 50;
 			case CLEANSE -> 20;
@@ -104,19 +105,17 @@ public final class SpellEffects {
 	// ---- Boules et lances ---------------------------------------------------------------------
 
 	private static void projectile(ServerLevel level, ServerPlayer player, Spell spell, float multiplier) {
-		boolean lance = spell.form() == SpellForm.LANCE;
-		float damage = (4 + 2.5f * spell.power()) * multiplier * (lance ? 1.6f : 1f);
-		SpellProjectile shot = new SpellProjectile(level, player, spell.element(), spell.form(),
-				spell.power() * multiplier, damage);
-		shot.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, lance ? 3.2f : 1.6f, lance ? 0.2f : 0.8f);
-		level.addFreshEntity(shot);
-		BlockFx.body(level, shot, spell.element(), lance, spell.power() * multiplier, shot.getDeltaMovement());
+		Charging.cast(player, spell, multiplier);
 	}
 
 	public static void projectileHitEntity(ServerLevel level, SpellProjectile shot, Entity target, float damage) {
 		Entity owner = shot.getOwner();
 		if (target == owner) {
 			return;
+		}
+		if (shot.drilling()) {
+			// L'obus perceur ne laisse aucun répit : il traverse, quelle que soit la garde de la cible.
+			target.setInvulnerableTime(0);
 		}
 		hurt(level, shot, owner, target, damage, shot.element());
 		if (shot.element() == Element.WATER && shot.form() == SpellForm.LANCE && target instanceof LivingEntity living) {
@@ -125,14 +124,136 @@ public final class SpellEffects {
 			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 2));
 		}
 		impact(level, shot.position(), shot.element(), shot.power());
+		if (!shot.drilling()) {
+			blast(level, shot, shot.position(), target);
+		}
 	}
 
 	public static void projectileHitBlock(ServerLevel level, SpellProjectile shot, BlockHitResult hit) {
+		// Un perceur qui bute (roche trop dure, bord du monde) s'arrête là et éclate.
+		shot.drilled(Float.MAX_VALUE);
 		impact(level, hit.getLocation(), shot.element(), shot.power());
+		blast(level, shot, hit.getLocation(), null);
+	}
+
+	/**
+	 * L'explosion d'un projectile puissant : un cratère (feu et terre), et une onde qui frappe et
+	 * projette tout autour, d'autant plus loin que le tir était chargé.
+	 */
+	private static void blast(ServerLevel level, SpellProjectile shot, Vec3 at, Entity alreadyHit) {
+		Entity owner = shot.getOwner();
+		if (shot.element() == Element.WATER && shot.form() == SpellForm.BALL) {
+			waterSplash(level, shot, at, alreadyHit);
+			return;
+		}
+		double radius = craterRadius(shot.power());
+		Terrain.crater(level, at, radius, shot.element(), owner);
+		if (shot.power() < 3) {
+			return;
+		}
+		double reach = Math.min(40, radius * 1.25);
+		ServerPlayer caster = owner instanceof ServerPlayer p ? p : null;
+		forEachLiving(level, caster, at, reach, reach, e -> {
+			if (e == alreadyHit || e == owner) {
+				return;
+			}
+			double d = e.position().distanceTo(at);
+			float falloff = (float) Math.max(0, 1 - d / reach);
+			if (falloff <= 0) {
+				return;
+			}
+			hurt(level, shot, owner, e, shot.damage() * 0.6f * falloff, shot.element());
+			Vec3 away = e.position().subtract(at);
+			Vec3 push = away.lengthSqr() > 0.01 ? away.normalize().scale(0.6 + 1.4 * falloff) : Vec3.ZERO;
+			e.setDeltaMovement(e.getDeltaMovement().add(push.x, 0.3 + 0.5 * falloff, push.z));
+			e.needsSync = true;
+		});
+		SpellVisuals.shake(level, at, Math.min(96, 16 + radius * 4), (float) Math.min(1, 0.2 + radius * 0.05));
+		if (radius > 3) {
+			level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
+					(float) Math.min(8, 1 + radius * 0.3), 0.6f);
+			level.playSound(null, at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.2f, 0.7f);
+		}
+	}
+
+	/**
+	 * La Boule d'eau éclate : une gerbe d'eau jaillit, une vague renverse tout autour, éteint les feux,
+	 * et le sol est noyé un instant avant que l'eau ne s'écoule.
+	 */
+	private static void waterSplash(ServerLevel level, SpellProjectile shot, Vec3 at, Entity alreadyHit) {
+		Entity owner = shot.getOwner();
+		float p = Math.min(shot.power(), 16);
+		double radius = 1.5 + p * 0.6;
+		int water = Charging.WATER;
+		level.sendParticles(MkParticles.splash(water, 0.3f, 26), true, true, at.x, at.y + 0.3, at.z, (int) Math.min(220, 40 + p * 20),
+				radius * 0.25, 0.2, radius * 0.25, 0.5 + p * 0.03);
+		level.sendParticles(MkParticles.glow(0x9AD4FF, 0.3f, 14), true, true, at.x, at.y + 0.5, at.z, (int) Math.min(60, 10 + p * 5),
+				radius * 0.3, 0.4, radius * 0.3, 0.2);
+		level.sendParticles(MkParticles.ring(0xBFE4FF, (float) radius * 1.6f, 12), true, true, at.x, at.y + 0.2, at.z, 1, 0, 0, 0, 0);
+		for (int k = 0; k < 3; k++) {
+			double r = radius * (0.4 + k * 0.3);
+			level.sendParticles(MkParticles.ripple(water, (float) r, 22 + k * 4), true, true, at.x, at.y + 0.1, at.z, 1, 0, 0, 0, 0);
+		}
+		// L'écume de la vague, qui roule vers l'extérieur.
+		for (int i = 0; i < 24; i++) {
+			double a = Mth.TWO_PI * i / 24;
+			level.sendParticles(MkParticles.smoke(0xE8F4FF, 0.8f, 18), true, true, at.x + Math.cos(a) * radius * 0.3, at.y + 0.3,
+					at.z + Math.sin(a) * radius * 0.3, 0, Math.cos(a), 0.1, Math.sin(a), 0.25 + p * 0.02);
+		}
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, Math.min(6, 1.5f + p * 0.3f), 0.6f);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.2f, 0.7f);
+		SpellVisuals.shake(level, at, 12 + radius * 2, Math.min(0.6f, 0.1f + p * 0.03f));
+		// La vague renverse et trempe tout ce qui l'entoure.
+		ServerPlayer caster = owner instanceof ServerPlayer sp ? sp : null;
+		forEachLiving(level, caster, at, radius, radius, e -> {
+			if (e == owner) {
+				return;
+			}
+			double d = e.position().distanceTo(at);
+			float falloff = (float) Math.max(0.2, 1 - d / radius);
+			if (e != alreadyHit) {
+				hurt(level, shot, owner, e, shot.damage() * 0.35f * falloff, Element.WATER);
+			}
+			Vec3 away = e.position().subtract(at);
+			Vec3 push = away.horizontalDistanceSqr() > 0.01 ? new Vec3(away.x, 0, away.z).normalize() : Vec3.ZERO;
+			double strength = (0.7 + p * 0.2) * falloff;
+			e.setDeltaMovement(e.getDeltaMovement().add(push.x * strength, 0.35 + 0.15 * falloff * Math.min(p, 6), push.z * strength));
+			e.clearFire();
+			e.needsSync = true;
+		});
+		BlockPos center = BlockPos.containing(at);
+		int r = (int) Math.ceil(radius);
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -2, -r), center.offset(r, 2, r))) {
+			if (level.getBlockState(pos).is(BlockTags.FIRE) && pos.distSqr(center) <= radius * radius) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		}
+		// Le sol est noyé : de l'eau qui se répand, puis s'écoule et disparaît.
+		int ticks = (int) Math.min(400, 40 + p * 25);
+		int pools = Math.min(9, 1 + (int) (p / 2));
+		for (int i = 0; i < pools; i++) {
+			double a = level.getRandom().nextDouble() * Mth.TWO_PI;
+			double d = i == 0 ? 0 : level.getRandom().nextDouble() * radius * 0.5;
+			BlockPos column = BlockPos.containing(at.x + Math.cos(a) * d, at.y + 0.5, at.z + Math.sin(a) * d);
+			for (int dy = 1; dy >= -2; dy--) {
+				BlockPos pos = column.above(dy);
+				if (level.getBlockState(pos).canBeReplaced() && level.getBlockState(pos).getFluidState().isEmpty()
+						&& level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+					TemporaryBlocks.place(level, pos, Blocks.WATER.defaultBlockState(), ticks, true);
+					break;
+				}
+			}
+		}
+	}
+
+	/** Le cratère d'un projectile : à peine un trou pour une petite boule, un gouffre pour un tir très chargé. */
+	private static double craterRadius(float power) {
+		return 0.4 + power * 0.45;
 	}
 
 	/** L'impact d'un projectile : un éclat de matière, d'autant plus grand que le sort est puissant. */
 	private static void impact(ServerLevel level, Vec3 at, Element element, float power) {
+		power = Math.min(power, 8);
 		SpellVisuals.emit(level, SpellVisuals.matter(element), at.x, at.y, at.z, (int) (12 + power * 10), 0.3 + power * 0.1, 0.15);
 		SpellVisuals.emit(level, SpellVisuals.dust(element, 1.2f), at.x, at.y, at.z, (int) (6 + power * 6), 0.4, 0.05);
 		if (power >= 2) {
@@ -382,6 +503,9 @@ public final class SpellEffects {
 			// La terre se soulève en anneau, des blocs arrachés volent en gerbe.
 			BlockFx.groundWave(level, center, radius * 1.7, 12, 0.55f + power * 0.1f);
 			BlockFx.debris(level, center, 16 + power * 8, 0.5 + power * 0.1, element);
+			if (far) {
+				Terrain.crater(level, center, radius * 0.6 * multiplier, element, player);
+			}
 			if (far) {
 				// La colonne de lumière qui s'abat du ciel au moment de l'explosion.
 				BlockFx.beam(level, center.add(0, 48, 0), center.add(0, -1, 0), element, 2.2f + power * 0.6f, 14);

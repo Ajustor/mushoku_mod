@@ -108,6 +108,8 @@
   "chant.mushoku.no_spell": "Aucun sort préparé : ouvrez le grimoire (K) et préparez-en un.",
   "chant.mushoku.reciting": "Récitation… relâchez pour arrêter",
   "cast.mushoku.chant_broken": "L'incantation a été rompue.",
+  "hud.mushoku.forming": "Formation %s",
+  "hud.mushoku.charge": "Charge %s",
   "cast.mushoku.channel_empty": "Votre mana est épuisé : le sort s'éteint.",
   "cast.mushoku.cooldown": "Pas encore prêt (%s s).",
   "cast.mushoku.no_mana": "Pas assez de mana.",

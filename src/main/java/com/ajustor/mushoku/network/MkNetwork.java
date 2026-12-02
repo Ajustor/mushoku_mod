@@ -146,6 +146,22 @@ public final class MkNetwork {
 	 * @param flash l'intensité de cet éclat, de 0 (aucun) à 1 (aveuglant)
 	 * @param dim l'assombrissement du ciel pendant une grande incantation, de 0 à 1
 	 */
+	/**
+	 * Où en est le projectile que le mage forme ou charge : {@code formed} de 0 à 1 pendant l'incantation,
+	 * puis {@code charge} (1 = puissance normale, sans limite). {@code formed < 0} : plus rien à afficher.
+	 */
+	public record ChargeStatus(float formed, float charge, int color) implements CustomPacketPayload {
+		public static final Type<ChargeStatus> TYPE = new Type<>(Mushoku.id("charge_status"));
+		public static final StreamCodec<FriendlyByteBuf, ChargeStatus> CODEC = StreamCodec.composite(
+				ByteBufCodecs.FLOAT, ChargeStatus::formed, ByteBufCodecs.FLOAT, ChargeStatus::charge, ByteBufCodecs.INT,
+				ChargeStatus::color, ChargeStatus::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record SpellImpact(float strength, int color, float flash, float dim) implements CustomPacketPayload {
 		public static final Type<SpellImpact> TYPE = new Type<>(Mushoku.id("spell_impact"));
 		public static final StreamCodec<FriendlyByteBuf, SpellImpact> CODEC = StreamCodec.composite(
@@ -182,6 +198,7 @@ public final class MkNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(ForgetSpell.TYPE, ForgetSpell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenRaceScreen.TYPE, OpenRaceScreen.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpellImpact.TYPE, SpellImpact.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ChargeStatus.TYPE, ChargeStatus.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CreateResult.TYPE, CreateResult.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseRace.TYPE, (payload, context) -> {

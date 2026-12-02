@@ -327,11 +327,9 @@ public final class BlockFx {
 	 * pointée dans le sens du vol, un rocher, une lame de vent… Le bloc chevauche le projectile (le
 	 * client le suit sans à-coups) et disparaît avec lui.
 	 */
-	public static void body(ServerLevel level, Entity shot, Element element, boolean lance, float power, Vec3 velocity) {
-		if (!hasRoom(1)) {
-			return;
-		}
-		BlockState state = switch (element) {
+	/** La matière d'un projectile, selon son école. */
+	public static BlockState bodyState(Element element, boolean lance) {
+		return switch (element) {
 			case FIRE -> Blocks.MAGMA_BLOCK.defaultBlockState();
 			case WATER -> lance ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
 			case WIND -> Blocks.STAINED_GLASS.white().defaultBlockState();
@@ -340,7 +338,19 @@ public final class BlockFx {
 			case BARRIER -> Blocks.AMETHYST_BLOCK.defaultBlockState();
 			case DETOX -> Blocks.STAINED_GLASS.purple().defaultBlockState();
 		};
-		float size = Math.min(1.8f, 0.35f + power * 0.12f);
+	}
+
+	/** La taille d'un projectile, selon sa puissance. */
+	public static float bodySize(float power) {
+		return Math.min(2.4f, 0.35f + power * 0.12f);
+	}
+
+	public static void body(ServerLevel level, Entity shot, Element element, boolean lance, float power, Vec3 velocity) {
+		if (!hasRoom(1)) {
+			return;
+		}
+		BlockState state = bodyState(element, lance);
+		float size = bodySize(power);
 		Vector3f scale = lance ? new Vector3f(size * 0.45f, size * 0.45f, size * 3.2f)
 				: element == Element.WIND ? new Vector3f(size * 2.2f, size * 0.12f, size * 0.8f) : new Vector3f(size);
 		Quaternionf aim = velocity.lengthSqr() < 1e-6 ? new Quaternionf()
@@ -361,6 +371,40 @@ public final class BlockFx {
 					: flat ? new Quaternionf(aim).rotateY(angle) : new Quaternionf().rotateXYZ(angle, angle * 0.7f, angle * 0.4f);
 			animate(d, centered(offset, rot, scale), 6);
 		});
+	}
+
+	// ---- L'obus du Canon de pierre -------------------------------------------------------------
+
+	/** Les pièces d'un obus : décalage le long de l'axe, largeur et longueur, en tailles d'obus. */
+	private static final float[][] BULLET = {{0f, 1f, 1.7f}, {1.1f, 0.72f, 0.5f}, {1.5f, 0.4f, 0.3f}};
+
+	/** Un obus de pierre lisse, pointu, invisible tant que {@link #bulletPart} ne l'a pas fait grandir. */
+	public static List<Display.BlockDisplay> bullet(ServerLevel level, Vec3 pos) {
+		if (!hasRoom(BULLET.length)) {
+			return List.of();
+		}
+		List<Display.BlockDisplay> parts = new ArrayList<>();
+		for (int i = 0; i < BULLET.length; i++) {
+			BlockState state = i == 0 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+			Display.BlockDisplay d = block(level, pos, state, bulletPart(i, new Quaternionf(), 0, 0.01f, new Vector3f()), Integer.MAX_VALUE, false);
+			d.setPosRotInterpolationDuration(1);
+			parts.add(d);
+		}
+		return parts;
+	}
+
+	/** La pièce {@code i} de l'obus, pointé selon {@code aim} et tourné de {@code spin} autour de son axe. */
+	public static Transformation bulletPart(int i, Quaternionf aim, float spin, float size, Vector3f center) {
+		float[] p = BULLET[i];
+		// L'ogive est taillée en biais : en tournant, ses arêtes accrochent la lumière.
+		Quaternionf rot = new Quaternionf(aim).rotateZ(spin + (i > 0 ? (float) Math.PI / 4 : 0));
+		Vector3f offset = aim.transform(new Vector3f(0, 0, p[0] * size), new Vector3f()).add(center);
+		return centered(offset, rot, new Vector3f(size * p[1], size * p[1], size * p[2]));
+	}
+
+	/** Le bloc disparaîtra avec {@code entity} (par exemple le projectile qu'il habille). */
+	public static void follow(Display d, Entity entity) {
+		LIVE.computeIfPresent(d, (k, life) -> new Life(life.ttl, entity));
 	}
 
 	// ---- Les rochers en orbite autour du mage ---------------------------------------------------

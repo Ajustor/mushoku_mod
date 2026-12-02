@@ -108,6 +108,8 @@
   "chant.mushoku.no_spell": "No spell prepared: open the grimoire (K) and prepare one.",
   "chant.mushoku.reciting": "Reciting… release to stop",
   "cast.mushoku.chant_broken": "The incantation was broken.",
+  "hud.mushoku.forming": "Forming %s",
+  "hud.mushoku.charge": "Charge %s",
   "cast.mushoku.channel_empty": "Your mana runs dry: the spell fades.",
   "cast.mushoku.cooldown": "Not ready yet (%ss).",
   "cast.mushoku.no_mana": "Not enough mana.",

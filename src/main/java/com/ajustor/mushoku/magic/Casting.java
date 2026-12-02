@@ -86,6 +86,11 @@ public final class Casting {
 			return held;
 		}
 
+		/** Le sort ne coûte plus rien à maintenir (un projectile qui a atteint sa pleine charge). */
+		public void free() {
+			paidUntil = Long.MAX_VALUE;
+		}
+
 		/** Le sort dure {@code ticks} ticks de lui-même : au-delà, le maintien coûte au même rythme. */
 		public void base(ServerPlayer player, int ticks) {
 			paidUntil = player.level().getGameTime() + ticks;
@@ -134,6 +139,7 @@ public final class Casting {
 				long elapsed = server.overworld().getGameTime() - chant.start();
 				// Une incantation abandonnée depuis longtemps s'éteint d'elle-même.
 				if (elapsed > chant.spell().chantTicks() * 4L + 200) {
+					Charging.cancel(player);
 					return true;
 				}
 				// Rien ne se forme tant qu'aucun mot n'a été dit.
@@ -152,6 +158,7 @@ public final class Casting {
 	public static void startChant(ServerPlayer player, String id) {
 		MagicState.get(player).spell(id).ifPresent(spell -> {
 			CHANTS.put(player.getUUID(), new Chant(spell, player.level().getGameTime()));
+			Charging.form(player, spell, powerMultiplier(player, MagicState.get(player), spell));
 			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE,
 					SoundSource.PLAYERS, 0.6f, 0.8f + spell.rank().ordinal() * -0.05f);
 		});
@@ -164,12 +171,14 @@ public final class Casting {
 			return;
 		}
 		chant.progress = Math.min(1f, progress);
+		Charging.progress(player, chant.progress);
 		SpellVisuals.word(player, chant.spell(), chant.progress);
 	}
 
 	/** La touche est relâchée : l'incantation est rompue, et le sort maintenu s'achève. */
 	public static void stopChant(ServerPlayer player) {
 		CHANTS.remove(player.getUUID());
+		Charging.cancel(player);
 		Channel channel = CHANNELS.remove(player.getUUID());
 		if (channel != null) {
 			channel.held = false;
@@ -311,6 +320,7 @@ public final class Casting {
 	}
 
 	private static void fail(ServerPlayer player, String key, Object... args) {
+		Charging.cancel(player);
 		player.sendOverlayMessage(Component.translatable(key, args).withStyle(ChatFormatting.RED));
 	}
 }
