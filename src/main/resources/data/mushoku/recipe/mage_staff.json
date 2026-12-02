@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" GC", " SG", "S  "],
+  "key": { "C": "mushoku:magic_crystal", "G": "minecraft:gold_ingot", "S": "mushoku:apprentice_staff" },
+  "result": { "id": "mushoku:mage_staff", "count": 1 }
+}

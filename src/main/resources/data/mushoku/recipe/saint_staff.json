@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["CDC", " SC", "N  "],
+  "key": { "C": "mushoku:magic_crystal", "D": "minecraft:diamond", "S": "mushoku:mage_staff", "N": "minecraft:nether_star" },
+  "result": { "id": "mushoku:saint_staff", "count": 1 }
+}

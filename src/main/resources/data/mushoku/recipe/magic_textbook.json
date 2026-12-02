@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:book", "minecraft:lapis_lazuli", "minecraft:amethyst_shard"],
+  "result": { "id": "mushoku:magic_textbook", "count": 1 }
+}

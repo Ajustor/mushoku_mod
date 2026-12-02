@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "mushoku",
+	"version": "${version}",
+	"name": "Mushoku",
+	"description": "The magic of Mushoku Tensei: playable races, mana that grows when emptied, spells learned from books and scrolls, incantations spoken into your microphone, chantless casting, and spells of your own. / La magie de Mushoku Tensei : races jouables, mana qui grandit, incantations dites au micro, lancer sans incantation et sorts inventés.",
+	"authors": [
+		"Ajustor"
+	],
+	"license": "MIT",
+	"icon": "assets/mushoku/icon.png",
+	"environment": "*",
+	"mixins": [
+		{
+			"config": "mushoku.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"entrypoints": {
+		"main": [
+			"com.ajustor.mushoku.Mushoku"
+		],
+		"client": [
+			"com.ajustor.mushoku.client.MushokuClient"
+		],
+		"modmenu": [
+			"com.ajustor.mushoku.client.config.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "${minecraft}",
+		"java": ">=25",
+		"fabric-api": ">=0.163.0"
+	}
+}

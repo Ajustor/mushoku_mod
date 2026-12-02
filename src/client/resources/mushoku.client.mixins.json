@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.ajustor.mushoku.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientLanguageMixin",
+		"GameRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

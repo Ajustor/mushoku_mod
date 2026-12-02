@@ -1,0 +1,108 @@
+package com.ajustor.mushoku.item;
+
+import com.ajustor.mushoku.magic.MagicData;
+import com.ajustor.mushoku.magic.MagicState;
+import com.ajustor.mushoku.magic.Spell;
+import com.ajustor.mushoku.magic.SpellRank;
+import com.ajustor.mushoku.magic.Spells;
+import com.ajustor.mushoku.registry.MkComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Ce qui enseigne des sorts : le manuel de magie (les sorts débutants, comme celui que Rudeus lisait
+ * enfant) et les parchemins (un sort chacun). On lit, on apprend ; le parchemin se consume.
+ * <p>
+ * On n'apprend pas un sort au-dessus de son niveau : pour un sort intermédiaire, il faut avoir une
+ * maîtrise de 50 dans un sort débutant de la même école, et ainsi de suite.
+ */
+public class SpellBookItem extends Item {
+	public static final float PREREQUISITE_MASTERY = 50;
+
+	private final boolean textbook;
+
+	public SpellBookItem(boolean textbook, Properties properties) {
+		super(properties);
+		this.textbook = textbook;
+	}
+
+	public static Optional<Spell> scrollSpell(ItemStack stack) {
+		String id = stack.get(MkComponents.SCROLL_SPELL);
+		return id == null ? Optional.empty() : Spells.get(id);
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (!(player instanceof ServerPlayer server)) {
+			return InteractionResult.SUCCESS;
+		}
+		List<Spell> spells = textbook ? Spells.TEXTBOOK : scrollSpell(stack).map(List::of).orElse(List.of());
+		MagicData data = MagicState.get(server);
+		boolean learnedAny = false;
+		for (Spell spell : spells) {
+			if (data.learned().contains(spell.id())) {
+				continue;
+			}
+			Optional<Component> missing = missingPrerequisite(data, spell);
+			if (missing.isPresent() && !player.isCreative()) {
+				server.sendSystemMessage(missing.get().copy().withStyle(ChatFormatting.RED));
+				continue;
+			}
+			data = data.learn(spell.id());
+			learnedAny = true;
+			server.sendSystemMessage(Component.translatable("learn.mushoku.learned", spell.displayName(),
+					spell.rank().displayName(), spell.element().displayName()).withStyle(ChatFormatting.AQUA));
+		}
+		if (!learnedAny) {
+			MagicData current = data;
+			if (spells.stream().allMatch(s -> current.learned().contains(s.id()))) {
+				server.sendOverlayMessage(Component.translatable("learn.mushoku.nothing_new"));
+			}
+			return InteractionResult.FAIL;
+		}
+		MagicState.set(server, data);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS,
+				1f, 1f);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE,
+				SoundSource.PLAYERS, 1f, 1.2f);
+		if (!textbook) {
+			stack.consume(1, player);
+		}
+		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/** Ce qui manque pour apprendre ce sort, s'il manque quelque chose. */
+	public static Optional<Component> missingPrerequisite(MagicData data, Spell spell) {
+		if (spell.rank() == SpellRank.BEGINNER) {
+			return Optional.empty();
+		}
+		SpellRank previous = SpellRank.values()[spell.rank().ordinal() - 1];
+		// Au-delà de l'intermédiaire, il suffit d'un sort du rang précédent... ou d'un rang plus bas encore
+		// si l'école n'en a pas (la foudre, rang roi, demande un sort saint de l'eau).
+		for (int r = previous.ordinal(); r >= 0; r--) {
+			SpellRank rank = SpellRank.values()[r];
+			boolean schoolHasRank = Spells.all().stream().anyMatch(s -> s.element() == spell.element() && s.rank() == rank);
+			if (schoolHasRank) {
+				if (data.bestMastery(spell.element(), rank) >= PREREQUISITE_MASTERY) {
+					return Optional.empty();
+				}
+				return Optional.of(Component.translatable("learn.mushoku.prerequisite", spell.displayName(),
+						rank.displayName(), spell.element().displayName(), (int) PREREQUISITE_MASTERY));
+			}
+		}
+		return Optional.empty();
+	}
+}

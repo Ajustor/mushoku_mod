@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" L ", "AGA", " L "],
+  "key": { "L": "minecraft:lapis_lazuli", "A": "minecraft:amethyst_shard", "G": "minecraft:glowstone_dust" },
+  "result": { "id": "mushoku:magic_crystal", "count": 2 }
+}

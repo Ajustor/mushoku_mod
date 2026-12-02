@@ -1,0 +1,165 @@
+package com.ajustor.mushoku.client;
+
+import com.ajustor.mushoku.Mushoku;
+import com.ajustor.mushoku.client.chant.ChantController;
+import com.ajustor.mushoku.client.config.ClientConfig;
+import com.ajustor.mushoku.client.hud.CameraShake;
+import com.ajustor.mushoku.client.hud.ScreenFlash;
+import com.ajustor.mushoku.client.hud.MagicHud;
+import com.ajustor.mushoku.client.screen.GrimoireScreen;
+import com.ajustor.mushoku.client.screen.RaceScreen;
+import com.ajustor.mushoku.client.screen.SpellCreatorScreen;
+import com.ajustor.mushoku.client.voice.VoiceRecognizer;
+import com.ajustor.mushoku.item.SpellBookItem;
+import com.ajustor.mushoku.magic.MagicData;
+import com.ajustor.mushoku.magic.MagicState;
+import com.ajustor.mushoku.magic.Spell;
+import com.ajustor.mushoku.network.MkNetwork;
+import com.ajustor.mushoku.registry.MkEntities;
+import com.ajustor.mushoku.registry.MkItems;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+
+/**
+ * Le client : les touches (grimoire, incantation tenue, lancer sans incantation, sort suivant), le
+ * HUD, les écrans, et la voix.
+ */
+public final class MushokuClient implements ClientModInitializer {
+	private static KeyMapping grimoire;
+	private static KeyMapping chant;
+	private static KeyMapping silent;
+	private static KeyMapping nextSpell;
+	private static KeyMapping previousSpell;
+	/** Le serveur a demandé le choix de la race : on l'ouvre dès que le monde est chargé. */
+	private static boolean pendingRaceScreen;
+
+	@Override
+	public void onInitializeClient() {
+		ClientConfig.load();
+		com.ajustor.mushoku.client.config.ModLanguage.load();
+		com.ajustor.mushoku.client.particle.MagicParticle.register();
+		KeyMapping.Category category = KeyMapping.Category.register(Mushoku.id("magic"));
+		grimoire = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.grimoire", InputConstants.KEY_K, category));
+		chant = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.chant", InputConstants.KEY_V, category));
+		silent = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.silent", InputConstants.KEY_G, category));
+		nextSpell = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.next_spell", InputConstants.KEY_RBRACKET,
+				category));
+		previousSpell = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.previous_spell",
+				InputConstants.KEY_LBRACKET, category));
+
+		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("magic"), MagicHud::extract);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("flash"), ScreenFlash::extract);
+
+		ClientTickEvents.END_CLIENT_TICK.register(MushokuClient::tick);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ChantController.end();
+			ChantController.checkRelease(false, false);
+			VoiceRecognizer.stop();
+		});
+
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.OpenRaceScreen.TYPE,
+				(payload, context) -> pendingRaceScreen = true);
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.SpellImpact.TYPE,
+				(payload, context) -> {
+					CameraShake.add(payload.strength());
+					ScreenFlash.add(payload.color(), payload.flash());
+					ScreenFlash.dim(payload.dim());
+				});
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.CreateResult.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof SpellCreatorScreen screen) {
+				screen.result(payload.success(), payload.message());
+			} else if (context.client().player != null) {
+				context.client().player.sendSystemMessage(payload.message());
+			}
+		});
+
+		// Le sort d'un parchemin, et s'il est à la portée du lecteur.
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			if (!stack.is(MkItems.SPELL_SCROLL)) {
+				return;
+			}
+			SpellBookItem.scrollSpell(stack).ifPresent(spell -> {
+				lines.add(1, spell.displayName().copy().withColor(spell.element().color()));
+				lines.add(2, Component.translatable("grimoire.mushoku.school", spell.element().displayName(),
+						spell.rank().displayName()).withStyle(ChatFormatting.GRAY));
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					MagicData data = MagicState.get(mc.player);
+					if (data.learned().contains(spell.id())) {
+						lines.add(3, Component.translatable("learn.mushoku.known").withStyle(ChatFormatting.DARK_GREEN));
+					} else {
+						SpellBookItem.missingPrerequisite(data, spell).ifPresent(missing ->
+								lines.add(3, missing.copy().withStyle(ChatFormatting.RED)));
+					}
+				}
+			});
+		});
+	}
+
+	private static void tick(Minecraft mc) {
+		CameraShake.tick();
+		ScreenFlash.tick();
+		if (mc.player == null) {
+			return;
+		}
+		if (pendingRaceScreen && mc.gui.screen() == null) {
+			pendingRaceScreen = false;
+			mc.gui.setScreen(new RaceScreen());
+		}
+		while (grimoire.consumeClick()) {
+			mc.gui.setScreen(new GrimoireScreen());
+		}
+		while (silent.consumeClick()) {
+			ChantController.castSilently();
+		}
+		while (nextSpell.consumeClick()) {
+			cycle(mc, 1);
+		}
+		while (previousSpell.consumeClick()) {
+			cycle(mc, -1);
+		}
+		// L'incantation se dit tant que la touche est tenue, et seulement en jeu (pas dans un écran).
+		boolean held = chant.isDown() && mc.gui.screen() == null;
+		// Un sort lancé se maintient tant que sa touche reste tenue.
+		ChantController.checkRelease(held, silent.isDown() && mc.gui.screen() == null);
+		if (held && !ChantController.active() && !ChantController.holding()) {
+			ChantController.begin();
+		} else if (!held && ChantController.active()) {
+			ChantController.end();
+		}
+		ChantController.tick();
+	}
+
+	private static void cycle(Minecraft mc, int direction) {
+		MagicData data = MagicState.get(mc.player);
+		List<Spell> spells = data.knownSpells();
+		if (spells.isEmpty()) {
+			return;
+		}
+		int index = 0;
+		for (int i = 0; i < spells.size(); i++) {
+			if (spells.get(i).id().equals(data.selected())) {
+				index = i;
+			}
+		}
+		Spell next = spells.get(Math.floorMod(index + direction, spells.size()));
+		ClientPlayNetworking.send(new MkNetwork.SelectSpell(next.id()));
+		mc.player.sendOverlayMessage(next.displayName().copy().withColor(next.element().color()));
+	}
+}
