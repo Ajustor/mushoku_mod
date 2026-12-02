@@ -264,6 +264,10 @@ public final class Charging {
 			Fx.blade(level, shot, Math.min(4, 0.8 + power * 0.3 * growth(c) + (c - 1) * 0.15), 0xE8F4FF);
 		} else {
 			BlockFx.body(level, shot, spell.element(), lance, power * growth(c), shot.getDeltaMovement());
+			if (spell.element() == Element.FIRE && !lance) {
+				// Une comète de flammes autour du cœur de braise.
+				Fx.fireball(level, shot, Math.min(3, BlockFx.bodySize(power * growth(c)) * 0.75 + 0.3));
+			}
 		}
 		Vec3 at = muzzle(player);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, Math.min(4f, 0.4f + c * 0.3f),

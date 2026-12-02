@@ -19,18 +19,22 @@ import net.minecraft.resources.Identifier;
  * Les rendus des sorts, chacun avec son shader (assets/mushoku/shaders/core/fx) : la géométrie ne
  * donne que la forme, le shader dessine la matière, pixel par pixel. Les coordonnées de texture ne
  * pointent sur aucune texture : u va d'un bord à l'autre de la forme, v le long de celle-ci.
- * Tout s'additionne à la lumière de la scène, sans écrire la profondeur (le jeu range la profondeur à
+ * Presque tout s'additionne à la lumière de la scène, sans écrire la profondeur (le jeu range la profondeur à
  * l'envers : plus près, c'est plus grand ; d'où le test « supérieur ou égal »).
  */
 public final class MkRenderTypes {
 	/** Un filament de lumière : un cœur blanc, un halo coloré qui frémit. */
-	public static final RenderType GLOW = create("glow", 0);
+	public static final RenderType GLOW = create("glow", 0, BlendFunction.LIGHTNING);
 	/** Du feu : des langues de flamme qui montent du blanc au rouge puis s'effilochent. */
-	public static final RenderType FLAME = create("flame", 1);
+	public static final RenderType FLAME = create("flame", 1, BlendFunction.LIGHTNING);
 	/** Un voile d'énergie : un treillis lumineux parcouru de courants. */
-	public static final RenderType ENERGY = create("energy", 2);
+	public static final RenderType ENERGY = create("energy", 2, BlendFunction.LIGHTNING);
 	/** De l'air tranchant : des stries qui filent le long de la forme. */
-	public static final RenderType WIND = create("wind", 3);
+	public static final RenderType WIND = create("wind", 3, BlendFunction.LIGHTNING);
+	/** De l'eau qui ruisselle : des filets clairs, de l'écume blanche. */
+	public static final RenderType WATER = create("water", 4, BlendFunction.LIGHTNING);
+	/** De la brume : elle voile la scène au lieu de l'éclairer. */
+	public static final RenderType FOG = create("fog", 5, BlendFunction.TRANSLUCENT);
 
 	private MkRenderTypes() {
 	}
@@ -40,7 +44,7 @@ public final class MkRenderTypes {
 		// Le chargement de la classe crée et inscrit les pipelines.
 	}
 
-	private static RenderType create(String name, int mode) {
+	private static RenderType create(String name, int mode, BlendFunction blend) {
 		Identifier shader = Identifier.fromNamespaceAndPath(Mushoku.MOD_ID, "core/fx");
 		RenderPipeline pipeline = RenderPipeline.builder()
 				.withLocation(Identifier.fromNamespaceAndPath(Mushoku.MOD_ID, "pipeline/fx_" + name))
@@ -54,7 +58,7 @@ public final class MkRenderTypes {
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
 				.withPrimitiveTopology(PrimitiveTopology.QUADS)
 				.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-				.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+				.withColorTargetState(new ColorTargetState(blend))
 				.withCull(false)
 				.build();
 		RenderPipelinesAccessor.mushoku$pipelines().put(pipeline.getLocation(), pipeline);

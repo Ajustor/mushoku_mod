@@ -17,6 +17,9 @@ public final class Spells {
 	public static final Spell ICE_LANCE = add("ice_lance", Element.WATER, SpellRank.ADVANCED, SpellForm.LANCE, 3, 45, 30);
 	public static final Spell CUMULONIMBUS = add("cumulonimbus", Element.WATER, SpellRank.SAINT, SpellForm.STORM, 4, 160, 600);
 	public static final Spell LIGHTNING = add("lightning", Element.WATER, SpellRank.KING, SpellForm.BOLT, 5, 140, 200);
+	public static final Spell MIST = add("mist", Element.WATER, SpellRank.INTERMEDIATE, SpellForm.RAIN, 2, 30, 120);
+	public static final Spell FROST_NOVA = add("frost_nova", Element.WATER, SpellRank.ADVANCED, SpellForm.BURST, 3, 60, 80);
+	public static final Spell ELECTRIC = add("electric", Element.WATER, SpellRank.ADVANCED, SpellForm.BOLT, 3, 24, 60);
 	// Feu
 	public static final Spell FIREBALL = add("fireball", Element.FIRE, SpellRank.BEGINNER, SpellForm.BALL, 1, 10, 10);
 	public static final Spell FLAME_BURST = add("flame_burst", Element.FIRE, SpellRank.INTERMEDIATE, SpellForm.BURST, 2, 30, 40);

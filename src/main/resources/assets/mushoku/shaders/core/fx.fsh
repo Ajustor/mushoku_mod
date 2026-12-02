@@ -10,6 +10,8 @@
 //   MODE 1 : du feu (u : autour du jet, périodique ; v : de la bouche à la pointe, 0 à 1)
 //   MODE 2 : un voile d'énergie (u : autour, périodique ; v : du bas vers le haut, 0 à 1)
 //   MODE 3 : de l'air tranchant (u : en travers ; v : le long, en blocs)
+//   MODE 4 : de l'eau qui tombe (u : autour, périodique ; v : la hauteur, en blocs, depuis le sol)
+//   MODE 5 : de la brume, mélangée et non additionnée (u : autour, périodique ; v : de bas en haut, 0 à 1)
 
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
@@ -98,7 +100,7 @@ void main() {
     float pulse = 0.6 + 0.4 * sin(time * 3.0 + flow * 6.0);
     color = mix(tint, vec3(1.0), lines * 0.5 + band * 0.3);
     alpha = strength * (0.22 + lines * (0.5 + flow) * pulse + band * 0.6 + flow * 0.25);
-#else
+#elif MODE == 3
     float d = abs(uv.x - 0.5) * 2.0;
     // Des stries d'air étirées le long du souffle, qui filent vers l'arrière.
     float streak = fbm(vec3(uv.x * 9.0, uv.y * 0.9 - time * 7.0, time * 0.5));
@@ -108,6 +110,22 @@ void main() {
     float core = exp(-d * d * 16.0);
     color = mix(tint, vec3(1.0), core * 0.6 + cut * 0.3);
     alpha = strength * edge * (cut * 0.85 + core * 0.35);
+#elif MODE == 4
+    vec2 ring = around(uv.x, 4.0);
+    // Des filets d'eau qui dévalent la colonne ; de l'écume là où ils se heurtent, et tout en bas.
+    float flow = fbm(vec3(ring, uv.y * 0.35 + time * 7.0));
+    float streak = noise(vec3(ring * 3.0, uv.y * 0.12 + time * 9.0));
+    float foam = smoothstep(0.58, 0.8, flow) + (1.0 - smoothstep(0.0, 2.5, uv.y)) * 0.8;
+    foam = clamp(foam, 0.0, 1.0);
+    color = mix(tint * 0.9, vec3(0.92, 0.97, 1.0), foam);
+    alpha = strength * (0.18 + streak * 0.4 + foam * 0.55);
+#else
+    vec2 ring = around(uv.x, 2.5);
+    // Des volutes lentes, qui roulent sur elles-mêmes ; plus denses au ras du sol.
+    float n = fbm(vec3(ring + vec2(time * 0.05, 0.0), uv.y * 3.0 + time * 0.12));
+    float m = fbm(vec3(ring * 2.0 + n, uv.y * 5.0 - time * 0.08));
+    color = tint * (0.82 + 0.18 * m);
+    alpha = strength * smoothstep(0.28, 0.72, n * 0.7 + m * 0.5) * (1.1 - uv.y * 0.6);
 #endif
 
     float fog = total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd,

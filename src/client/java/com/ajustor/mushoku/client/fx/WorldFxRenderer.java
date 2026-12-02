@@ -162,6 +162,54 @@ public final class WorldFxRenderer {
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.GLOW,
 							(pose, vc) -> Shapes.helix(pose, vc, at, fx.radius(), fx.length(), now, a, fx.color()));
 				}
+				case Fx.WATERFALL -> {
+					Vec3 base = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
+					float fade = Math.clamp(1 - (sinceRefresh - 2) / Math.max(1, fx.life() - 2), 0, 1);
+					// La colonne tombe d'abord du ciel jusqu'au sol, puis ne cesse plus de couler.
+					float fall = Math.min(1, age / 8f);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.WATER,
+							(pose, vc) -> Shapes.waterfall(pose, vc, base, fx.radius(), fx.length(), fall, fade));
+				}
+				case Fx.FLAME_SHEET -> {
+					Vec3 base = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
+					Vec3 along = new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
+					float fade = Math.clamp(1 - (sinceRefresh - 2) / Math.max(1, fx.life() - 2), 0, 1);
+					float rise = Math.min(1, age / 10f);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FLAME,
+							(pose, vc) -> Shapes.flameSheet(pose, vc, base, along, fx.radius(), fx.length() * rise, now, fade));
+				}
+				case Fx.GUST -> {
+					Vec3 at = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
+					float a = Math.clamp(age / fx.life(), 0, 1);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.WIND,
+							(pose, vc) -> Shapes.gust(pose, vc, at, fx.radius(), a, fx.color()));
+				}
+				case Fx.FIREBALL -> {
+					Entity shot = level.getEntity(fx.entity());
+					if (shot == null) {
+						continue;
+					}
+					Vec3 at = shot.getPosition(partial).subtract(camera);
+					Vec3 dir = shot.getDeltaMovement().lengthSqr() > 1e-4 ? shot.getDeltaMovement().normalize()
+							: new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
+					float reveal = Math.min(1, age / 3f);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FLAME,
+							(pose, vc) -> Shapes.fireball(pose, vc, at, dir, fx.radius(), now, reveal));
+				}
+				case Fx.ARC -> {
+					Vec3 from = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
+					Vec3 to = new Vec3(fx.dx(), fx.dy(), fx.dz()).subtract(camera);
+					long seed = fx.id() ^ tick * 0x9E3779B97F4A7C15L;
+					float strobe = (tick % 2 == 0 ? 1f : 0.6f) * Math.clamp(1 - age / (fx.life() + 1), 0, 1);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.GLOW,
+							(pose, vc) -> Shapes.arc(pose, vc, from, to, fx.radius(), seed, fx.color(), strobe));
+				}
+				case Fx.MIST -> {
+					Vec3 center = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
+					float fade = Math.clamp(1 - (sinceRefresh - 2) / Math.max(1, fx.life() - 2), 0, 1) * Math.min(1, age / 30f);
+					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FOG,
+							(pose, vc) -> Shapes.mist(pose, vc, center, fx.radius(), fx.length(), fx.color(), fade));
+				}
 				default -> {
 				}
 			}
@@ -398,6 +446,40 @@ public final class WorldFxRenderer {
 			}
 		}
 
+		/** Un arc électrique entre deux points : un zigzag qui se redessine à chaque tick, et une branche. */
+		static void arc(PoseStack.Pose pose, VertexConsumer vc, Vec3 from, Vec3 to, float width, long seed, int rgb, float strobe) {
+			java.util.Random random = new java.util.Random(seed);
+			int segments = Math.max(5, (int) (from.distanceTo(to) * 1.6));
+			branch(pose, vc, random, from, to, segments, width, rgb, strobe, 1);
+		}
+
+		/**
+		 * Un banc de brume : des coques emboîtées, aplaties, dont le shader fait des volutes. Vues de
+		 * dedans, elles enveloppent le joueur de tous côtés.
+		 */
+		static void mist(PoseStack.Pose pose, VertexConsumer vc, Vec3 c, float radius, float height, int rgb, float fade) {
+			int rings = 8;
+			int segments = 32;
+			for (int shell = 0; shell < 5; shell++) {
+				float r = radius * (0.35f + shell * 0.16f);
+				float h = height * (0.5f + shell * 0.12f);
+				int alpha = (int) (fade * 150);
+				for (int j = 0; j < rings; j++) {
+					double l0 = Math.PI / 2 * j / rings, l1 = Math.PI / 2 * (j + 1) / rings;
+					for (int i = 0; i < segments; i++) {
+						double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments;
+						quad(pose, vc, mistPoint(c, r, h, a0, l0), mistPoint(c, r, h, a1, l0), mistPoint(c, r, h, a1, l1),
+								mistPoint(c, r, h, a0, l1), rgb, alpha, alpha, (float) i / segments + shell * 0.23f,
+								(float) (i + 1) / segments + shell * 0.23f, (float) j / rings, (float) (j + 1) / rings);
+					}
+				}
+			}
+		}
+
+		private static Vec3 mistPoint(Vec3 c, float r, float h, double azimuth, double latitude) {
+			return c.add(Math.cos(azimuth) * Math.cos(latitude) * r, Math.sin(latitude) * h - 0.3, Math.sin(azimuth) * Math.cos(latitude) * r);
+		}
+
 		/** Une lame de vent : un croissant d'air tranchant, suivi de deux échos qui s'effacent. */
 		static void blade(PoseStack.Pose pose, VertexConsumer vc, Vec3 at, Vec3 dir, float radius, int rgb, float reveal) {
 			Vec3 side = side(dir);
@@ -447,6 +529,128 @@ public final class WorldFxRenderer {
 					prev = p;
 				}
 			}
+		}
+
+		/** Une cascade : deux colonnes d'eau emboîtées, et une nappe d'écume qui s'étale au sol. */
+		static void waterfall(PoseStack.Pose pose, VertexConsumer vc, Vec3 base, float radius, float height, float fall, float fade) {
+			int segments = 32;
+			int rows = 16;
+			float bottom = height * (1 - fall);
+			for (int shell = 0; shell < 2; shell++) {
+				float r = radius * (shell == 0 ? 1f : 0.7f);
+				int alpha = (int) (fade * (shell == 0 ? 200 : 140));
+				for (int j = 0; j < rows; j++) {
+					float y0 = bottom + (height - bottom) * j / rows, y1 = bottom + (height - bottom) * (j + 1) / rows;
+					// La colonne se resserre un peu en tombant, comme un jet lourd.
+					float r0 = r * (0.85f + 0.15f * y0 / height), r1 = r * (0.85f + 0.15f * y1 / height);
+					for (int i = 0; i < segments; i++) {
+						double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments;
+						float u0 = (float) i / segments + shell * 0.37f, u1 = (float) (i + 1) / segments + shell * 0.37f;
+						quad(pose, vc, base.add(Math.cos(a0) * r0, y0, Math.sin(a0) * r0), base.add(Math.cos(a1) * r0, y0, Math.sin(a1) * r0),
+								base.add(Math.cos(a1) * r1, y1, Math.sin(a1) * r1), base.add(Math.cos(a0) * r1, y1, Math.sin(a0) * r1), 0x3F8FE0,
+								alpha, alpha, u0, u1, y0, y1);
+					}
+				}
+			}
+			if (fall < 1) {
+				return;
+			}
+			// L'écume : un anneau qui bouillonne autour du pied de la colonne.
+			for (int i = 0; i < segments; i++) {
+				double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments;
+				float u0 = (float) i / segments, u1 = (float) (i + 1) / segments;
+				float inner = radius * 0.6f, outer = radius * 2.4f;
+				quad(pose, vc, base.add(Math.cos(a0) * inner, 0.08, Math.sin(a0) * inner), base.add(Math.cos(a1) * inner, 0.08, Math.sin(a1) * inner),
+						base.add(Math.cos(a1) * outer, 0.08, Math.sin(a1) * outer), base.add(Math.cos(a0) * outer, 0.08, Math.sin(a0) * outer),
+						0x7FC0FF, (int) (fade * 220), 0, u0, u1, 0, 2.5f);
+			}
+		}
+
+		/** Un mur de feu : deux rideaux de flammes, côte à côte, qui montent du sol. */
+		static void flameSheet(PoseStack.Pose pose, VertexConsumer vc, Vec3 base, Vec3 along, float half, float height, float time,
+				float fade) {
+			Vec3 across = along.cross(new Vec3(0, 1, 0)).normalize();
+			int columns = Math.max(8, (int) (half * 6));
+			int rows = 10;
+			for (int sheet = 0; sheet < 2; sheet++) {
+				Vec3 offset = across.scale(sheet == 0 ? -0.25 : 0.25);
+				float h = height * (sheet == 0 ? 1f : 0.8f);
+				int alpha = (int) (fade * (sheet == 0 ? 230 : 170));
+				for (int i = 0; i < columns; i++) {
+					double s0 = -half + 2.0 * half * i / columns, s1 = -half + 2.0 * half * (i + 1) / columns;
+					// Les bords du mur sont plus bas : le feu s'y éteint.
+					float e0 = (float) Math.sqrt(Math.max(0, 1 - Math.pow(s0 / (half + 0.5), 4)));
+					float e1 = (float) Math.sqrt(Math.max(0, 1 - Math.pow(s1 / (half + 0.5), 4)));
+					for (int j = 0; j < rows; j++) {
+						float t0 = (float) j / rows, t1 = (float) (j + 1) / rows;
+						Vec3 p00 = base.add(offset).add(along.scale(s0)).add(0, t0 * h * e0, 0);
+						Vec3 p10 = base.add(offset).add(along.scale(s1)).add(0, t0 * h * e1, 0);
+						Vec3 p11 = base.add(offset).add(along.scale(s1)).add(0, t1 * h * e1, 0);
+						Vec3 p01 = base.add(offset).add(along.scale(s0)).add(0, t1 * h * e0, 0);
+						quad(pose, vc, p00, p10, p11, p01, 0xFFFFFF, alpha, alpha, (float) s0 * 0.12f + sheet * 0.4f,
+								(float) s1 * 0.12f + sheet * 0.4f, t0, t1);
+					}
+				}
+			}
+		}
+
+		/** Une bourrasque : trois anneaux de vent qui jaillissent du mage, s'élargissent et s'effacent. */
+		static void gust(PoseStack.Pose pose, VertexConsumer vc, Vec3 at, float radius, float a, int rgb) {
+			int segments = 48;
+			for (int band = 0; band < 3; band++) {
+				float local = Math.clamp(a * 1.4f - band * 0.15f, 0, 1);
+				if (local <= 0) {
+					continue;
+				}
+				float grow = 1 - (float) Math.pow(1 - local, 2.5);
+				float r = 0.8f + radius * grow;
+				float fade = 1 - local;
+				float y = 0.3f + band * 0.7f;
+				float h = 0.5f + radius * 0.08f;
+				int alpha = (int) (255 * fade);
+				for (int i = 0; i < segments; i++) {
+					double a0 = Math.PI * 2 * i / segments + band, a1 = Math.PI * 2 * (i + 1) / segments + band;
+					// Les anneaux s'évasent vers le haut, comme une gerbe d'air.
+					Vec3 b0 = at.add(Math.cos(a0) * r, y, Math.sin(a0) * r), b1 = at.add(Math.cos(a1) * r, y, Math.sin(a1) * r);
+					Vec3 t0 = at.add(Math.cos(a0) * r * 1.15, y + h, Math.sin(a0) * r * 1.15);
+					Vec3 t1 = at.add(Math.cos(a1) * r * 1.15, y + h, Math.sin(a1) * r * 1.15);
+					float v0 = (float) (r * Math.PI * 2 * i / segments), v1 = (float) (r * Math.PI * 2 * (i + 1) / segments);
+					ribbon(pose, vc, b0, t0, t1, b1, rgb, alpha, alpha, v0, v1);
+				}
+			}
+		}
+
+		/**
+		 * Une boule de feu : une sphère de flammes étirée vers l'arrière en queue de comète. v va de l'avant
+		 * (0, le plus chaud) à la pointe de la queue (1), là où le feu s'effiloche.
+		 */
+		static void fireball(PoseStack.Pose pose, VertexConsumer vc, Vec3 at, Vec3 dir, float radius, float time, float reveal) {
+			Vec3 side = side(dir);
+			Vec3 up = side.cross(dir).normalize();
+			int rings = 14;
+			int segments = 20;
+			for (int shell = 0; shell < 2; shell++) {
+				float r = radius * (shell == 0 ? 1f : 1.3f);
+				int alpha = (int) (reveal * (shell == 0 ? 255 : 150));
+				for (int j = 0; j < rings; j++) {
+					double th0 = Math.PI * j / rings, th1 = Math.PI * (j + 1) / rings;
+					for (int i = 0; i < segments; i++) {
+						double ph0 = Math.PI * 2 * i / segments + time * 0.2, ph1 = Math.PI * 2 * (i + 1) / segments + time * 0.2;
+						quad(pose, vc, cometPoint(at, dir, side, up, r, th0, ph0), cometPoint(at, dir, side, up, r, th0, ph1),
+								cometPoint(at, dir, side, up, r, th1, ph1), cometPoint(at, dir, side, up, r, th1, ph0), 0xFFFFFF, alpha, alpha,
+								(float) i / segments + shell * 0.5f, (float) (i + 1) / segments + shell * 0.5f, (float) (th0 / Math.PI),
+								(float) (th1 / Math.PI));
+					}
+				}
+			}
+		}
+
+		private static Vec3 cometPoint(Vec3 at, Vec3 dir, Vec3 side, Vec3 up, float r, double theta, double phi) {
+			double back = theta / Math.PI;
+			// L'arrière de la sphère s'étire : la queue est trois fois plus longue que la boule.
+			double stretch = theta > Math.PI / 2 ? 1 + Math.pow((theta - Math.PI / 2) / (Math.PI / 2), 2) * 3 : 1;
+			double ring = Math.sin(theta) * r * (1 - back * 0.3);
+			return at.add(dir.scale(Math.cos(theta) * r * stretch)).add(side.scale(Math.cos(phi) * ring)).add(up.scale(Math.sin(phi) * ring));
 		}
 
 		private static Vec3 conePoint(Vec3 from, Vec3 dir, Vec3 side, Vec3 up, float length, float spread, float time, double a,

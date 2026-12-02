@@ -62,7 +62,7 @@ public final class SpellEffects {
 		SpellVisuals.release(player, spell);
 		ServerLevel level = player.level();
 		effect(level, player, spell, multiplier);
-		int every = isExodus(spell) ? 0 : repeatInterval(spell.form());
+		int every = isExodus(spell) ? 0 : isElectric(spell) ? 6 : repeatInterval(spell.form());
 		if (every > 0) {
 			// Un sort instantané se répète tant que le mage le maintient : chaque salve coûte le prix du sort.
 			Casting.Channel channel = Casting.channel(player);
@@ -92,17 +92,31 @@ public final class SpellEffects {
 		switch (spell.form()) {
 			case BALL, LANCE -> projectile(level, player, spell, multiplier);
 			case WALL -> wall(level, player, element, power, multiplier);
-			case RAIN -> rain(level, player, element, power, multiplier);
+			case RAIN -> {
+				if (spell.id().equals("mist")) {
+					mist(level, player, power);
+				} else {
+					rain(level, player, element, power, multiplier);
+				}
+			}
 			case BURST -> {
 				if (isExodus(spell)) {
 					exodus(level, player, power, multiplier);
+				} else if (spell.id().equals("frost_nova")) {
+					frostNova(level, player, power, multiplier);
 				} else {
 					burst(level, player, element, power, multiplier);
 				}
 			}
 			case MIRE -> mire(level, player, power, multiplier);
 			case STORM -> storm(level, player, power, multiplier);
-			case BOLT -> bolt(level, player, power, multiplier);
+			case BOLT -> {
+				if (isElectric(spell)) {
+					electric(level, player, power, multiplier);
+				} else {
+					bolt(level, player, power, multiplier);
+				}
+			}
 			case HEAL -> heal(level, player, power, multiplier);
 			case SHIELD -> shield(level, player, power);
 			case CLEANSE -> cleanse(level, player, power);
@@ -366,6 +380,10 @@ public final class SpellEffects {
 			earthWall(level, player, channel, power, multiplier, duration);
 			return;
 		}
+		if (element == Element.FIRE) {
+			fireWall(level, player, channel, base, facing, half, height + 1, power, multiplier, duration);
+			return;
+		}
 		BlockState state = switch (element) {
 			case WATER -> Blocks.PACKED_ICE.defaultBlockState();
 			case FIRE -> Blocks.MAGMA_BLOCK.defaultBlockState();
@@ -418,6 +436,64 @@ public final class SpellEffects {
 		});
 		SpellVisuals.shake(level, Vec3.atCenterOf(base), 10, 0.1f + power * 0.05f);
 		BlockFx.debris(level, Vec3.atCenterOf(base), 6 + power * 4, 0.35, element);
+	}
+
+	/**
+	 * Le Mur de feu : un rideau de flammes jaillit du sol devant le mage. Il ne retient rien, mais tout ce
+	 * qui le franchit brûle et en est repoussé ; les flèches et les boules de feu ennemies s'y consument.
+	 */
+	private static void fireWall(ServerLevel level, ServerPlayer player, Casting.Channel channel, BlockPos base, Direction facing, int half,
+			int height, int power, float multiplier, int duration) {
+		Direction side = facing.getClockWise();
+		Vec3 along = Vec3.atLowerCornerOf(side.getUnitVec3i());
+		Vec3 normal = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+		// Le pied du rideau suit le sol.
+		BlockPos ground = base;
+		for (int dy = 2; dy >= -3; dy--) {
+			if (!level.getBlockState(base.above(dy - 1)).canBeReplaced() && level.getBlockState(base.above(dy)).canBeReplaced()) {
+				ground = base.above(dy);
+				break;
+			}
+		}
+		Vec3 foot = Vec3.atBottomCenterOf(ground);
+		long id = Fx.newId();
+		float damage = (1.5f + power) * multiplier;
+		AABB box = new AABB(foot, foot).inflate(Math.abs(along.x) * (half + 0.5) + Math.abs(normal.x) * 0.8, 0,
+				Math.abs(along.z) * (half + 0.5) + Math.abs(normal.z) * 0.8).expandTowards(0, height, 0);
+		level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 2f, 0.5f);
+		level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 2f, 0.6f);
+		MagicTasks.sustain(duration, channel::held, t -> {
+			if (t % 4 == 0) {
+				Fx.flameSheet(level, id, foot, along, half + 0.5, height, 8);
+			}
+			for (int i = 0; i < 3; i++) {
+				double s = (level.getRandom().nextDouble() * 2 - 1) * half;
+				Vec3 p = foot.add(along.scale(s));
+				level.sendParticles(MkParticles.ember(0xFF7A1A, 0.28f, 16), true, true, p.x, p.y + level.getRandom().nextDouble() * height, p.z, 1,
+						0.2, 0.2, 0.2, 0.03);
+			}
+			if (t % 15 == 0) {
+				level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 2f, 0.7f);
+			}
+			for (Entity e : level.getEntities(player, box)) {
+				if (e instanceof net.minecraft.world.entity.projectile.Projectile && !(e instanceof SpellProjectile)) {
+					// Les projectiles ennemis se consument dans le rideau.
+					level.sendParticles(MkParticles.smoke(0x2A2630, 0.8f, 20), true, true, e.getX(), e.getY(), e.getZ(), 6, 0.1, 0.1, 0.1, 0.02);
+					e.discard();
+					continue;
+				}
+				if (t % 5 == 0 && e instanceof LivingEntity living) {
+					hurt(level, player, player, living, damage, Element.FIRE);
+					living.igniteForSeconds(5);
+					// Celui qui traverse est rejeté du côté d'où il vient.
+					double sideOf = Math.signum(e.position().subtract(foot).dot(normal));
+					Vec3 push = normal.scale((sideOf == 0 ? 1 : sideOf) * 0.6);
+					e.setDeltaMovement(e.getDeltaMovement().add(push.x, 0.2, push.z));
+					e.needsSync = true;
+				}
+			}
+		}, () -> level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.5f, 0.6f));
+		SpellVisuals.shake(level, foot, 10, 0.1f + power * 0.05f);
 	}
 
 	/**
@@ -567,6 +643,197 @@ public final class SpellEffects {
 	// ---- Exodus Flame ---------------------------------------------------------------------------
 
 	/** La Flamme d'Exode : un torrent de feu, et non une explosion. */
+	static boolean isElectric(Spell spell) {
+		return spell.id().equals("electric");
+	}
+
+	// ---- Sorts de Rudeus ------------------------------------------------------------------------
+
+	/**
+	 * Électrique, le sort que Rudeus a inventé : un courant jaillit de sa main et bondit d'ennemi en
+	 * ennemi, en arcs crépitants. Il ne tue pas d'un coup, mais il saisit et engourdit ; tant que le mage
+	 * le maintient, il ne lâche pas sa proie.
+	 */
+	private static void electric(ServerLevel level, ServerPlayer player, int power, float multiplier) {
+		Vec3 hand = Charging.muzzle(player);
+		Vec3 look = player.getLookAngle();
+		double range = 12 + power * 2;
+		int jumps = 2 + power;
+		float damage = (2.5f + power * 1.2f) * multiplier;
+		List<LivingEntity> struck = new ArrayList<>();
+		Vec3 from = hand;
+		AABB area = player.getBoundingBox().inflate(range);
+		for (int k = 0; k < jumps; k++) {
+			Vec3 origin = from;
+			boolean first = k == 0;
+			LivingEntity next = level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive() && !struck.contains(e)
+					&& !e.isAlliedTo(player)).stream()
+					.filter(e -> {
+						Vec3 to = e.getBoundingBox().getCenter();
+						if (first) {
+							// Le premier arc part devant le mage, vers ce qu'il vise.
+							Vec3 d = to.subtract(origin);
+							return d.length() < range && d.normalize().dot(look) > 0.75 && player.hasLineOfSight(e);
+						}
+						return to.distanceTo(origin) < 7 + power;
+					})
+					.min(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(origin)))
+					.orElse(null);
+			if (next == null) {
+				break;
+			}
+			Vec3 to = next.getBoundingBox().getCenter();
+			Fx.arc(level, from, to, first ? 0.16 : 0.11, 0xA8D4FF, 5);
+			float wet = next.isInWaterOrRain() ? 1.5f : 1f;
+			hurt(level, player, player, next, damage * wet / (1 + k * 0.25f), Element.WATER);
+			next.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 3));
+			next.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 1));
+			level.sendParticles(MkParticles.spark(0xCFE8FF, 0.25f, 6), true, true, to.x, to.y, to.z, 10, 0.3, 0.4, 0.3, 0.3);
+			level.playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5f,
+					1.6f + level.getRandom().nextFloat() * 0.4f);
+			struck.add(next);
+			from = to;
+		}
+		if (struck.isEmpty()) {
+			// Personne à frapper : le courant se perd dans ce que vise le mage.
+			HitResult hit = target(player, range);
+			Vec3 to = hit.getLocation();
+			Fx.arc(level, hand, to, 0.13, 0xA8D4FF, 4);
+			level.sendParticles(MkParticles.spark(0xCFE8FF, 0.25f, 6), true, true, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.3);
+			if (hit.getType() == HitResult.Type.BLOCK && level.getRandom().nextFloat() < 0.1f) {
+				Terrain.scorch(level, BlockPos.containing(to), ((BlockHitResult) hit).getDirection(), player);
+			}
+		}
+		// De petits arcs crépitent autour de la main.
+		for (int i = 0; i < 2; i++) {
+			Vec3 spark = hand.add((level.getRandom().nextDouble() - 0.5) * 1.2, (level.getRandom().nextDouble() - 0.5) * 1.2,
+					(level.getRandom().nextDouble() - 0.5) * 1.2);
+			Fx.arc(level, hand, spark, 0.05, 0xCFE8FF, 3);
+		}
+		level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.BEEHIVE_WORK, SoundSource.PLAYERS, 0.6f, 2f);
+		if (level.getRandom().nextFloat() < 0.3f) {
+			level.playSound(null, hand.x, hand.y, hand.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.15f, 2f);
+		}
+	}
+
+	/**
+	 * La Nova de givre : un souffle d'hiver part du mage en anneau. Le sol blanchit sous lui, des pics de
+	 * glace jaillissent sur son passage, et tout ce qu'il touche est saisi par le gel.
+	 */
+	private static void frostNova(ServerLevel level, ServerPlayer player, int power, float multiplier) {
+		Vec3 center = player.position();
+		double radius = 5 + power * 2.5;
+		int spread = 14;
+		float damage = (3 + power * 2.5f) * multiplier;
+		freeze(level, center, radius);
+		Fx.shockwave(level, center, radius * 1.15, 0xBFEFFF, spread + 6);
+		Fx.gust(level, center, radius, spread + 4);
+		level.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 2f, 0.5f);
+		level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 2f, 0.5f);
+		java.util.Set<LivingEntity> frozen = new java.util.HashSet<>();
+		MagicTasks.run(spread, t -> {
+			double r = radius * (t + 1) / spread;
+			// Les pics de glace, au front de l'onde.
+			int spikes = (int) (r * 1.1);
+			for (int i = 0; i < spikes && BlockFx.hasRoom(1); i++) {
+				double a = level.getRandom().nextDouble() * Mth.TWO_PI;
+				double d = r - level.getRandom().nextDouble() * radius / spread;
+				iceSpike(level, center.add(Math.cos(a) * d, 0, Math.sin(a) * d), new Vec3(Math.cos(a), 0, Math.sin(a)),
+						0.4 + level.getRandom().nextDouble() * 0.3 + power * 0.05, 1.2 + level.getRandom().nextDouble() * (1 + power * 0.4));
+			}
+			level.sendParticles(MkParticles.smoke(0xE8F8FF, 1.2f, 30), true, true, center.x, center.y + 0.3, center.z, 16, r * 0.5, 0.1, r * 0.5,
+					0.01);
+			if (t % 3 == 0) {
+				level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5f, 0.5f + t * 0.05f);
+			}
+			forEachLiving(level, player, center, r, 4, e -> {
+				if (!frozen.add(e)) {
+					return;
+				}
+				hurt(level, player, player, e, damage, Element.WATER);
+				e.setTicksFrozen(Math.max(e.getTicksFrozen(), 300));
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, 4));
+				e.setDeltaMovement(Vec3.ZERO);
+				e.needsSync = true;
+				// Une gangue de glace autour de la victime.
+				iceSpike(level, e.position(), new Vec3(0, 0, 1), e.getBbWidth() * 1.3, e.getBbHeight() * 1.1);
+			});
+		});
+		SpellVisuals.shake(level, center, 16 + radius, 0.2f + power * 0.05f);
+	}
+
+	/** Un pic de glace qui jaillit du sol, penché vers {@code outward}, puis fond. */
+	private static void iceSpike(ServerLevel level, Vec3 at, Vec3 outward, double width, double height) {
+		BlockPos column = BlockPos.containing(at);
+		Vec3 foot = null;
+		for (int dy = 2; dy >= -3; dy--) {
+			BlockPos pos = column.above(dy);
+			if (!level.getBlockState(pos.below()).canBeReplaced() && level.getBlockState(pos).canBeReplaced()) {
+				foot = new Vec3(at.x, pos.getY(), at.z);
+				break;
+			}
+		}
+		if (foot == null) {
+			return;
+		}
+		org.joml.Quaternionf tilt = new org.joml.Quaternionf().rotationTo(0, 1, 0, (float) (outward.x * 0.45), 1, (float) (outward.z * 0.45))
+				.rotateY(level.getRandom().nextFloat() * Mth.TWO_PI);
+		org.joml.Vector3f size = new org.joml.Vector3f((float) width, (float) height, (float) width);
+		BlockState ice = level.getRandom().nextFloat() < 0.35f ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
+		int ttl = 140 + level.getRandom().nextInt(40);
+		Display.BlockDisplay d = BlockFx.block(level, foot, ice, BlockFx.centered(new org.joml.Vector3f(0, -0.05f, 0), tilt,
+				new org.joml.Vector3f((float) width, 0.05f, (float) width)), ttl, false);
+		BlockFx.animateLater(d, BlockFx.centered(tilt.transform(new org.joml.Vector3f(0, (float) height / 2, 0)), tilt, size), 3, 1);
+		// Elle fond en s'enfonçant.
+		BlockFx.animateLater(d, BlockFx.centered(new org.joml.Vector3f(0, -0.05f, 0), tilt, new org.joml.Vector3f((float) width * 0.6f, 0.05f,
+				(float) width * 0.6f)), 30, ttl - 32);
+	}
+
+	/**
+	 * La Brume : un banc de brouillard s'élève autour du mage et noie tout dans le blanc. Les monstres
+	 * perdent leur proie de vue, les autres joueurs n'y voient plus rien ; le mage, lui, s'y fond.
+	 */
+	private static void mist(ServerLevel level, ServerPlayer player, int power) {
+		Vec3 center = player.position();
+		double radius = 6 + power * 2;
+		int duration = 200 + power * 60;
+		long id = Fx.newId();
+		Casting.Channel channel = Casting.channel(player);
+		channel.base(player, duration);
+		level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 2f, 0.5f);
+		AABB area = new AABB(center, center).inflate(radius, 3, radius).expandTowards(0, radius * 0.6, 0);
+		MagicTasks.sustain(duration, channel::held, t -> {
+			if (t % 10 == 0) {
+				Fx.mist(level, id, center, radius, radius * 0.55, 20);
+			}
+			for (int i = 0; i < 6; i++) {
+				double a = level.getRandom().nextDouble() * Mth.TWO_PI;
+				double r = Math.sqrt(level.getRandom().nextDouble()) * radius;
+				level.sendParticles(MkParticles.smoke(0xE4ECF2, 2.4f, 60), true, true, center.x + Math.cos(a) * r, center.y + 0.4,
+						center.z + Math.sin(a) * r, 0, 0, 0.05, 0, 1);
+			}
+			if (t % 10 != 0) {
+				return;
+			}
+			for (Entity e : level.getEntities((Entity) null, area)) {
+				if (e.position().distanceToSqr(center) > radius * radius) {
+					continue;
+				}
+				e.clearFire();
+				if (e == player) {
+					player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 25, 0, false, false));
+				} else if (e instanceof net.minecraft.world.entity.Mob mob) {
+					mob.setTarget(null);
+					mob.getNavigation().stop();
+					mob.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 25, 0));
+				} else if (e instanceof LivingEntity living) {
+					living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 25, 0));
+				}
+			}
+		}, () -> {
+		});
+	}
+
 	static boolean isExodus(Spell spell) {
 		return spell.id().equals("exodus_flame");
 	}
@@ -730,7 +997,21 @@ public final class SpellEffects {
 			tornado(level, player, channel, center, radius, duration, damage, power, sky);
 			return;
 		}
+		long waterfall = Fx.newId();
 		MagicTasks.sustain(duration, channel::held, t -> {
+			if (element == Element.WATER) {
+				if (t % 4 == 0) {
+					Fx.waterfall(level, waterfall, center, radius * 0.75, 18, 8);
+				}
+				if (t == 8 || t > 8 && t % 25 == 0) {
+					flood(level, center, radius, 60);
+					level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 3f, 0.5f);
+				}
+				if (t >= 8 && t % 2 == 0) {
+					level.sendParticles(MkParticles.splash(Charging.WATER, 0.3f, 22), true, true, center.x, center.y + 0.3, center.z, 12,
+							radius * 0.4, 0.1, radius * 0.4, 0.4);
+				}
+			}
 			if (sky != null && t % 20 == 0) {
 				MagicWeather.hold(level, sky, 60);
 			}
@@ -747,8 +1028,9 @@ public final class SpellEffects {
 					}
 					case EARTH -> level.sendParticles(SpellVisuals.shard(Blocks.GRAVEL.defaultBlockState()), true, true, x, center.y + 7, z, 1, 0, 0, 0, 0);
 					default -> {
-						level.sendParticles(MkParticles.glow(0x6FB8FF, 0.16f, 30, 0.05f), true, true, x, center.y + 7, z, 2, 0.1, 0.3, 0.1, 0);
-						level.sendParticles(MkParticles.glow(0x9AD4FF, 0.2f, 12, 0.03f), true, true, x, center.y + 0.2, z, 2, 0.1, 0, 0.1, 0.2);
+						if (i % 4 == 0) {
+							level.sendParticles(MkParticles.glow(0x9AD4FF, 0.2f, 12, 0.03f), true, true, x, center.y + 0.2, z, 1, 0.1, 0, 0.1, 0.2);
+						}
 					}
 				}
 			}
@@ -770,6 +1052,31 @@ public final class SpellEffects {
 			}
 		}, () -> {
 		});
+	}
+
+	/** L'eau de la cascade noie le sol autour de son pied, puis s'écoule. */
+	private static void flood(ServerLevel level, Vec3 center, double radius, int ticks) {
+		int r = (int) Math.ceil(radius);
+		BlockPos c = BlockPos.containing(center);
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				if (dx * dx + dz * dz > radius * radius || level.getRandom().nextFloat() < 0.4f) {
+					continue;
+				}
+				for (int dy = 2; dy >= -2; dy--) {
+					BlockPos pos = c.offset(dx, dy, dz);
+					BlockState state = level.getBlockState(pos);
+					if (state.is(BlockTags.FIRE)) {
+						level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					}
+					if (state.canBeReplaced() && state.getFluidState().isEmpty()
+							&& level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+						TemporaryBlocks.place(level, pos, Blocks.WATER.defaultBlockState(), ticks, true);
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	/**
@@ -963,6 +1270,7 @@ public final class SpellEffects {
 			}
 			if (element == Element.WIND) {
 				SpellVisuals.emit(level, MkParticles.ring(0xE8F4FF, 9f, 14), center.x, center.y + 1, center.z, 1, 0, 0);
+				Fx.gust(level, center, radius * 2.2, 18);
 			}
 			if (element == Element.FIRE && power >= 3) {
 				firePillars(level, center, radius, power);
@@ -1000,7 +1308,18 @@ public final class SpellEffects {
 	/** Des colonnes de feu qui jaillissent en cercle puis montent au ciel. */
 	private static void firePillars(ServerLevel level, Vec3 center, double radius, int power) {
 		int pillars = 6 + power * 2;
+		long[] ids = new long[pillars];
+		for (int k = 0; k < pillars; k++) {
+			ids[k] = Fx.newId();
+		}
 		MagicTasks.run(30, t -> {
+			if (t % 2 == 0) {
+				for (int k = 0; k < pillars; k++) {
+					double a = Mth.TWO_PI * k / pillars + t * 0.02;
+					Vec3 foot = center.add(Math.cos(a) * radius * 0.8, 0, Math.sin(a) * radius * 0.8);
+					Fx.cone(level, ids[k], foot, new Vec3(0, 1, 0), Math.min(t + 2, 14) * 0.8, 0.05, 0xFF8030, 5);
+				}
+			}
 			for (int k = 0; k < pillars; k++) {
 				double a = Mth.TWO_PI * k / pillars + t * 0.02;
 				double x = center.x + Math.cos(a) * radius * 0.8, z = center.z + Math.sin(a) * radius * 0.8;
