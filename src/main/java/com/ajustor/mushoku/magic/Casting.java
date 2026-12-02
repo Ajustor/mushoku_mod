@@ -145,6 +145,10 @@ public final class Casting {
 				// Rien ne se forme tant qu'aucun mot n'a été dit.
 				if (chant.progress() > 0) {
 					SpellVisuals.chanting(player, chant.spell(), chant.progress(), elapsed);
+					if (SpellEffects.isExodus(chant.spell())) {
+						// Le feu s'enroule déjà dans la main du mage.
+						SpellEffects.flameOmen(player, chant.progress());
+					}
 				}
 				return false;
 			});
@@ -172,6 +176,9 @@ public final class Casting {
 		}
 		chant.progress = Math.min(1f, progress);
 		Charging.progress(player, chant.progress);
+		if (chant.spell().form() == SpellForm.WALL && chant.spell().element() == Element.EARTH) {
+			SpellEffects.wallOmen(player, chant.progress);
+		}
 		SpellVisuals.word(player, chant.spell(), chant.progress);
 	}
 

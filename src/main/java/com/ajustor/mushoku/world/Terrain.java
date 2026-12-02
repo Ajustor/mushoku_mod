@@ -131,6 +131,19 @@ public final class Terrain {
 		return dug;
 	}
 
+	/** Un bloc léché par les flammes : il se calcine, et le feu prend sur la face touchée. */
+	public static void scorch(ServerLevel level, BlockPos pos, Direction face, Entity owner) {
+		BlockState state = level.getBlockState(pos);
+		RandomSource random = level.getRandom();
+		if (!state.isAir() && state.getFluidState().isEmpty() && breakable(level, pos, state, owner) && random.nextFloat() < 0.5f) {
+			scar(level, pos, state, Element.FIRE, random);
+		}
+		BlockPos above = pos.relative(face);
+		if (level.getBlockState(above).isAir() && allowed(level, above, owner) && random.nextFloat() < 0.6f) {
+			level.setBlock(above, BaseFireBlock.getState(level, above), Block.UPDATE_ALL);
+		}
+	}
+
 	/** Le bord du cratère : calciné par le feu, retourné par la terre. */
 	private static void scar(ServerLevel level, BlockPos pos, BlockState state, Element element, RandomSource random) {
 		if (random.nextFloat() > 0.6f) {
