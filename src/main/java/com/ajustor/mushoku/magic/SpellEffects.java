@@ -130,13 +130,70 @@ public final class SpellEffects {
 			living.setTicksFrozen(Math.max(living.getTicksFrozen(), 200));
 			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 2));
 		}
+		if (shot.element() == Element.WATER && shot.form() == SpellForm.LANCE) {
+			freeze(level, shot.position(), 1.5 + Math.min(shot.power(), 12) * 0.5);
+		}
 		impact(level, shot.position(), shot.element(), shot.power());
 		if (!shot.drilling()) {
 			blast(level, shot, shot.position(), target);
 		}
 	}
 
+	/**
+	 * La glace se répand depuis l'impact : l'eau gèle, le sol se couvre de givre et de pics de glace,
+	 * et tout ce qui se trouve là est saisi par le froid. Le gel fond au bout d'un moment.
+	 */
+	private static void freeze(ServerLevel level, Vec3 at, double radius) {
+		BlockPos center = BlockPos.containing(at);
+		int r = (int) Math.ceil(radius);
+		int ticks = (int) (200 + radius * 40);
+		RandomSource random = level.getRandom();
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				double d = Math.sqrt(dx * dx + dz * dz);
+				if (d > radius + random.nextDouble() * 0.8 - 0.4) {
+					continue;
+				}
+				for (int dy = 2; dy >= -3; dy--) {
+					BlockPos pos = center.offset(dx, dy, dz);
+					BlockState state = level.getBlockState(pos);
+					int delay = (int) (d * 1.5);
+					if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && state.getBlock() == Blocks.WATER
+							&& level.getBlockState(pos.above()).isAir()) {
+						MagicTasks.later(delay, () -> TemporaryBlocks.place(level, pos, Blocks.ICE.defaultBlockState(), ticks, false));
+						break;
+					}
+					if (!state.canBeReplaced() && level.getBlockState(pos.above()).canBeReplaced()
+							&& level.getBlockState(pos.above()).getFluidState().isEmpty()) {
+						BlockPos above = pos.above();
+						BlockState frost = random.nextFloat() < 0.15f && d < radius * 0.7 ? Blocks.PACKED_ICE.defaultBlockState()
+								: Blocks.SNOW.defaultBlockState();
+						MagicTasks.later(delay, () -> {
+							if (TemporaryBlocks.place(level, above, frost, ticks, true)) {
+								level.sendParticles(MkParticles.glow(0xCFEFFF, 0.2f, 14), true, true, above.getX() + 0.5, above.getY() + 0.2,
+										above.getZ() + 0.5, 2, 0.3, 0.1, 0.3, 0.02);
+							}
+						});
+						break;
+					}
+				}
+			}
+		}
+		forEachLiving(level, null, at, radius, 3, e -> {
+			e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
+			e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 3));
+			e.clearFire();
+		});
+		level.sendParticles(MkParticles.smoke(0xE8F8FF, 1f, 30), true, true, at.x, at.y + 0.3, at.z, 20, radius * 0.4, 0.2, radius * 0.4, 0.02);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5f, 0.6f);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.5f, 0.6f);
+		Fx.shockwave(level, at, radius * 1.3, 0xBFEFFF, 14);
+	}
+
 	public static void projectileHitBlock(ServerLevel level, SpellProjectile shot, BlockHitResult hit) {
+		if (shot.element() == Element.WATER && shot.form() == SpellForm.LANCE) {
+			freeze(level, hit.getLocation(), 1.5 + Math.min(shot.power(), 12) * 0.5);
+		}
 		// Un perceur qui bute (roche trop dure, bord du monde) s'arrête là et éclate.
 		shot.drilled(Float.MAX_VALUE);
 		impact(level, hit.getLocation(), shot.element(), shot.power());
@@ -176,6 +233,8 @@ public final class SpellEffects {
 			e.needsSync = true;
 		});
 		SpellVisuals.shake(level, at, Math.min(96, 16 + radius * 4), (float) Math.min(1, 0.2 + radius * 0.05));
+		Fx.shockwave(level, at, Math.min(48, reach * 1.2), shot.element() == Element.EARTH ? 0xFFD8A8 : shot.element().color(),
+				(int) Math.min(40, 14 + radius));
 		if (radius > 3) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
 					(float) Math.min(8, 1 + radius * 0.3), 0.6f);
@@ -209,6 +268,7 @@ public final class SpellEffects {
 		}
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, Math.min(6, 1.5f + p * 0.3f), 0.6f);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.2f, 0.7f);
+		Fx.shockwave(level, at, radius * 1.4, 0x7FC0FF, 16);
 		SpellVisuals.shake(level, at, 12 + radius * 2, Math.min(0.6f, 0.1f + p * 0.03f));
 		// La vague renverse et trempe tout ce qui l'entoure.
 		ServerPlayer caster = owner instanceof ServerPlayer sp ? sp : null;
@@ -522,6 +582,7 @@ public final class SpellEffects {
 		channel.base(player, base);
 		double reach = (12 + power * 3) * Math.min(1.5, multiplier);
 		float damage = (2.5f + power * 1.2f) * multiplier;
+		long fxId = Fx.newId();
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 1.5f, 0.5f);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 2f, 0.5f);
 		MagicTasks.sustain(base, () -> channel.held() && player.isAlive() && !player.isRemoved(), t -> {
@@ -535,6 +596,7 @@ public final class SpellEffects {
 			Vec3 up = side.cross(dir).normalize();
 			// Le jet s'établit en quelques ticks, puis s'allonge tant qu'on le tient.
 			double len = reach * Math.min(1, (t + 1) / 6.0) * (1 + Math.min(0.5, t / 200.0));
+			Fx.cone(level, fxId, origin, dir, len, 0.17, 0xFF8030, 4);
 			for (int i = 0; i < 60; i++) {
 				double f = Math.pow(level.getRandom().nextDouble(), 0.8);
 				double d = f * len;
@@ -664,15 +726,15 @@ public final class SpellEffects {
 		channel.base(player, duration);
 		MagicWeather.Kind sky = power >= 3 && (element == Element.WATER || element == Element.WIND) ? MagicWeather.Kind.RAIN
 				: power >= 4 && element == Element.FIRE ? MagicWeather.Kind.CLEAR : null;
+		if (element == Element.WIND) {
+			tornado(level, player, channel, center, radius, duration, damage, power, sky);
+			return;
+		}
 		MagicTasks.sustain(duration, channel::held, t -> {
 			if (sky != null && t % 20 == 0) {
 				MagicWeather.hold(level, sky, 60);
 			}
 			double rot = t * 0.15;
-			if (element == Element.WIND) {
-				tornadoStep(level, player, center, radius, t, damage);
-				return;
-			}
 			int drops = (int) (radius * radius * 1.5);
 			for (int i = 0; i < drops; i++) {
 				double a = level.getRandom().nextDouble() * Mth.TWO_PI;
@@ -710,35 +772,148 @@ public final class SpellEffects {
 		});
 	}
 
-	private static void tornadoStep(ServerLevel level, ServerPlayer owner, Vec3 center, double radius, int t, float damage) {
-		double height = 6 + radius * 1.5;
-		if (t % 4 == 0) {
-			// Le sol arraché qui monte dans la colonne.
-			BlockFx.spiral(level, center, radius * 0.5, height, 3, Element.EARTH);
+	/**
+	 * La Tornade : une colonne de vent qui s'évase vers le ciel. Elle arrache au sol de la terre, des
+	 * pierres, des touffes d'herbe, qui tournent en montant ; elle aspire ce qui l'approche, le soulève
+	 * et le recrache à son sommet. Elle avance là où le mage regarde, tant qu'il la maintient.
+	 */
+	private static void tornado(ServerLevel level, ServerPlayer player, Casting.Channel channel, Vec3 start, double radius,
+			int duration, float damage, int power, MagicWeather.Kind sky) {
+		double height = 8 + radius * 2;
+		Vec3[] center = {start};
+		RandomSource random = level.getRandom();
+		// Les débris qui tournent dans la colonne : de vrais morceaux du sol, en image.
+		record Debris(Display.BlockDisplay display, double[] state) {
 		}
-		// Une spirale qui s'évase vers le haut et tourne de plus en plus vite.
-		for (int k = 0; k < 3; k++) {
-			for (double y = 0; y < height; y += 0.5) {
-				double r = 0.4 + radius * 0.7 * (y / height);
-				double a = t * 0.45 + y * 0.8 + k * Mth.TWO_PI / 3;
-				level.sendParticles(y % 1.5 == 0 ? MkParticles.smoke(0xF0F0F5, 0.9f, 30) : MkParticles.glow(0xDDE6EE, 0.14f, 24), true, true,
-						center.x + Math.cos(a) * r, center.y + y, center.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
+		List<Debris> debris = new ArrayList<>();
+		int count = 10 + power * 4;
+		long fxId = Fx.newId();
+		level.playSound(null, start.x, start.y, start.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 2f, 0.4f);
+		MagicTasks.sustain(duration, () -> channel.held() && player.isAlive(), t -> {
+			if (sky != null && t % 20 == 0) {
+				MagicWeather.hold(level, sky, 60);
 			}
-		}
-		if (t % 8 == 0) {
-			level.sendParticles(MkParticles.ring(0xE8F4FF, 5f, 12), true, true, center.x, center.y + 1, center.z, 1, 0, 0, 0, 0);
-			level.playSound(null, center.x, center.y, center.z, SoundEvents.BREEZE_IDLE_AIR, SoundSource.PLAYERS, 2f, 0.5f);
-		}
-		forEachLiving(level, owner, center, radius * 1.4, height, e -> {
-			Vec3 toCenter = center.subtract(e.position()).multiply(1, 0, 1);
-			Vec3 swirl = new Vec3(-toCenter.z, 0, toCenter.x).normalize().scale(0.25);
-			e.setDeltaMovement(e.getDeltaMovement().scale(0.6).add(toCenter.normalize().scale(0.12)).add(swirl).add(0, 0.18, 0));
-			e.needsSync = true;
-			e.fallDistance = 0;
+			// La tornade avance lentement vers là où le mage regarde, en suivant le sol.
+			Vec3 goal = targetPoint(player, 40);
+			Vec3 step = goal.subtract(center[0]).multiply(1, 0, 1);
+			if (step.lengthSqr() > 0.04) {
+				step = step.normalize().scale(Math.min(0.18, step.length()));
+			}
+			Vec3 next = center[0].add(step);
+			BlockPos ground = BlockFx.surface(level, next.x, next.z);
+			center[0] = ground != null && Math.abs(ground.getY() + 1 - next.y) < 4 ? new Vec3(next.x, ground.getY() + 1, next.z) : next;
+			Vec3 c = center[0];
+			double grow = Math.min(1, (t + 1) / 20.0);
+			double h = height * grow;
+			if (t % 2 == 0) {
+				Fx.spiral(level, fxId, c, radius, h, 0xD8E8F8, 6);
+			}
+			// L'entonnoir : des filets de vent qui tournent de plus en plus vite et s'évasent en montant.
+			for (int k = 0; k < 3; k++) {
+				for (double y = 0; y < h; y += 0.6) {
+					double f = y / height;
+					double r = 0.5 + radius * 0.9 * Math.pow(f, 1.3);
+					double a = t * 0.55 + y * 0.6 + k * Mth.TWO_PI / 3;
+					double x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+					double vx = -Math.sin(a) * 0.35, vz = Math.cos(a) * 0.35;
+					level.sendParticles(random.nextInt(3) == 0 ? MkParticles.glow(0xDDE6EE, 0.16f, 10)
+							: MkParticles.smoke(f < 0.25 ? 0xB8A890 : 0xE8ECF0, (float) (0.6 + f * 1.2), 18), true, true, x, c.y + y, z, 0, vx,
+							0.12, vz, 1);
+				}
+			}
+			// À la base, la poussière soulevée tourbillonne.
+			for (int i = 0; i < 6; i++) {
+				double a = random.nextDouble() * Mth.TWO_PI;
+				double r = radius * (0.4 + random.nextDouble() * 0.6);
+				level.sendParticles(MkParticles.smoke(0x9A8466, 1.2f, 24), true, true, c.x + Math.cos(a) * r, c.y + 0.2, c.z + Math.sin(a) * r,
+						0, -Math.sin(a), 0.15, Math.cos(a), 0.3);
+			}
+			if (t % 2 == 0) {
+				// Les débris : arrachés à la base, ils montent en spirale et sont recrachés au sommet.
+				if (debris.size() < count && BlockFx.hasRoom(1)) {
+					BlockPos under = BlockFx.surface(level, c.x + (random.nextDouble() - 0.5) * radius, c.z + (random.nextDouble() - 0.5) * radius);
+					BlockState piece = under != null ? level.getBlockState(under) : Blocks.DIRT.defaultBlockState();
+					float size = 0.25f + random.nextFloat() * 0.35f;
+					Display.BlockDisplay d = BlockFx.block(level, c, piece, BlockFx.centered(new Vector3f(), new Quaternionf(), size),
+							Integer.MAX_VALUE, false);
+					d.setPosRotInterpolationDuration(2);
+					debris.add(new Debris(d, new double[] {random.nextDouble() * Mth.TWO_PI, 0, size}));
+				}
+				for (Debris piece : debris) {
+					double[] st = piece.state();
+					st[1] += 0.25 + random.nextDouble() * 0.1;
+					if (st[1] > h) {
+						// Recraché au sommet, il repart d'en bas.
+						st[1] = 0;
+					}
+					double f = st[1] / height;
+					st[0] += 0.55 - f * 0.2;
+					double r = 0.4 + radius * 0.85 * Math.pow(f, 1.3);
+					piece.display().setPos(c.x + Math.cos(st[0]) * r, c.y + st[1], c.z + Math.sin(st[0]) * r);
+					if (t % 6 == 0) {
+						BlockFx.animate(piece.display(), BlockFx.centered(new Vector3f(),
+								new Quaternionf().rotateXYZ((float) st[0], (float) st[1], (float) st[0] * 0.5f), (float) st[2]), 6);
+					}
+				}
+			}
+			if (t % 8 == 0) {
+				level.playSound(null, c.x, c.y, c.z, SoundEvents.BREEZE_IDLE_AIR, SoundSource.PLAYERS, 3f, 0.4f);
+				level.playSound(null, c.x, c.y + h / 2, c.z, SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 1.2f, 0.5f);
+			}
 			if (t % 10 == 0) {
-				hurt(level, owner, owner, e, damage * 0.6f, Element.WIND);
+				SpellVisuals.shake(level, c, radius * 4, 0.08f);
 			}
+			// Ce qui approche est aspiré, soulevé en tournant, puis recraché au sommet.
+			forEachLiving(level, player, c, radius * 1.8, h, e -> {
+				Vec3 toAxis = c.subtract(e.position()).multiply(1, 0, 1);
+				double dist = toAxis.length();
+				double rel = (e.getY() - c.y) / h;
+				Vec3 inward = dist > 0.01 ? toAxis.scale(1 / dist) : Vec3.ZERO;
+				Vec3 swirl = new Vec3(-inward.z, 0, inward.x);
+				Vec3 motion;
+				if (rel > 0.8) {
+					motion = e.getDeltaMovement().add(inward.scale(-0.6)).add(swirl.scale(0.4)).add(0, 0.2, 0);
+				} else {
+					double pull = dist > radius ? 0.12 : 0.05;
+					motion = e.getDeltaMovement().scale(0.7).add(inward.scale(pull)).add(swirl.scale(0.35)).add(0, dist < radius ? 0.2 : 0.05, 0);
+				}
+				e.setDeltaMovement(motion);
+				e.needsSync = true;
+				if (dist < radius) {
+					e.fallDistance = 0;
+				}
+				if (t % 10 == 0 && dist < radius * 1.2) {
+					hurt(level, player, player, e, damage * 0.6f, Element.WIND);
+				}
+			});
+		}, () -> {
+			// La tornade s'essouffle : les débris retombent, le vent se disperse.
+			for (Debris piece : debris) {
+				Display.BlockDisplay d = piece.display();
+				BlockFx.animate(d, BlockFx.centered(new Vector3f(0, -3, 0), new Quaternionf().rotateX(1.5f), 0.01f), 20);
+				MagicTasks.later(22, d::discard);
+			}
+			Vec3 c = center[0];
+			level.sendParticles(MkParticles.smoke(0xE8ECF0, 1.5f, 30), true, true, c.x, c.y + 2, c.z, 30, radius * 0.6, 2, radius * 0.6, 0.1);
+			level.sendParticles(MkParticles.ring(0xE8F4FF, (float) radius * 2.5f, 14), true, true, c.x, c.y + 0.5, c.z, 1, 0, 0, 0, 0);
+			level.playSound(null, c.x, c.y, c.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1.5f, 0.6f);
 		});
+	}
+
+	/** Pendant l'incantation d'une tornade, un tourbillon de poussière naît déjà là où le mage regarde. */
+	public static void tornadoOmen(ServerPlayer player, float progress, long tick) {
+		ServerLevel level = player.level();
+		Vec3 c = targetPoint(player, 40);
+		double h = 1 + progress * 5;
+		for (double y = 0; y < h; y += 0.5) {
+			double r = 0.3 + y * 0.2 * progress;
+			double a = tick * 0.6 + y * 0.9;
+			level.sendParticles(MkParticles.smoke(y < 1 ? 0x9A8466 : 0xE8ECF0, 0.5f + progress * 0.5f, 12), true, true,
+					c.x + Math.cos(a) * r, c.y + y, c.z + Math.sin(a) * r, 0, -Math.sin(a), 0.1, Math.cos(a), 0.25);
+		}
+		if (tick % 10 == 0) {
+			level.playSound(null, c.x, c.y, c.z, SoundEvents.BREEZE_IDLE_AIR, SoundSource.PLAYERS, 0.5f + progress, 0.6f);
+		}
 	}
 
 	// ---- Explosions -----------------------------------------------------------------------------
@@ -775,6 +950,7 @@ public final class SpellEffects {
 			SpellVisuals.emit(level, SpellVisuals.matter(element), center.x, center.y + 1, center.z, 80 + power * 40, radius * 0.4,
 					0.4);
 			SpellVisuals.shockwave(level, center, radius * 1.4, element, 10);
+			Fx.shockwave(level, center, radius * 1.8, element.color(), 20);
 			// La terre se soulève en anneau, des blocs arrachés volent en gerbe.
 			BlockFx.groundWave(level, center, radius * 1.7, 12, 0.55f + power * 0.1f);
 			BlockFx.debris(level, center, 16 + power * 8, 0.5 + power * 0.1, element);
@@ -1130,6 +1306,8 @@ public final class SpellEffects {
 		}
 		lightning(level, owner, at, true);
 		BlockFx.beam(level, at.add(0, 32, 0), at, Element.WATER, 0.55f, 6);
+		Fx.shockwave(level, at, 5, 0xA8D8FF, 10);
+		Fx.bolt(level, at, 30, 0.25, 0x8FC8FF, 8);
 		BlockFx.debris(level, at, 5, 0.35, Element.EARTH);
 		SpellVisuals.impact(level, at, 24, 0.35f, Element.WATER, 0.25f);
 	}
@@ -1164,6 +1342,8 @@ public final class SpellEffects {
 				Vec3 now = targetEntity != null && targetEntity.isAlive() ? targetEntity.position() : at;
 				lightning(level, player, now, strikeIndex > 0);
 				BlockFx.beam(level, now.add(0, 14, 0), now, Element.WATER, strikeIndex == 0 ? 1.3f : 0.7f, 8);
+				Fx.bolt(level, now, 40, strikeIndex == 0 ? 0.35 : 0.2, 0x8FC8FF, 10);
+				Fx.shockwave(level, now, strikeIndex == 0 ? 7 + power : 3, 0xA8D8FF, 12);
 				if (strikeIndex == 0) {
 					BlockFx.debris(level, now, 10 + power * 2, 0.45, Element.EARTH);
 					BlockFx.groundWave(level, now, 4 + power, 8, 0.5f);
@@ -1200,6 +1380,7 @@ public final class SpellEffects {
 				removeHarmful(target);
 			}
 			helix(level, target, Element.HEALING, 20);
+			Fx.helix(level, target, Element.HEALING.color(), 30);
 		}
 		// Tant qu'on maintient le sort, la lumière continue de couler dans les blessés.
 		int base = 40;
@@ -1211,6 +1392,7 @@ public final class SpellEffects {
 					if (target.isAlive() && target.distanceToSqr(player) < 16 * 16) {
 						target.heal(amount / 4);
 						helix(level, target, Element.HEALING, 10);
+						Fx.helix(level, target, Element.HEALING.color(), 20);
 					}
 				}
 			}
@@ -1227,7 +1409,11 @@ public final class SpellEffects {
 		// Tant qu'on la maintient, la barrière tient au-delà de sa durée.
 		Casting.Channel channel = Casting.channel(player);
 		channel.base(player, duration);
+		long domeId = Fx.newId();
 		MagicTasks.sustain(duration, channel::held, t -> {
+			if (t % 20 == 0) {
+				Fx.dome(level, domeId, player, 1.6 + power * 0.25, Element.BARRIER.color(), 40);
+			}
 			if (t >= duration - 20 && t % 20 == 0) {
 				player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 40, power * 2 - 1));
 				if (power >= 2) {

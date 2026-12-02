@@ -162,6 +162,37 @@ public final class MkNetwork {
 		}
 	}
 
+	/**
+	 * Un grand effet dessiné par le client (voir {@code Fx}) : sa sorte, un identifiant (le même pour
+	 * rafraîchir un effet qui dure), sa position, une direction, deux tailles, sa couleur, sa durée en
+	 * ticks, et l'entité qu'il suit ({@code -1} : aucune).
+	 */
+	public record WorldFx(int kind, long id, double x, double y, double z, float dx, float dy, float dz, float radius, float length,
+			int color, int life, int entity) implements CustomPacketPayload {
+		public static final Type<WorldFx> TYPE = new Type<>(Mushoku.id("world_fx"));
+		public static final StreamCodec<FriendlyByteBuf, WorldFx> CODEC = StreamCodec.of((buf, v) -> {
+			buf.writeVarInt(v.kind());
+			buf.writeLong(v.id());
+			buf.writeDouble(v.x());
+			buf.writeDouble(v.y());
+			buf.writeDouble(v.z());
+			buf.writeFloat(v.dx());
+			buf.writeFloat(v.dy());
+			buf.writeFloat(v.dz());
+			buf.writeFloat(v.radius());
+			buf.writeFloat(v.length());
+			buf.writeInt(v.color());
+			buf.writeVarInt(v.life());
+			buf.writeVarInt(v.entity());
+		}, buf -> new WorldFx(buf.readVarInt(), buf.readLong(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(),
+				buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readInt(), buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record SpellImpact(float strength, int color, float flash, float dim) implements CustomPacketPayload {
 		public static final Type<SpellImpact> TYPE = new Type<>(Mushoku.id("spell_impact"));
 		public static final StreamCodec<FriendlyByteBuf, SpellImpact> CODEC = StreamCodec.composite(
@@ -199,6 +230,7 @@ public final class MkNetwork {
 		PayloadTypeRegistry.clientboundPlay().register(OpenRaceScreen.TYPE, OpenRaceScreen.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpellImpact.TYPE, SpellImpact.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ChargeStatus.TYPE, ChargeStatus.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(WorldFx.TYPE, WorldFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CreateResult.TYPE, CreateResult.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseRace.TYPE, (payload, context) -> {

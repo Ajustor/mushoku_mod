@@ -64,28 +64,44 @@ public final class Terrain {
 				}
 			}
 		}
-		int per = Math.max(1, shells.size() / 12);
-		MagicTasks.run((shells.size() + per - 1) / per + 1, t -> {
-			for (int k = t * per; k < Math.min(shells.size(), (t + 1) * per); k++) {
-				for (BlockPos pos : shells.get(k)) {
-					BlockState state = level.getBlockState(pos);
-					if (state.isAir() || !state.getFluidState().isEmpty() || !breakable(level, pos, state, owner)) {
-						continue;
-					}
-					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-					if (random.nextFloat() < 0.06f) {
+		// Couche après couche depuis le centre, avec un budget de blocs par tick : un énorme cratère
+		// s'ouvre en quelques secondes sans figer le serveur.
+		List<BlockPos> order = new ArrayList<>();
+		List<Boolean> hole = new ArrayList<>();
+		for (int k = 0; k < shells.size(); k++) {
+			for (BlockPos pos : shells.get(k)) {
+				order.add(pos);
+				hole.add(true);
+			}
+			for (BlockPos pos : rims.get(k)) {
+				order.add(pos);
+				hole.add(false);
+			}
+		}
+		int budget = 2500;
+		int[] next = {0};
+		int ticks = order.size() / budget + 2;
+		MagicTasks.run(ticks, t -> {
+			int end = Math.min(order.size(), next[0] + budget);
+			for (int i = next[0]; i < end; i++) {
+				BlockPos pos = order.get(i);
+				BlockState state = level.getBlockState(pos);
+				if (state.isAir() || !state.getFluidState().isEmpty() || !breakable(level, pos, state, owner)) {
+					continue;
+				}
+				if (hole.get(i)) {
+					// Pas de mise à jour des voisins bloc par bloc : c'est ce qui coûte le plus cher.
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+					if (random.nextFloat() < 0.04f) {
 						level.sendParticles(SpellVisuals.shard(state), true, true, pos.getX() + 0.5, pos.getY() + 0.5,
 								pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.2);
 					}
-				}
-				for (BlockPos pos : rims.get(k)) {
-					BlockState state = level.getBlockState(pos);
-					if (!state.isAir() && state.getFluidState().isEmpty() && breakable(level, pos, state, owner)) {
-						scar(level, pos, state, element, random);
-					}
+				} else {
+					scar(level, pos, state, element, random);
 				}
 			}
-			if (t * per >= shells.size() && element == Element.FIRE) {
+			next[0] = end;
+			if (t == ticks - 1 && element == Element.FIRE) {
 				ignite(level, origin, r0 + 1.5, random, owner);
 			}
 		});
@@ -123,7 +139,7 @@ public final class Terrain {
 			if (state.isAir() || !state.getFluidState().isEmpty() || !level.isLoaded(pos) || !breakable(level, pos, state, owner)) {
 				continue;
 			}
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 			if (dug++ < 6 || random.nextFloat() < 0.1f) {
 				level.sendParticles(SpellVisuals.shard(state), true, true, c.x, c.y, c.z, 3, 0.3, 0.3, 0.3, 0.25);
 			}

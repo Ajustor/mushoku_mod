@@ -5,6 +5,7 @@ import com.ajustor.mushoku.client.chant.ChantController;
 import com.ajustor.mushoku.client.config.ClientConfig;
 import com.ajustor.mushoku.client.hud.CameraShake;
 import com.ajustor.mushoku.client.hud.ScreenFlash;
+import com.ajustor.mushoku.client.fx.WorldFxRenderer;
 import com.ajustor.mushoku.client.hud.ChargeHud;
 import com.ajustor.mushoku.client.hud.MagicHud;
 import com.ajustor.mushoku.client.screen.GrimoireScreen;
@@ -83,6 +84,9 @@ public final class MushokuClient implements ClientModInitializer {
 					ScreenFlash.add(payload.color(), payload.flash());
 					ScreenFlash.dim(payload.dim());
 				});
+		WorldFxRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.WorldFx.TYPE,
+				(payload, context) -> WorldFxRenderer.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.ChargeStatus.TYPE,
 				(payload, context) -> ChargeHud.update(payload.formed(), payload.charge(), payload.color()));
 		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.CreateResult.TYPE, (payload, context) -> {

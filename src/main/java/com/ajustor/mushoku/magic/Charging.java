@@ -259,7 +259,12 @@ public final class Charging {
 		SpellProjectile shot = new SpellProjectile(level, player, spell.element(), spell.form(), power * c, damage * c);
 		shot.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, (lance ? 3.2f : 1.6f) * speedUp(c), lance ? 0.2f : 0.8f);
 		level.addFreshEntity(shot);
-		BlockFx.body(level, shot, spell.element(), lance, power * growth(c), shot.getDeltaMovement());
+		if (spell.element() == Element.WIND) {
+			// La lame d'air : un croissant tranchant, plus grand à mesure qu'il est chargé.
+			Fx.blade(level, shot, Math.min(4, 0.8 + power * 0.3 * growth(c) + (c - 1) * 0.15), 0xE8F4FF);
+		} else {
+			BlockFx.body(level, shot, spell.element(), lance, power * growth(c), shot.getDeltaMovement());
+		}
 		Vec3 at = muzzle(player);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, Math.min(4f, 0.4f + c * 0.3f),
 				Math.max(0.5f, 1.3f - c * 0.1f));
@@ -514,6 +519,7 @@ public final class Charging {
 		bullet.setPos(at.x, at.y + 0.15, at.z);
 		bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 4.2f * speedUp(c), 0f);
 		level.addFreshEntity(bullet);
+		Fx.drill(level, bullet, Math.min(3, 0.5 + size * 0.8 + 0.12 * Math.sqrt(c)), c >= PEAK ? 0xFFC890 : 0xD8ECFF);
 		for (Display.BlockDisplay d : parts) {
 			d.startRiding(bullet, true, false);
 			BlockFx.follow(d, bullet);

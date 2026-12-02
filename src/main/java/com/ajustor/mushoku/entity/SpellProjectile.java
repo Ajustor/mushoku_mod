@@ -154,9 +154,6 @@ public class SpellProjectile extends ThrowableProjectile {
 		if (random.nextInt(3) == 0) {
 			level().addParticle(SpellVisuals.accent(element), getX(), getY(), getZ(), 0, 0, 0);
 		}
-		if (form() == SpellForm.LANCE && element == Element.EARTH) {
-			windSpiral(motion, power);
-		}
 		if (form() == SpellForm.BALL && element == Element.WATER) {
 			// La boule d'eau ruisselle en vol : des gouttes s'en détachent et tombent.
 			double spread = 0.3 + Math.min(2, power * 0.08);
