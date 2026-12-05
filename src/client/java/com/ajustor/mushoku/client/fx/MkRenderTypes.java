@@ -23,6 +23,12 @@ import net.minecraft.resources.Identifier;
  * l'envers : plus près, c'est plus grand ; d'où le test « supérieur ou égal »).
  */
 public final class MkRenderTypes {
+	/**
+	 * L'air qui tremble de chaleur : la scène, relue avec un décalage qui ondule (voir {@link HeatHaze}).
+	 * Créé en premier : le jeu dessine les pipelines dans l'ordre de leur création, et la chaleur doit
+	 * passer sous les flammes, pas les recouvrir.
+	 */
+	public static final RenderType HEAT = create("heat", 6, BlendFunction.TRANSLUCENT);
 	/** Un filament de lumière : un cœur blanc, un halo coloré qui frémit. */
 	public static final RenderType GLOW = create("glow", 0, BlendFunction.LIGHTNING);
 	/** Du feu : des langues de flamme qui montent du blanc au rouge puis s'effilochent. */
@@ -46,7 +52,12 @@ public final class MkRenderTypes {
 
 	private static RenderType create(String name, int mode, BlendFunction blend) {
 		Identifier shader = Identifier.fromNamespaceAndPath(Mushoku.MOD_ID, "core/fx");
-		RenderPipeline pipeline = RenderPipeline.builder()
+		boolean scene = mode == 6;
+		RenderPipeline.Builder builder = RenderPipeline.builder();
+		if (scene) {
+			builder.withBindGroupLayout(BindGroupLayouts.SAMPLER0);
+		}
+		RenderPipeline pipeline = builder
 				.withLocation(Identifier.fromNamespaceAndPath(Mushoku.MOD_ID, "pipeline/fx_" + name))
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(BindGroupLayouts.PROJECTION)
@@ -62,6 +73,10 @@ public final class MkRenderTypes {
 				.withCull(false)
 				.build();
 		RenderPipelinesAccessor.mushoku$pipelines().put(pipeline.getLocation(), pipeline);
-		return RenderTypeAccessor.mushoku$create(Mushoku.MOD_ID + "_fx_" + name, RenderSetup.builder(pipeline).createRenderSetup());
+		RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline);
+		if (scene) {
+			setup.withTexture("Sampler0", HeatHaze.SCENE, HeatHaze::sampler);
+		}
+		return RenderTypeAccessor.mushoku$create(Mushoku.MOD_ID + "_fx_" + name, setup.createRenderSetup());
 	}
 }

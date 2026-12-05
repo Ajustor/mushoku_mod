@@ -6,6 +6,7 @@
 	"client": [
 		"ClientLanguageMixin",
 		"GameRendererMixin",
+		"LevelRendererMixin",
 		"RenderPipelinesAccessor",
 		"RenderTypeAccessor"
 	],

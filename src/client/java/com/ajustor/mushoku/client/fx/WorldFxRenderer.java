@@ -93,6 +93,11 @@ public final class WorldFxRenderer {
 				case Fx.SHOCKWAVE -> {
 					Vec3 at = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
 					float a = Math.clamp(age / fx.life(), 0, 1);
+					if (HeatHaze.prepare()) {
+						// L'onde déforme l'air qu'elle traverse.
+						context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.HEAT,
+								(pose, vc) -> Shapes.shockwave(pose, vc, at, fx.radius() * 1.04f, a, 0xFFFFFF));
+					}
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.ENERGY,
 							(pose, vc) -> Shapes.shockwave(pose, vc, at, fx.radius(), a, fx.color()));
 				}
@@ -105,6 +110,12 @@ public final class WorldFxRenderer {
 					Vec3 dir = shot.getDeltaMovement().lengthSqr() > 1e-4 ? shot.getDeltaMovement().normalize()
 							: new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
 					float reveal = Math.min(1, age / 4f);
+					if (HeatHaze.prepare()) {
+						// Derrière l'obus, l'air comprimé tremble en un sillage.
+						Vec3 back = dir.scale(-1);
+						context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.HEAT,
+								(pose, vc) -> Shapes.cone(pose, vc, at, back, fx.length() * 0.9f, 0.3f, now, reveal));
+					}
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.WIND,
 							(pose, vc) -> Shapes.drill(pose, vc, at, dir, fx.radius(), fx.length(), now * 0.9f, fx.color(), reveal));
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.GLOW,
@@ -114,6 +125,10 @@ public final class WorldFxRenderer {
 					Vec3 from = new Vec3(fx.x(), fx.y(), fx.z()).subtract(camera);
 					Vec3 dir = new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
 					float fade = Math.clamp(1 - (sinceRefresh - 1) / Math.max(1, fx.life() - 1), 0, 1) * Math.min(1, age / 4f);
+					if (HeatHaze.prepare()) {
+						context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.HEAT,
+								(pose, vc) -> Shapes.cone(pose, vc, from, dir, fx.length() * 1.15f, fx.radius() * 1.35f, now, fade));
+					}
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FLAME,
 							(pose, vc) -> Shapes.cone(pose, vc, from, dir, fx.length(), fx.radius(), now, fade));
 				}
@@ -175,6 +190,11 @@ public final class WorldFxRenderer {
 					Vec3 along = new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
 					float fade = Math.clamp(1 - (sinceRefresh - 2) / Math.max(1, fx.life() - 2), 0, 1);
 					float rise = Math.min(1, age / 10f);
+					if (HeatHaze.prepare()) {
+						// L'air tremble au-dessus du rideau de flammes.
+						context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.HEAT,
+								(pose, vc) -> Shapes.flameSheet(pose, vc, base, along, fx.radius(), fx.length() * rise * 1.5f, now, fade));
+					}
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FLAME,
 							(pose, vc) -> Shapes.flameSheet(pose, vc, base, along, fx.radius(), fx.length() * rise, now, fade));
 				}
@@ -193,6 +213,10 @@ public final class WorldFxRenderer {
 					Vec3 dir = shot.getDeltaMovement().lengthSqr() > 1e-4 ? shot.getDeltaMovement().normalize()
 							: new Vec3(fx.dx(), fx.dy(), fx.dz()).normalize();
 					float reveal = Math.min(1, age / 3f);
+					if (HeatHaze.prepare()) {
+						context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.HEAT,
+								(pose, vc) -> Shapes.fireball(pose, vc, at, dir, fx.radius() * 1.6f, now, reveal));
+					}
 					context.submitNodeCollector().submitCustomGeometry(poses, MkRenderTypes.FLAME,
 							(pose, vc) -> Shapes.fireball(pose, vc, at, dir, fx.radius(), now, reveal));
 				}

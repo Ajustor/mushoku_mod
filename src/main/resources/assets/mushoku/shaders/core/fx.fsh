@@ -12,6 +12,7 @@
 //   MODE 3 : de l'air tranchant (u : en travers ; v : le long, en blocs)
 //   MODE 4 : de l'eau qui tombe (u : autour, périodique ; v : la hauteur, en blocs, depuis le sol)
 //   MODE 5 : de la brume, mélangée et non additionnée (u : autour, périodique ; v : de bas en haut, 0 à 1)
+//   MODE 6 : l'air qui tremble de chaleur : la scène copiée, relue avec un décalage (v : 0 à 1 d'un bord à l'autre)
 
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
@@ -19,6 +20,10 @@ layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec2 shapeCoord;
 
 layout(location = 0) out vec4 fragColor;
+
+#if MODE == 6
+uniform sampler2D Sampler0;
+#endif
 
 const float TAU = 6.28318530718;
 
@@ -119,13 +124,22 @@ void main() {
     foam = clamp(foam, 0.0, 1.0);
     color = mix(tint * 0.9, vec3(0.92, 0.97, 1.0), foam);
     alpha = strength * (0.18 + streak * 0.4 + foam * 0.55);
-#else
+#elif MODE == 5
     vec2 ring = around(uv.x, 2.5);
     // Des volutes lentes, qui roulent sur elles-mêmes ; plus denses au ras du sol.
     float n = fbm(vec3(ring + vec2(time * 0.05, 0.0), uv.y * 3.0 + time * 0.12));
     float m = fbm(vec3(ring * 2.0 + n, uv.y * 5.0 - time * 0.08));
     color = tint * (0.82 + 0.18 * m);
     alpha = strength * smoothstep(0.28, 0.72, n * 0.7 + m * 0.5) * (1.1 - uv.y * 0.6);
+#else
+    // On relit la scène un peu à côté de ce pixel ; le décalage ondule et monte, comme l'air chaud.
+    vec2 screen = gl_FragCoord.xy / ScreenSize;
+    float edge = sin(3.14159 * clamp(uv.y, 0.0, 1.0));
+    vec3 p = vec3(around(uv.x, 2.0), uv.y * 4.0 - time * 3.0);
+    vec2 wobble = vec2(fbm(p), fbm(p + vec3(5.2, 1.3, 2.7))) - 0.5;
+    vec2 offset = wobble * 0.03 * edge * strength;
+    color = texture(Sampler0, screen + offset).rgb;
+    alpha = edge * min(1.0, strength * 1.5);
 #endif
 
     float fog = total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd,
