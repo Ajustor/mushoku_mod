@@ -20,6 +20,18 @@ loom {
 	}
 }
 
+// Tests client en jeu (./gradlew runClientGameTest) : ils ouvrent un monde, y placent les personnages
+// et prennent des captures d'écran (run/screenshots) pour vérifier modèles et animations.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "mushoku-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 repositories {
 	maven("https://maven.terraformersmc.com/releases/") { name = "TerraformersMC" }
 }

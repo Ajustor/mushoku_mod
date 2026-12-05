@@ -125,7 +125,36 @@ public final class MkNetwork {
 		}
 	}
 
+	/** Le joueur agit au tableau de la guilde. */
+	public record GuildAction(Action action, String quest) implements CustomPacketPayload {
+		public enum Action {
+			REGISTER, ACCEPT, TURN_IN, ABANDON
+		}
+
+		public static final Type<GuildAction> TYPE = new Type<>(Mushoku.id("guild_action"));
+		public static final StreamCodec<FriendlyByteBuf, GuildAction> CODEC = StreamCodec.composite(
+				ByteBufCodecs.idMapper(i -> Action.values()[i], Action::ordinal), GuildAction::action,
+				ByteBufCodecs.stringUtf8(64), GuildAction::quest, GuildAction::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	// ---- Serveur → client ---------------------------------------------------------------------
+
+	/** Le tableau de la guilde s'ouvre (ou se met à jour) avec les quêtes du jour. */
+	public record OpenGuild(java.util.List<com.ajustor.mushoku.guild.Quest> offers) implements CustomPacketPayload {
+		public static final Type<OpenGuild> TYPE = new Type<>(Mushoku.id("open_guild"));
+		public static final StreamCodec<FriendlyByteBuf, OpenGuild> CODEC = StreamCodec.composite(
+				com.ajustor.mushoku.guild.Quest.STREAM_CODEC.apply(ByteBufCodecs.list(16)), OpenGuild::offers, OpenGuild::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 
 	/** Le serveur demande au joueur de choisir sa race. */
 	public record OpenRaceScreen() implements CustomPacketPayload {
@@ -228,6 +257,10 @@ public final class MkNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(CreateSpell.TYPE, CreateSpell.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ForgetSpell.TYPE, ForgetSpell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenRaceScreen.TYPE, OpenRaceScreen.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenGuild.TYPE, OpenGuild.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GuildAction.TYPE, GuildAction.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(GuildAction.TYPE,
+				(payload, context) -> com.ajustor.mushoku.guild.Guild.act(context.player(), payload.action(), payload.quest()));
 		PayloadTypeRegistry.clientboundPlay().register(SpellImpact.TYPE, SpellImpact.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ChargeStatus.TYPE, ChargeStatus.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WorldFx.TYPE, WorldFx.CODEC);

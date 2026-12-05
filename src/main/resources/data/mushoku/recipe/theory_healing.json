@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:apple"
+  ],
+  "result": {
+    "id": "mushoku:theory_healing",
+    "count": 1
+  }
+}

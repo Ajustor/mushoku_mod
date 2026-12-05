@@ -39,7 +39,101 @@
     `RenderPipelinesAccessor` et `RenderTypeAccessor`.
   - Attention : en 26.3 la profondeur est inversée, il faut donc le test `GREATER_THAN_OR_EQUAL`.
 
+### Personnages du roman
+- 14 personnages, chacun avec son modèle et sa texture (pixel art original), générés par
+  `tools/characters.py`. Les `.bbmodel` dans `blockbench/characters/` peuvent être retouchés dans
+  Blockbench, puis exportés avec `python tools/characters.py --export`. Un nom en argument ne régénère
+  que ce personnage.
+- Le modèle du jeu est chargé depuis `character_models/<id>.json` (`client/character/CharacterModels`).
+- Les animations dépendent du nom des os (`CharacterModel`) : tresses et cheveux, jupe, chapeau, cape,
+  oreilles, queue, bras en plus. Il y a aussi la respiration et la pose d'incantation.
+- Rôles (`NovelCharacter`) :
+  - **maîtres** (Roxy, Zenith, Sylphie) : ils enseignent leur programme de sorts, un sort après l'autre,
+    quand le précédent atteint une maîtrise de 20 ;
+  - **compagnons** (Paul, Aisha, Roxy, Ghislaine, Ruijerd, Eris, Sylphie) : accroupi + clic pour
+    recruter, puis pour attendre ou suivre ;
+  - **boss** (Orsted, Badigadi, Perugius) : neutres jusqu'au premier coup. Barre de vie visible à 32
+    blocs, seconde phase à mi-vie (onde de choc, vitesse, force, sorts à distance), régénération hors
+    combat ;
+  - **habitants** (Lilia, Norn, Kishirika…) : ils parlent.
+- Baguettes et bâtons inspirés de l'anime (`tools/staves.py`, sources dans `blockbench/`) :
+  - baguette de fin d'apprentissage, qu'un maître offre une seule fois quand le programme est fini ;
+  - baguette de l'université de Ranoa ;
+  - bâton de Roxy à crosse ;
+  - bâton de guérisseuse (Zenith) ;
+  - Aqua Heartia (rang `RELIC`).
+
+  Aisha tient la baguette.
+- Commerce (`CharacterTrades`) : un clic sur un habitant ouvre l'écran d'échange des villageois. Les stocks
+  se refont chaque jour.
+  - Paul vend des armes ;
+  - Zenith, des remèdes ;
+  - Lilia, la cuisine de la maison ;
+  - Norn, des douceurs ;
+  - Aisha, du matériel de mage ;
+  - Kishirika, trois parchemins de sorts tirés au hasard ;
+  - les Migurd, des billets de traversée et de quoi vivre ;
+  - Zenith, Aisha, les Migurd et Kishirika vendent aussi des traités de théorie.
+- Apparition naturelle (`CharacterSpawns`, `CharacterRoster`). Chaque personnage est unique dans le monde
+  et revient après sa mort.
+  - La famille Greyrat apparaît près des villages ; Roxy et Sylphie en forêt ; Eris en plaine ; Ghislaine
+    en jungle ou en savane.
+  - Ruijerd et Badigadi apparaissent dans les badlands ou le désert, Kishirika sur le continent démon, et
+    Perugius sur les sommets.
+  - Orsted apparaît la nuit, n'importe où.
+  - Les boss ne viennent qu'après le 3e jour.
+- Pouvoirs (`CharacterPowers`) :
+  - Kishirika donne un **œil démoniaque** (accroupi + clic), pour toujours (`DemonEye`, gardé à la mort) :
+    30 % d'esquiver un coup, et une icône dans le HUD ;
+  - Perugius appelle ses familiers ;
+  - Orsted défait les sorts lancés à moins de 10 blocs de lui ;
+  - Badigadi se régénère et se relève une fois quand on l'abat.
+
+### Continent démon
+- Une dimension à part (`DemonContinent`), car Fabric ne permet pas d'ajouter des biomes à l'Overworld.
+  On y va avec un **billet de traversée** (vendu par Aisha et les Migurd), qui ramène aussi.
+- Cinq biomes (`tools/demon_continent.py`) : terres désolées, hauts plateaux, forêt démoniaque, royaume
+  démon (ciel violet) et mer.
+- Peuples : Migurd (commerçants), guerriers démons (neutres) et brutes démoniaques (hostiles).
+
+### Guilde des aventuriers
+- Un **tableau de guilde** (bloc) : on s'inscrit, on reçoit une carte d'aventurier.
+- Rangs F à S, gagnés avec les points des quêtes rendues (`guild/`).
+- Quêtes du jour (chasse ou récolte), trois au plus en cours, récompense en émeraudes. On peut les
+  abandonner.
+
+### Théorie de la magie
+- Dix **traités** (`Theory`, `TheoryBookItem`, `tools/theory_books.py`) qui s'ouvrent dans le lecteur de
+  livres : introduction, une par école (feu, eau, vent, terre, guérison, barrière, purification), formes,
+  grandeur. Ils donnent les règles, les mots-clés et un exemple d'incantation.
+- La lecture apprend le traité pour toujours. Pour composer un sort dans le grimoire, il faut :
+  - l'introduction et le traité de l'école ;
+  - les formes, pour une école d'attaque ;
+  - la grandeur, pour un sort amplifié.
+- Où les trouver :
+  - les maîtres les offrent en enseignant (la grandeur, à la fin du programme) ;
+  - des habitants les vendent ;
+  - on peut les copier à l'établi (livre, cristal magique et un ingrédient de l'école).
+- `TheoryBooksTest` vérifie que chaque exemple des traités compose bien le sort qu'il enseigne.
+
+### Tests
+- Vérification en jeu : `./gradlew runClientGameTest`.
+  - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.
+  - `GuildTest` : l'inscription, puis une quête prise et rendue.
+  - `DemonContinentTour` : une capture de chaque biome.
+  - `CharacterScreenshots` prend des captures de chaque personnage (face, profil, dos) et des bâtons.
+  - `CharacterFeatures` vérifie le commerce, l'œil, les familiers, la perturbation, la résurrection de
+    Badigadi et le registre.
+  - Captures : `build/run/clientGameTest/screenshots`.
+
 ## Ensuite
+
+0. **Personnages, suite** :
+   - ~~commerce~~, ~~apparition naturelle~~, ~~pouvoirs~~, ~~guilde~~ (faits) ;
+   - quêtes racontées par les personnages (au-delà des quêtes de guilde) ;
+   - le continent démon : villages, et des structures (le château de Kishirika) ;
+   - retouches des modèles dans Blockbench ;
+   - réglage des chances d'apparition après des essais en jeu.
 
 1. **Déformation de l'air par la chaleur** derrière l'Exode, autour du Canon de pierre et de la lame
    d'air. Il faudrait rendre les effets dans une image séparée, puis appliquer un post-traitement. L'API

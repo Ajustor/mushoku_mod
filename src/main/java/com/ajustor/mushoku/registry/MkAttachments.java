@@ -16,6 +16,29 @@ public final class MkAttachments {
 			.syncWith(ByteBufCodecs.fromCodecWithRegistries(MagicData.CODEC), AttachmentSyncPredicate.targetOnly())
 			.buildAndRegister(Mushoku.id("magic"));
 
+	/** L'œil démoniaque de prévoyance, offert par Kishirika : pour toujours, même après la mort. */
+	public static final AttachmentType<Boolean> DEMON_EYE = AttachmentRegistry.<Boolean>builder()
+			.persistent(com.mojang.serialization.Codec.BOOL)
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly())
+			.buildAndRegister(Mushoku.id("demon_eye"));
+
+	/** Le dossier d'aventurier du joueur à la guilde : gardé à la mort, envoyé à son seul client. */
+	public static final AttachmentType<com.ajustor.mushoku.guild.AdventurerData> ADVENTURER =
+			AttachmentRegistry.<com.ajustor.mushoku.guild.AdventurerData>builder()
+					.persistent(com.ajustor.mushoku.guild.AdventurerData.CODEC)
+					.initializer(() -> com.ajustor.mushoku.guild.AdventurerData.DEFAULT)
+					.copyOnDeath()
+					.syncWith(ByteBufCodecs.fromCodec(com.ajustor.mushoku.guild.AdventurerData.CODEC), AttachmentSyncPredicate.targetOnly())
+					.buildAndRegister(Mushoku.id("adventurer"));
+
+	/** Les traités de magie que le joueur a étudiés : pour toujours, même après la mort. */
+	public static final AttachmentType<java.util.List<String>> THEORY = AttachmentRegistry.<java.util.List<String>>builder()
+			.persistent(com.mojang.serialization.Codec.STRING.listOf())
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly())
+			.buildAndRegister(Mushoku.id("theory"));
+
 	private MkAttachments() {
 	}
 

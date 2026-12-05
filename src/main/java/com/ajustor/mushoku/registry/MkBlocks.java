@@ -38,6 +38,10 @@ public final class MkBlocks {
 			BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).noCollision().noOcclusion().strength(0.6f).sound(SoundType.MUD)
 					.noLootTable().isSuffocating((state, level, pos) -> false));
 
+	/** Le tableau de la guilde des aventuriers : on s'y inscrit et on y prend ses quêtes. */
+	public static final Block GUILD_BOARD = register("guild_board", com.ajustor.mushoku.block.GuildBoardBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
+
 	public static final ResourceKey<PlacedFeature> ORE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,
 			Mushoku.id("ore_magic_crystal"));
 	public static final ResourceKey<PlacedFeature> ORE_DEEP_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "SES",
+    "S S"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "S": "minecraft:stick",
+    "E": "minecraft:emerald"
+  },
+  "result": {
+    "id": "mushoku:guild_board",
+    "count": 1
+  }
+}

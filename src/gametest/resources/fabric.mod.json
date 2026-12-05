@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mushoku-gametest",
+  "version": "1.0.0",
+  "name": "Mushoku game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.ajustor.mushoku.gametest.TheoryTest",
+      "com.ajustor.mushoku.gametest.GuildTest",
+      "com.ajustor.mushoku.gametest.DemonContinentTour",
+      "com.ajustor.mushoku.gametest.CharacterFeatures",
+      "com.ajustor.mushoku.gametest.CharacterScreenshots"
+    ]
+  },
+  "depends": {
+    "mushoku": "*"
+  }
+}

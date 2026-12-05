@@ -27,6 +27,11 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import com.ajustor.mushoku.character.NovelCharacter;
+import com.ajustor.mushoku.client.character.CharacterModels;
+import com.ajustor.mushoku.client.character.CharacterRenderer;
+import com.ajustor.mushoku.registry.MkCharacters;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.ChatFormatting;
@@ -65,6 +70,10 @@ public final class MushokuClient implements ClientModInitializer {
 				InputConstants.KEY_LBRACKET, category));
 
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
+		for (NovelCharacter c : NovelCharacter.values()) {
+			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
+			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
+		}
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("magic"), MagicHud::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("flash"), ScreenFlash::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("charge"), ChargeHud::extract);
@@ -85,6 +94,17 @@ public final class MushokuClient implements ClientModInitializer {
 					ScreenFlash.dim(payload.dim());
 				});
 		WorldFxRenderer.register();
+		// Les traités de magie s'ouvrent dans le lecteur de livres du jeu.
+		com.ajustor.mushoku.item.TheoryBookItem.opener = theory -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(
+				new net.minecraft.client.gui.screens.inventory.BookViewScreen(
+						new net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess(theory.pages())));
+		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.OpenGuild.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof com.ajustor.mushoku.client.screen.GuildScreen screen) {
+				screen.update(payload.offers());
+			} else {
+				context.client().gui.setScreen(new com.ajustor.mushoku.client.screen.GuildScreen(payload.offers()));
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.WorldFx.TYPE,
 				(payload, context) -> WorldFxRenderer.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(MkNetwork.ChargeStatus.TYPE,

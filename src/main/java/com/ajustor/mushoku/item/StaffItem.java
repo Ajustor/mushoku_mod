@@ -26,6 +26,8 @@ public class StaffItem extends Item {
 		WAND(0.15f, 0.1f),
 		/** Le bâton de mage, avec une vraie pierre magique. */
 		MAGE(0.25f, 0.15f),
+		/** Un bâton d'exception, comme Aqua Heartia : une pierre magique rare au cœur d'un bois noble. */
+		RELIC(0.35f, 0.2f),
 		/** Un bâton de maître, digne d'un mage de rang saint. */
 		SAINT(0.45f, 0.25f);
 

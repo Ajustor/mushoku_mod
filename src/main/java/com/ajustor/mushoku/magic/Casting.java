@@ -311,6 +311,12 @@ public final class Casting {
 			return;
 		}
 		IncantationParser.Success parsed = (IncantationParser.Success) result;
+		// Il faut avoir étudié la théorie : l'introduction, l'école, les formes, la grandeur.
+		java.util.Optional<Theory> missing = Theory.missing(player, parsed);
+		if (missing.isPresent()) {
+			reply(player, false, Component.translatable("create.mushoku.error.theory", missing.get().title()));
+			return;
+		}
 		// Pour inventer un sort, il faut déjà connaître l'école, d'autant mieux que le sort est puissant.
 		SpellRank needed = SpellRank.values()[parsed.power() - 1];
 		SpellRank known = data.highestRank(parsed.element()).orElse(null);

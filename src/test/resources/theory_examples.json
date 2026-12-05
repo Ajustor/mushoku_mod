@@ -1,0 +1,22 @@
+{
+  "fr": {
+    "fire": "« Ô esprit du feu, rassemble tes flammes en une boule ardente et frappe mon ennemi, Boule de Braise ! »",
+    "water": "« Ô déesse de l'eau, que les vagues se dressent en une lance de glace et transpercent l'ennemi, Lance de Givre ! »",
+    "wind": "« Esprits du vent, que la rafale se change en tourbillon et balaie la plaine, Zéphyr Tournoyant ! »",
+    "earth": "« Ô seigneur de la terre, que la roche s'arrache du sol en un canon et brise ce qui se dresse, Canon de Roche ! »",
+    "healing": "« Ô déesse de la vie, que ta bénédiction referme ces blessures et rende la santé, Soin de Lumière ! »",
+    "barrier": "« Esprits des anciens, dressez une barrière autour de moi, une égide contre tout mal, Égide d'Argent ! »",
+    "detox": "« Ô source divine, chasse le venin qui ronge ce corps et rends-le pur, Souffle Pur ! »",
+    "amplification": "« Ô esprit du feu, que tes flammes forment une immense boule et réduisent tout en cendres, Grand Brasier ! »"
+  },
+  "en": {
+    "fire": "\"O spirit of fire, gather your flames into a burning ball and strike my enemy, Ember Ball!\"",
+    "water": "\"O goddess of water, let the waves rise into a spear of ice and pierce the enemy, Frost Spear!\"",
+    "wind": "\"Spirits of the wind, turn the gust into a whirlwind and sweep the plain, Spinning Gale!\"",
+    "earth": "\"O lord of the earth, tear the rock from the ground into a cannon and break what stands, Rock Cannon!\"",
+    "healing": "\"O goddess of life, let your blessing mend these wounds and restore health, Light Mending!\"",
+    "barrier": "\"Ancient spirits, raise a barrier around me, an aegis against all harm, Silver Aegis!\"",
+    "detox": "\"O divine source, drive out the venom gnawing this body and make it pure, Pure Breath!\"",
+    "amplification": "\"O spirit of fire, let your flames form a huge ball and reduce all to ashes, Great Blaze!\""
+  }
+}

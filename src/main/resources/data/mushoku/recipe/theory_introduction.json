@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:ink_sac"
+  ],
+  "result": {
+    "id": "mushoku:theory_introduction",
+    "count": 1
+  }
+}

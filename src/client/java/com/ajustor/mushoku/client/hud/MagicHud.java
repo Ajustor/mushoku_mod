@@ -4,6 +4,8 @@ import com.ajustor.mushoku.client.chant.ChantController;
 import com.ajustor.mushoku.client.chant.IncantationMatcher;
 import com.ajustor.mushoku.client.voice.VoiceModels;
 import com.ajustor.mushoku.client.voice.VoiceRecognizer;
+import com.ajustor.mushoku.Mushoku;
+import com.ajustor.mushoku.magic.DemonEye;
 import com.ajustor.mushoku.magic.IncantationParser;
 import com.ajustor.mushoku.magic.MagicData;
 import com.ajustor.mushoku.magic.MagicState;
@@ -12,7 +14,9 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -34,6 +38,7 @@ public final class MagicHud {
 	private static final int NEXT = 0xFFFFFFFF;
 	private static final int TO_SAY = 0xFF8A8A9A;
 	private static final int PANEL_WIDTH = 280;
+	private static final Identifier DEMON_EYE = Mushoku.id("textures/gui/demon_eye.png");
 
 	/** La réserve affichée glisse vers la vraie, pour que la barre ne saute pas. */
 	private static float shownMana = -1;
@@ -51,6 +56,10 @@ public final class MagicHud {
 		int height = graphics.guiHeight();
 		int width = graphics.guiWidth();
 		manaBar(graphics, font, data, 6, height - 16);
+		if (DemonEye.has(mc.player)) {
+			// L'œil de Kishirika, au-dessus de la barre de mana.
+			graphics.blit(RenderPipelines.GUI_TEXTURED, DEMON_EYE, BAR_WIDTH - 12, height - 30, 0, 0, 18, 18, 18, 18);
+		}
 		selectedSpell(graphics, font, data, 6, height - 28);
 		if (ChantController.active()) {
 			chant(graphics, font, width, height);

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:spider_eye"
+  ],
+  "result": {
+    "id": "mushoku:theory_detox",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "mushoku:theory_barrier",
+    "count": 1
+  }
+}

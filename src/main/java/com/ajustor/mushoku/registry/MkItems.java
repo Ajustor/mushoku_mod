@@ -40,11 +40,48 @@ public final class MkItems {
 			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 	public static final Item SAINT_STAFF = register("saint_staff", p -> new StaffItem(StaffItem.Tier.SAINT, p),
 			new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	/** La baguette que le maître offre à l'élève qui a fini son apprentissage. */
+	public static final Item GRADUATION_WAND = register("graduation_wand", p -> new StaffItem(StaffItem.Tier.WAND, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+	/** La baguette des élèves de l'université de magie de Ranoa. */
+	public static final Item RANOA_WAND = register("ranoa_wand", p -> new StaffItem(StaffItem.Tier.WAND, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+	/** Le bâton de Roxy, à la tête enroulée en crosse. */
+	public static final Item ROXY_STAFF = register("roxy_staff", p -> new StaffItem(StaffItem.Tier.MAGE, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	/** Un bâton de guérisseuse, bois blanc et anneau d'or. */
+	public static final Item HEALER_STAFF = register("healer_staff", p -> new StaffItem(StaffItem.Tier.MAGE, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	/** Aqua Heartia, le bâton offert à Rudeus par la famille Boreas. */
+	public static final Item AQUA_HEARTIA = register("aqua_heartia", p -> new StaffItem(StaffItem.Tier.RELIC, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+
+	/** Le tableau de la guilde des aventuriers. */
+	public static final Item GUILD_BOARD = register("guild_board",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.GUILD_BOARD, p), new Item.Properties().useBlockDescriptionPrefix());
+	/** La carte d'aventurier, remise à l'inscription : au nom du joueur, avec son rang. */
+	public static final Item ADVENTURER_CARD = register("adventurer_card", Item::new,
+			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+	/** Les traités de théorie magique, un par sujet. */
+	public static final java.util.Map<com.ajustor.mushoku.magic.Theory, Item> THEORY_BOOKS = theoryBooks();
+
+	/** Un billet de traversée vers le continent démon (ou retour). */
+	public static final Item SHIP_TICKET = register("ship_ticket", com.ajustor.mushoku.item.ShipTicketItem::new,
+			new Item.Properties().stacksTo(16));
 
 	public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
 			Mushoku.id("mushoku"));
 
 	private MkItems() {
+	}
+
+	private static java.util.Map<com.ajustor.mushoku.magic.Theory, Item> theoryBooks() {
+		java.util.Map<com.ajustor.mushoku.magic.Theory, Item> books = new java.util.EnumMap<>(com.ajustor.mushoku.magic.Theory.class);
+		for (com.ajustor.mushoku.magic.Theory theory : com.ajustor.mushoku.magic.Theory.values()) {
+			books.put(theory, register("theory_" + theory.id(), p -> new com.ajustor.mushoku.item.TheoryBookItem(theory, p),
+					new Item.Properties().stacksTo(1).rarity(theory == com.ajustor.mushoku.magic.Theory.AMPLIFICATION ? Rarity.RARE : Rarity.UNCOMMON)));
+		}
+		return books;
 	}
 
 	private static Item register(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
@@ -72,6 +109,16 @@ public final class MkItems {
 					output.accept(WAND);
 					output.accept(MAGE_STAFF);
 					output.accept(SAINT_STAFF);
+					output.accept(GRADUATION_WAND);
+					output.accept(RANOA_WAND);
+					output.accept(ROXY_STAFF);
+					output.accept(HEALER_STAFF);
+					output.accept(AQUA_HEARTIA);
+					output.accept(SHIP_TICKET);
+					THEORY_BOOKS.values().forEach(output::accept);
+					output.accept(GUILD_BOARD);
+					output.accept(ADVENTURER_CARD);
+					MkCharacters.eggs().values().forEach(output::accept);
 					for (Spell spell : Spells.all()) {
 						output.accept(scroll(spell));
 					}

@@ -60,6 +60,13 @@ public class SpellCreatorScreen extends Screen {
 
 	private void update() {
 		preview = IncantationParser.parse(incantation.getValue(), name.getValue());
+		// La théorie qui manque, montrée tout de suite.
+		if (preview instanceof IncantationParser.Success s && minecraft.player != null) {
+			java.util.Optional<com.ajustor.mushoku.magic.Theory> missing = com.ajustor.mushoku.magic.Theory.missing(minecraft.player, s);
+			if (missing.isPresent()) {
+				preview = new IncantationParser.Failure("create.mushoku.error.theory", missing.get().title());
+			}
+		}
 		create.active = preview instanceof IncantationParser.Success;
 		serverMessage = null;
 	}

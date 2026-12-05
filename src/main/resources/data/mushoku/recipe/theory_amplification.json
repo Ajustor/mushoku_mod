@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:glowstone_dust",
+    "mushoku:magic_crystal"
+  ],
+  "result": {
+    "id": "mushoku:theory_amplification",
+    "count": 1
+  }
+}

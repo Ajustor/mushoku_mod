@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "mushoku:magic_crystal",
+    "minecraft:coal"
+  ],
+  "result": {
+    "id": "mushoku:theory_fire",
+    "count": 1
+  }
+}
