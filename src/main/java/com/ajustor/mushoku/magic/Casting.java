@@ -240,6 +240,14 @@ public final class Casting {
 		}
 		Mana.spend(player, cost);
 		float power = powerMultiplier(player, data, spell);
+		// Au centre d'un cercle de scellement vide, le sort y reste enfermé au lieu de partir.
+		if (com.ajustor.mushoku.circle.MagicCircles.trySeal(player, spell, power)) {
+			Charging.cancel(player);
+			cooldowns.put(id, now + spell.cooldown());
+			cooldowns.put("", now + GLOBAL_COOLDOWN);
+			learnFromCast(player, spell, silent, spoken);
+			return;
+		}
 		Channel previous = CHANNELS.remove(player.getUUID());
 		if (previous != null) {
 			previous.held = false;
@@ -251,9 +259,23 @@ public final class Casting {
 		learnFromCast(player, spell, silent, spoken);
 	}
 
+	/**
+	 * Libère un sort sans incantation ni mana, à la puissance donnée (un sort scellé dans un cercle) : il
+	 * part une fois, sans se maintenir.
+	 */
+	public static void release(ServerPlayer player, Spell spell, float power) {
+		Charging.cancel(player);
+		Channel previous = CHANNELS.remove(player.getUUID());
+		if (previous != null) {
+			previous.held = false;
+		}
+		CHANNELS.put(player.getUUID(), new Channel(0));
+		SpellEffects.cast(player, spell, power);
+	}
+
 	/** Le coût réel : la forme, le bâton tenu, et le surcoût du muei. */
 	public static float cost(ServerPlayer player, MagicData data, Spell spell, boolean silent) {
-		float cost = spell.manaCost() * (1 - staff(player).costReduction());
+		float cost = spell.manaCost() * (1 - staff(player).costReduction()) * com.ajustor.mushoku.circle.MagicCircles.costFactor(player);
 		if (silent) {
 			cost *= Math.max(1f, SILENT_COST - data.silentAptitude() / 400f);
 		}
@@ -263,7 +285,8 @@ public final class Casting {
 	/** La puissance réelle : la race, le bâton, et la maîtrise du sort. */
 	public static float powerMultiplier(ServerPlayer player, MagicData data, Spell spell) {
 		float mastery = data.mastery(spell.id()) / MagicData.MAX_MASTERY;
-		return (1 + data.race().affinity(spell.element())) * (1 + staff(player).powerBonus()) * (0.8f + mastery * 0.4f);
+		return (1 + data.race().affinity(spell.element())) * (1 + staff(player).powerBonus()) * (0.8f + mastery * 0.4f)
+				* com.ajustor.mushoku.circle.MagicCircles.powerBonus(player);
 	}
 
 	private static StaffItem.Tier staff(ServerPlayer player) {

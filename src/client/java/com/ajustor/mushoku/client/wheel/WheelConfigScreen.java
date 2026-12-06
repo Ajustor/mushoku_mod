@@ -18,11 +18,11 @@ import java.util.Optional;
  */
 public class WheelConfigScreen extends Screen {
 	private static final int RADIUS = 72;
-	private static final int BOX_W = 84;
+	private static final int BOX_W = 90;
 	private static final int BOX_H = 16;
 	private static final int ROW = 13;
 	private static final int LIST_W = 150;
-	private static final int PANEL_W = 400;
+	private static final int PANEL_W = 420;
 	private static final int PANEL_H = 220;
 
 	private final Screen parent;
@@ -45,7 +45,7 @@ public class WheelConfigScreen extends Screen {
 	}
 
 	private int wheelX() {
-		return left() + 110;
+		return left() + 126;
 	}
 
 	private int wheelY() {

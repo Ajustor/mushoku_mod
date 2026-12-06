@@ -98,6 +98,7 @@ public final class MushokuClient implements ClientModInitializer {
 					ScreenFlash.dim(payload.dim());
 				});
 		WorldFxRenderer.register();
+		com.ajustor.mushoku.client.fx.CircleRenderer.register();
 		// Les traités de magie s'ouvrent dans le lecteur de livres du jeu.
 		com.ajustor.mushoku.item.TheoryBookItem.opener = theory -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(
 				new net.minecraft.client.gui.screens.inventory.BookViewScreen(

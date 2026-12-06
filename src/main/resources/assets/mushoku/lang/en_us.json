@@ -489,5 +489,17 @@
   "sword.mushoku.resting": "%s: %s s left",
   "sword.mushoku.master.teach": "Watch closely: %s, of the %s. Your turn now.",
   "sword.mushoku.master.practice": "Practice more: %s. Come back when your blade has learned it.",
-  "sword.mushoku.master.done": "I have nothing left to teach you. Combat will teach you the rest."
+  "sword.mushoku.master.done": "I have nothing left to teach you. Combat will teach you the rest.",
+  "item.mushoku.magic_chalk": "Magic Chalk",
+  "block.mushoku.amplification_circle": "Amplification Circle",
+  "block.mushoku.seal_circle": "Sealing Circle",
+  "block.mushoku.teleport_circle": "Teleportation Circle",
+  "circle.mushoku.amplification": "Spells cast at the center of this circle are stronger and cost less mana.",
+  "circle.mushoku.sealed": "%s is sealed in the circle. Touch it to release it.",
+  "circle.mushoku.seal_empty": "The circle is empty: cast a spell at its center to seal it inside.",
+  "circle.mushoku.teleport_ready": "Stand at the center of the circle to reach its twin.",
+  "circle.mushoku.teleport_unlinked": "This circle has no twin: link it to another with magic chalk.",
+  "circle.mushoku.link_first": "Circle noted in the chalk. Now touch its twin with the same chalk.",
+  "circle.mushoku.linked": "The two circles are linked.",
+  "circle.mushoku.link_lost": "The twin circle is gone."
 }

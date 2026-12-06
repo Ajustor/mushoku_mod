@@ -57,6 +57,16 @@ public final class MkItems {
 			new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 
 	/** Le tableau de la guilde des aventuriers. */
+	/** La craie magique : de quoi relier deux cercles de téléportation, et la base des cercles. */
+	public static final Item MAGIC_CHALK = register("magic_chalk", Item::new, new Item.Properties());
+	public static final Item AMPLIFICATION_CIRCLE = register("amplification_circle",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.AMPLIFICATION_CIRCLE, p), new Item.Properties().useBlockDescriptionPrefix());
+	public static final Item SEAL_CIRCLE = register("seal_circle",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.SEAL_CIRCLE, p), new Item.Properties().useBlockDescriptionPrefix());
+	public static final Item TELEPORT_CIRCLE = register("teleport_circle",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.TELEPORT_CIRCLE, p),
+			new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.RARE));
+
 	public static final Item GUILD_BOARD = register("guild_board",
 			p -> new net.minecraft.world.item.BlockItem(MkBlocks.GUILD_BOARD, p), new Item.Properties().useBlockDescriptionPrefix());
 	/** La carte d'aventurier, remise à l'inscription : au nom du joueur, avec son rang. */
@@ -117,6 +127,10 @@ public final class MkItems {
 					output.accept(SHIP_TICKET);
 					THEORY_BOOKS.values().forEach(output::accept);
 					output.accept(GUILD_BOARD);
+					output.accept(MAGIC_CHALK);
+					output.accept(AMPLIFICATION_CIRCLE);
+					output.accept(SEAL_CIRCLE);
+					output.accept(TELEPORT_CIRCLE);
 					output.accept(ADVENTURER_CARD);
 					MkCharacters.eggs().values().forEach(output::accept);
 					for (Spell spell : Spells.all()) {

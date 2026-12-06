@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mushoku:magic_chalk",
+    "mushoku:magic_crystal",
+    "minecraft:gold_ingot",
+    "mushoku:magic_crystal"
+  ],
+  "result": {
+    "id": "mushoku:amplification_circle",
+    "count": 1
+  }
+}

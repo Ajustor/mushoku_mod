@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mushoku:magic_chalk",
+    "mushoku:magic_crystal",
+    "minecraft:ender_pearl",
+    "mushoku:magic_crystal"
+  ],
+  "result": {
+    "id": "mushoku:teleport_circle",
+    "count": 2
+  }
+}

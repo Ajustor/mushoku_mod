@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bone_meal",
+    "minecraft:clay_ball",
+    "mushoku:magic_crystal"
+  ],
+  "result": {
+    "id": "mushoku:magic_chalk",
+    "count": 4
+  }
+}

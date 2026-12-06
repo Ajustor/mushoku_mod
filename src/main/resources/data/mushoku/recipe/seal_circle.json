@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mushoku:magic_chalk",
+    "mushoku:magic_crystal",
+    "minecraft:paper",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "mushoku:seal_circle",
+    "count": 1
+  }
+}

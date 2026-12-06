@@ -129,11 +129,22 @@
 - Touche Z (maintenir) : huit cases de sorts ou de techniques ; on vise, on relâche.
 - Rangée depuis le grimoire (bouton « Roue… ») ; gardée par monde, côté serveur.
 
+### Cercles magiques
+- Tracés avec la **craie magique** (`circle/`, `tools/circles.py`), dessinés en lumière par le client
+  (`client/fx/CircleRenderer`) :
+  - **amplification** : au centre, un sort est 1,5 fois plus fort et coûte 20 % de mana en moins ;
+  - **scellement** : un sort lancé au centre y reste enfermé ; on touche le cercle pour le libérer, sans
+    mana, à la puissance du lancer ;
+  - **téléportation** : deux cercles reliés à la craie ; on se tient deux secondes au centre pour passer
+    de l'un à l'autre (même entre deux mondes). À l'arrivée, il faut sortir du cercle pour repartir.
+- Un cercle tombe si on retire son appui ; effacer un cercle défait le lien de son jumeau.
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
+  - `CircleTest` : suivi par le client, amplification, scellement, téléportation, lien défait.
   - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.
   - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.
   - `GuildTest` : l'inscription, puis une quête prise et rendue.
@@ -171,5 +182,5 @@
 
 ## Après tout le reste (demandé)
 
-- **Cercles magiques** : des cercles à tracer au sol (bloc ou craie), qui amplifient ou stockent un sort.
-- **Cercles de téléportation** : des paires de cercles reliés, comme ceux des labyrinthes du roman.
+- ~~Cercles magiques~~ et ~~cercles de téléportation~~ (faits). Pistes : cercle d'invocation, cercle de
+  barrière, cercles dans les ruines du continent démon.

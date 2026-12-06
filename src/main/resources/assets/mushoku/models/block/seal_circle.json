@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "mushoku:block/seal_circle",
+    "particle": "mushoku:block/seal_circle"
+  }
+}

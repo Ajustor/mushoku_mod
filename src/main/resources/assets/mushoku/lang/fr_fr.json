@@ -489,5 +489,17 @@
   "sword.mushoku.resting": "%s : encore %s s",
   "sword.mushoku.master.teach": "Regarde bien : %s, du %s. À toi, maintenant.",
   "sword.mushoku.master.practice": "Pratique encore : %s. Reviens quand ta lame l'aura appris.",
-  "sword.mushoku.master.done": "Je n'ai plus rien à t'apprendre. Le reste, c'est le combat qui te l'enseignera."
+  "sword.mushoku.master.done": "Je n'ai plus rien à t'apprendre. Le reste, c'est le combat qui te l'enseignera.",
+  "item.mushoku.magic_chalk": "Craie magique",
+  "block.mushoku.amplification_circle": "Cercle d'amplification",
+  "block.mushoku.seal_circle": "Cercle de scellement",
+  "block.mushoku.teleport_circle": "Cercle de téléportation",
+  "circle.mushoku.amplification": "Les sorts lancés au centre de ce cercle sont plus forts et coûtent moins de mana.",
+  "circle.mushoku.sealed": "%s est scellé dans le cercle. Touchez-le pour le libérer.",
+  "circle.mushoku.seal_empty": "Le cercle est vide : lancez un sort en son centre pour l'y sceller.",
+  "circle.mushoku.teleport_ready": "Tenez-vous au centre du cercle pour rejoindre son jumeau.",
+  "circle.mushoku.teleport_unlinked": "Ce cercle n'a pas de jumeau : reliez-le à un autre avec une craie magique.",
+  "circle.mushoku.link_first": "Cercle noté dans la craie. Touchez maintenant son jumeau avec la même craie.",
+  "circle.mushoku.linked": "Les deux cercles sont reliés.",
+  "circle.mushoku.link_lost": "Le cercle jumeau a disparu."
 }

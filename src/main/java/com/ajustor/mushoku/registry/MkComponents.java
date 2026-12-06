@@ -13,6 +13,11 @@ public final class MkComponents {
 			Mushoku.id("scroll_spell"), DataComponentType.<String>builder().persistent(Codec.STRING)
 					.networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
 
+	/** Le premier cercle de téléportation touché par une craie, en attendant son jumeau. */
+	public static final DataComponentType<net.minecraft.core.GlobalPos> CIRCLE_LINK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			Mushoku.id("circle_link"), DataComponentType.<net.minecraft.core.GlobalPos>builder().persistent(net.minecraft.core.GlobalPos.CODEC)
+					.networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC).build());
+
 	private MkComponents() {
 	}
 

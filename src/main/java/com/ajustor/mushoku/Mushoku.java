@@ -38,6 +38,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.magic.DemonEye.register();
 		com.ajustor.mushoku.particle.MkParticles.register();
 		com.ajustor.mushoku.registry.MkBlocks.register();
+		com.ajustor.mushoku.circle.MagicCircles.register();
 		MkEntities.register();
 		com.ajustor.mushoku.registry.MkCharacters.register();
 		com.ajustor.mushoku.character.CharacterSpawns.register();

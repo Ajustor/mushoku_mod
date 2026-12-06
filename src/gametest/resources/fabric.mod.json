@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
+      "com.ajustor.mushoku.gametest.CircleTest",
       "com.ajustor.mushoku.gametest.SwordWheelTest",
       "com.ajustor.mushoku.gametest.TheoryTest",
       "com.ajustor.mushoku.gametest.GuildTest",

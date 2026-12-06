@@ -42,12 +42,24 @@ public final class MkBlocks {
 	public static final Block GUILD_BOARD = register("guild_board", com.ajustor.mushoku.block.GuildBoardBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
+	/** Les cercles magiques tracés à la craie (voir {@link com.ajustor.mushoku.circle.CircleType}). */
+	public static final Block AMPLIFICATION_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.AMPLIFICATION);
+	public static final Block SEAL_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.SEAL);
+	public static final Block TELEPORT_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.TELEPORT);
+
 	public static final ResourceKey<PlacedFeature> ORE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,
 			Mushoku.id("ore_magic_crystal"));
 	public static final ResourceKey<PlacedFeature> ORE_DEEP_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,
 			Mushoku.id("ore_magic_crystal_deep"));
 
 	private MkBlocks() {
+	}
+
+	private static Block circle(com.ajustor.mushoku.circle.CircleType type) {
+		return register(type.id(), p -> new com.ajustor.mushoku.circle.MagicCircleBlock(type, p),
+				BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).noCollision().noOcclusion().strength(0.4f)
+						.sound(SoundType.CALCITE).lightLevel(state -> 5)
+						.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
 	}
 
 	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
