@@ -83,6 +83,10 @@ public class GrimoireScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.literal("⚙"), b -> minecraft.gui.setScreen(new OptionsScreen(this)))
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("options.mushoku.title")))
 				.bounds(left() + LIST_W - 20, bottom - 22, 20, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("wheel.mushoku.button"),
+				b -> minecraft.gui.setScreen(new com.ajustor.mushoku.client.wheel.WheelConfigScreen(this)))
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("wheel.mushoku.config")))
+				.bounds(left() + 400 - 64, top() - 2, 64, 16).build());
 		refreshButtons();
 	}
 
@@ -125,14 +129,14 @@ public class GrimoireScreen extends Screen {
 		graphics.outline(x0 - 6, y0 - 6, 412, 232, 0xFF6B5A3A);
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		MagicData data = data();
-		graphics.text(font, title, x0, y0, 0xFFFFD35C, true);
+		graphics.text(font, title, x0, y0, 0xFFFFD35C, false);
 		graphics.text(font, Component.translatable("grimoire.mushoku.race", data.race().displayName(),
 				Math.round(data.maxMana()), Math.round(data.silentAptitude())), x0, y0 + 11, DIM, false);
 		// La liste.
 		int listTop = y0 + 26;
 		int rows = (190 - 26 - 24) / ROW;
 		if (spells.isEmpty()) {
-			graphics.textWithWordWrap(font, Component.translatable("grimoire.mushoku.empty"), x0, listTop, LIST_W, DIM);
+			graphics.textWithWordWrap(font, Component.translatable("grimoire.mushoku.empty"), x0, listTop, LIST_W, DIM, false);
 		}
 		for (int i = 0; i < rows && i + scroll < spells.size(); i++) {
 			Spell spell = spells.get(i + scroll);
@@ -155,7 +159,7 @@ public class GrimoireScreen extends Screen {
 
 	private void details(GuiGraphicsExtractor graphics, MagicData data, Spell spell, int x, int y) {
 		int w = 258;
-		graphics.text(font, spell.displayName().copy().withColor(spell.element().color()), x, y, 0xFFFFFFFF, true);
+		graphics.text(font, spell.displayName().copy().withColor(spell.element().color()), x, y, 0xFFFFFFFF, false);
 		graphics.text(font, Component.translatable("grimoire.mushoku.school", spell.element().displayName(),
 				spell.rank().displayName()), x, y + 11, DIM, false);
 		graphics.text(font, Component.translatable("grimoire.mushoku.cost", Math.round(spell.manaCost()),
@@ -177,7 +181,7 @@ public class GrimoireScreen extends Screen {
 		int shownChars = Math.min(text.length(), (int) written);
 		graphics.text(font, Component.translatable("grimoire.mushoku.incantation"), x, y + 60, DIM, false);
 		String partial = text.substring(0, shownChars) + (shownChars < text.length() && ((int) written / 4) % 2 == 0 ? "_" : "");
-		graphics.textWithWordWrap(font, Component.literal(partial).withColor(INK), x, y + 72, w, INK);
+		graphics.textWithWordWrap(font, Component.literal(partial).withColor(INK), x, y + 72, w, INK, false);
 	}
 
 	@Override

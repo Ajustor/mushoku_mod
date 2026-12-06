@@ -132,10 +132,10 @@ public class GuildScreen extends Screen {
 		graphics.fill(x - 6, y - 6, x + PANEL_W + 6, bottom + 6, 0xFF5A3E26);
 		graphics.fill(x - 4, y - 4, x + PANEL_W + 4, bottom + 4, 0xFF7A5634);
 		graphics.fill(x, y, x + PANEL_W, bottom, PAPER);
-		graphics.centeredText(font, title, width / 2, y + 6, INK);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, title, width / 2, y + 6, INK);
 
 		if (!data.registered()) {
-			graphics.textWithWordWrap(font, Component.translatable("guild.mushoku.intro"), x + 12, y + 26, PANEL_W - 24, INK_SOFT);
+			graphics.textWithWordWrap(font, Component.translatable("guild.mushoku.intro"), x + 12, y + 26, PANEL_W - 24, INK_SOFT, false);
 			super.extractRenderState(graphics, mouseX, mouseY, a);
 			return;
 		}
@@ -145,7 +145,7 @@ public class GuildScreen extends Screen {
 		graphics.fill(x + 8, y + 18, x + PANEL_W - 8, y + 46, PAPER_DARK);
 		graphics.outline(x + 8, y + 18, PANEL_W - 16, 28, INK_SOFT);
 		graphics.fill(x + 12, y + 21, x + 34, y + 43, rank.color());
-		graphics.centeredText(font, Component.literal(rank.name()), x + 23, y + 28, 0xFF1A1410);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, Component.literal(rank.name()), x + 23, y + 28, 0xFF1A1410);
 		graphics.text(font, minecraft.player.getName(), x + 40, y + 21, INK, false);
 		graphics.text(font, Component.translatable("guild.mushoku.completed", data.completed()), x + 40, y + 33, INK_SOFT, false);
 		if (rank != AdventurerRank.S) {
@@ -188,7 +188,7 @@ public class GuildScreen extends Screen {
 	private void quest(GuiGraphicsExtractor graphics, Quest q, int x, int y, boolean faded) {
 		graphics.fill(x + 6, y, x + PANEL_W - 6, y + ROW_H - 2, faded ? 0x40000000 : 0x30FFFFFF);
 		graphics.fill(x + 8, y + 2, x + 20, y + 14, q.rank().color());
-		graphics.centeredText(font, Component.literal(q.rank().name()), x + 14, y + 4, 0xFF1A1410);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, Component.literal(q.rank().name()), x + 14, y + 4, 0xFF1A1410);
 		ItemStack icon = q.kind() == Quest.Kind.GATHER
 				? BuiltInRegistries.ITEM.getValue(Identifier.parse(q.target())).getDefaultInstance()
 				: new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);

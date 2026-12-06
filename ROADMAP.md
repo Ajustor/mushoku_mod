@@ -116,8 +116,25 @@
   - on peut les copier à l'établi (livre, cristal magique et un ingrédient de l'école).
 - `TheoryBooksTest` vérifie que chaque exemple des traités compose bien le sort qu'il enseigne.
 
+### Escrime
+- Trois styles et six techniques (`sword/`) : style du Dieu de l'Épée (Taille éclair, **Épée de lumière**),
+  style du Dieu de l'Eau (**Flux**, Remous), style du Dieu du Nord (Feinte, Saut du Nord).
+- Paul, Ghislaine et Eris les enseignent à qui vient les voir l'épée à la main. La technique avancée
+  demande 20 % de maîtrise de celle de base.
+- Touche R : la technique prête. Elle coûte de la faim, demande un temps de repos, et la maîtrise monte
+  quand elle porte (jusqu'à deux fois plus forte).
+- Seuls « Épée de lumière » et « Flux » viennent de l'œuvre ; les autres noms sont descriptifs.
+
+### Roue de choix rapide
+- Touche Z (maintenir) : huit cases de sorts ou de techniques ; on vise, on relâche.
+- Rangée depuis le grimoire (bouton « Roue… ») ; gardée par monde, côté serveur.
+
+### Interface
+- Les textes du mod s'écrivent sans ombre (`client/Ui`).
+
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
+  - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.
   - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.
   - `GuildTest` : l'inscription, puis une quête prise et rendue.
   - `DemonContinentTour` : une capture de chaque biome.

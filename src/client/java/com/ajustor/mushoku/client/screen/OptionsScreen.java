@@ -129,7 +129,7 @@ public class OptionsScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int y = Math.max(32, height / 2 - 80);
-		graphics.centeredText(font, title, width / 2, y - 20, 0xFFFFE0A0);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, title, width / 2, y - 20, 0xFFFFE0A0);
 		VoiceModels.Lang lang = ChantController.voiceLang();
 		Component status;
 		int color;
@@ -143,7 +143,7 @@ public class OptionsScreen extends Screen {
 			status = Component.translatable("options.mushoku.model.missing");
 			color = 0xFF9090A0;
 		}
-		graphics.centeredText(font, status, width / 2, y + 5 * 24 + 4, color);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, status, width / 2, y + 5 * 24 + 4, color);
 	}
 
 	@Override

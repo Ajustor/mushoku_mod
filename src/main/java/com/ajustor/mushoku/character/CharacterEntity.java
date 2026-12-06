@@ -200,6 +200,8 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			companion(sp, c);
 		} else if (player.isShiftKeyDown() && c == NovelCharacter.KISHIRIKA) {
 			giveDemonEye(sp);
+		} else if (!c.swords().isEmpty() && com.ajustor.mushoku.sword.SwordArts.holdsSword(player) && teachSword(sp, c)) {
+			return InteractionResult.SUCCESS;
 		} else if (c.is(NovelCharacter.Role.MASTER) && teach(sp, c)) {
 			return InteractionResult.SUCCESS;
 		} else if (c.is(NovelCharacter.Role.VILLAGER) && getTarget() == null && tradingPlayer == null && !getOffers().isEmpty()) {
@@ -357,6 +359,30 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Le maître d'épée enseigne la technique suivante de son programme à qui vient l'épée à la main. Une
+	 * technique avancée demande d'avoir assez pratiqué la technique de base de son style.
+	 */
+	private boolean teachSword(ServerPlayer player, NovelCharacter c) {
+		com.ajustor.mushoku.sword.SwordData data = com.ajustor.mushoku.sword.SwordArts.get(player);
+		java.util.List<com.ajustor.mushoku.sword.Technique> left = com.ajustor.mushoku.sword.SwordArts.remaining(data, c.swords());
+		if (left.isEmpty()) {
+			say(player, Component.translatable("sword.mushoku.master.done"));
+			return true;
+		}
+		for (com.ajustor.mushoku.sword.Technique t : left) {
+			if (com.ajustor.mushoku.sword.SwordArts.missingPrerequisite(data, t).isEmpty()) {
+				com.ajustor.mushoku.sword.SwordArts.set(player, data.learn(t));
+				say(player, Component.translatable("sword.mushoku.master.teach", t.displayName(), t.style().displayName()));
+				level().playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1f, 1f);
+				return true;
+			}
+		}
+		com.ajustor.mushoku.sword.Technique base = left.getFirst().prerequisite().orElse(left.getFirst());
+		say(player, Component.translatable("sword.mushoku.master.practice", base.displayName()));
+		return true;
 	}
 
 	/** Offre un traité à l'élève, s'il ne l'a ni étudié ni sur lui. */

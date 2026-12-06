@@ -52,6 +52,8 @@ public final class MushokuClient implements ClientModInitializer {
 	private static KeyMapping silent;
 	private static KeyMapping nextSpell;
 	private static KeyMapping previousSpell;
+	private static KeyMapping wheel;
+	private static KeyMapping technique;
 	/** Le serveur a demandé le choix de la race : on l'ouvre dès que le monde est chargé. */
 	private static boolean pendingRaceScreen;
 
@@ -68,6 +70,8 @@ public final class MushokuClient implements ClientModInitializer {
 				category));
 		previousSpell = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.previous_spell",
 				InputConstants.KEY_LBRACKET, category));
+		wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.wheel", InputConstants.KEY_Z, category));
+		technique = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.technique", InputConstants.KEY_R, category));
 
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
 		for (NovelCharacter c : NovelCharacter.values()) {
@@ -161,6 +165,17 @@ public final class MushokuClient implements ClientModInitializer {
 		}
 		while (previousSpell.consumeClick()) {
 			cycle(mc, -1);
+		}
+		// La roue de choix rapide : pas pendant une incantation.
+		while (wheel.consumeClick()) {
+			if (mc.gui.screen() == null && !ChantController.active() && !ChantController.holding()) {
+				mc.gui.setScreen(new com.ajustor.mushoku.client.wheel.SpellWheelScreen(wheel));
+			}
+		}
+		while (technique.consumeClick()) {
+			if (mc.gui.screen() == null) {
+				ClientPlayNetworking.send(new MkNetwork.UseTechnique());
+			}
 		}
 		// L'incantation se dit tant que la touche est tenue, et seulement en jeu (pas dans un écran).
 		boolean held = chant.isDown() && mc.gui.screen() == null;

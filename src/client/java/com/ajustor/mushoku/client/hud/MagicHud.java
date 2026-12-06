@@ -61,13 +61,14 @@ public final class MagicHud {
 			graphics.blit(RenderPipelines.GUI_TEXTURED, DEMON_EYE, BAR_WIDTH - 12, height - 30, 0, 0, 18, 18, 18, 18);
 		}
 		selectedSpell(graphics, font, data, 6, height - 28);
+		technique(graphics, font, mc, 6, height - 40);
 		if (ChantController.active()) {
 			chant(graphics, font, width, height);
 		}
 		if (VoiceModels.downloading != null) {
 			String pct = Math.round(Math.max(0, VoiceModels.progress) * 100) + "%";
 			graphics.text(font, Component.translatable("voice.mushoku.downloading", VoiceModels.downloading.code(), pct),
-					6, 6, 0xFFFFFFFF, true);
+					6, 6, 0xFFFFFFFF, false);
 		}
 	}
 
@@ -79,7 +80,7 @@ public final class MagicHud {
 		graphics.fill(x, y, x + BAR_WIDTH, y + 5, MANA_DARK);
 		graphics.fillGradient(x, y, x + Math.round(BAR_WIDTH * ratio), y + 5, 0xFF7FB2FF, MANA);
 		String value = Math.round(data.mana()) + " / " + Math.round(data.maxMana());
-		graphics.text(font, value, x + BAR_WIDTH + 4, y - 1, 0xFFB8D0FF, true);
+		graphics.text(font, value, x + BAR_WIDTH + 4, y - 1, 0xFFB8D0FF, false);
 	}
 
 	private static void selectedSpell(GuiGraphicsExtractor graphics, Font font, MagicData data, int x, int y) {
@@ -88,12 +89,23 @@ public final class MagicHud {
 			return;
 		}
 		Component name = spell.displayName().copy().withColor(spell.element().color());
-		graphics.text(font, name, x, y, 0xFFFFFFFF, true);
+		graphics.text(font, name, x, y, 0xFFFFFFFF, false);
 		// Un petit losange violet : ce sort peut se lancer sans incantation.
 		if (data.mastery(spell.id()) >= MagicData.SILENT_THRESHOLD) {
 			int w = font.width(name);
-			graphics.text(font, "◆", x + w + 3, y, 0xFFC890FF, true);
+			graphics.text(font, "◆", x + w + 3, y, 0xFFC890FF, false);
 		}
+	}
+
+	/** La technique d'épée prête, au-dessus du sort, quand on tient une épée. */
+	private static void technique(GuiGraphicsExtractor graphics, Font font, Minecraft mc, int x, int y) {
+		if (!com.ajustor.mushoku.sword.SwordArts.holdsSword(mc.player)) {
+			return;
+		}
+		com.ajustor.mushoku.sword.SwordData sword = com.ajustor.mushoku.sword.SwordArts.get(mc.player);
+		sword.ready().ifPresent(t -> graphics.text(font, Component.literal("⚔ ").append(t.displayName())
+				.append(Component.literal(" " + Math.round(sword.mastery(t)) + "%").withColor(0xFF9A927E))
+				.withColor(t.style().color()), x, y, 0xFFFFFFFF, false));
 	}
 
 	private static void chant(GuiGraphicsExtractor graphics, Font font, int width, int height) {
@@ -126,9 +138,9 @@ public final class MagicHud {
 		int left = width / 2 - PANEL_WIDTH / 2 - 8;
 		graphics.fill(left, top - 16, left + PANEL_WIDTH + 16, top + panelHeight - 10, BACKDROP);
 		graphics.outline(left, top - 16, PANEL_WIDTH + 16, panelHeight + 6, (spell.element().color() & 0xFFFFFF) | 0x80000000);
-		graphics.centeredText(font, spell.displayName().copy().withColor(spell.element().color()), width / 2, top - 12, 0xFFFFFFFF);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, spell.displayName().copy().withColor(spell.element().color()), width / 2, top - 12, 0xFFFFFFFF);
 		for (int i = 0; i < lines.size(); i++) {
-			graphics.centeredText(font, lines.get(i), width / 2, top + i * lineHeight, 0xFFFFFFFF);
+			com.ajustor.mushoku.client.Ui.centered(graphics, font, lines.get(i), width / 2, top + i * lineHeight, 0xFFFFFFFF);
 		}
 		// La progression, et pour la voix, le volume du micro.
 		int barY = top + lines.size() * lineHeight + 2;
@@ -138,11 +150,11 @@ public final class MagicHud {
 		graphics.fill(left + 8, barY, left + 8 + filled, barY + 2, spell.element().color());
 		if (voice) {
 			int meter = Math.round(60 * VoiceRecognizer.level());
-			graphics.text(font, "🎤", left + 8, barY + 5, 0xFFFFFFFF, true);
+			graphics.text(font, "🎤", left + 8, barY + 5, 0xFFFFFFFF, false);
 			graphics.fill(left + 20, barY + 8, left + 80, barY + 10, 0xFF303040);
 			graphics.fill(left + 20, barY + 8, left + 20 + meter, barY + 10, 0xFF60E060);
 		} else {
-			graphics.text(font, Component.translatable("chant.mushoku.reciting"), left + 8, barY + 5, 0xFFA0A0B0, true);
+			graphics.text(font, Component.translatable("chant.mushoku.reciting"), left + 8, barY + 5, 0xFFA0A0B0, false);
 		}
 	}
 }

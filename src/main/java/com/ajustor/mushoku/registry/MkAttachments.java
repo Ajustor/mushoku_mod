@@ -39,6 +39,23 @@ public final class MkAttachments {
 			.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly())
 			.buildAndRegister(Mushoku.id("theory"));
 
+	/** Les techniques d'épée du joueur et leur maîtrise : gardées à la mort, envoyées à son seul client. */
+	public static final AttachmentType<com.ajustor.mushoku.sword.SwordData> SWORD = AttachmentRegistry.<com.ajustor.mushoku.sword.SwordData>builder()
+			.persistent(com.ajustor.mushoku.sword.SwordData.CODEC)
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.fromCodec(com.ajustor.mushoku.sword.SwordData.CODEC), AttachmentSyncPredicate.targetOnly())
+			.buildAndRegister(Mushoku.id("sword"));
+
+	/**
+	 * Les cases de la roue de choix rapide : un sort (son id) ou une technique (« sword:&lt;id&gt; »), vide si
+	 * la case est libre. Gardée par monde, car les sorts créés n'ont pas le même id d'un monde à l'autre.
+	 */
+	public static final AttachmentType<java.util.List<String>> WHEEL = AttachmentRegistry.<java.util.List<String>>builder()
+			.persistent(com.mojang.serialization.Codec.STRING.listOf())
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly())
+			.buildAndRegister(Mushoku.id("wheel"));
+
 	private MkAttachments() {
 	}
 

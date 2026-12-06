@@ -79,10 +79,10 @@ public class RaceScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
-		graphics.centeredText(font, title, width / 2, 10, 0xFFFFE0A0);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, title, width / 2, 10, 0xFFFFE0A0);
 		Component subtitle = Component.translatable("race.mushoku.subtitle");
 		if (font.width(subtitle) <= width - 20) {
-			graphics.centeredText(font, subtitle, width / 2, 23, 0xFFA0A0A0);
+			com.ajustor.mushoku.client.Ui.centered(graphics, font, subtitle, width / 2, 23, 0xFFA0A0A0);
 		}
 
 		Race over = hovered(mouseX, mouseY);
@@ -95,7 +95,7 @@ public class RaceScreen extends Screen {
 			boolean selected = race == chosen;
 			graphics.fill(lx, y, lx + LIST_W, y + h, selected ? 0xD0303860 : race == over ? 0xC0282838 : 0xB0101018);
 			graphics.outline(lx, y, LIST_W, h, selected ? 0xFFFFD35C : race == over ? 0xFF9CC8FF : 0xFF404050);
-			graphics.text(font, race.displayName(), lx + 6, y + (h - 8) / 2, selected ? 0xFFFFD35C : 0xFFFFFFFF, true);
+			graphics.text(font, race.displayName(), lx + 6, y + (h - 8) / 2, selected ? 0xFFFFD35C : 0xFFFFFFFF, false);
 		}
 
 		Race shown = over != null ? over : chosen;
@@ -104,13 +104,13 @@ public class RaceScreen extends Screen {
 		graphics.outline(px, top, pw, bottom - top, 0xFF404050);
 		if (shown == null) {
 			graphics.textWithWordWrap(font, Component.translatable("race.mushoku.hint"), px + 8, top + 8, pw - 16,
-					0xFF808090);
+					0xFF808090, false);
 			return;
 		}
 		int x = px + 8, w = pw - 16, y = top + 7;
-		graphics.text(font, shown.displayName(), x, y, 0xFFFFE0A0, true);
+		graphics.text(font, shown.displayName(), x, y, 0xFFFFE0A0, false);
 		y += 13;
-		graphics.textWithWordWrap(font, shown.description(), x, y, w, 0xFFB8B8C0);
+		graphics.textWithWordWrap(font, shown.description(), x, y, w, 0xFFB8B8C0, false);
 		y += font.split(shown.description(), w).size() * 9 + 6;
 
 		y = stat(graphics, x, y, Component.translatable("race.mushoku.mana", shown.baseMana()), 0xFF7FB2FF);

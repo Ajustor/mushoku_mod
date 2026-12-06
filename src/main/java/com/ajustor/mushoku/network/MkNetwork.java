@@ -48,6 +48,42 @@ public final class MkNetwork {
 		}
 	}
 
+	/** Le joueur choisit la technique d'épée prête. */
+	public record SelectTechnique(String technique) implements CustomPacketPayload {
+		public static final Type<SelectTechnique> TYPE = new Type<>(Mushoku.id("select_technique"));
+		public static final StreamCodec<FriendlyByteBuf, SelectTechnique> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), SelectTechnique::technique, SelectTechnique::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Le joueur déclenche la technique d'épée prête. */
+	public record UseTechnique() implements CustomPacketPayload {
+		public static final Type<UseTechnique> TYPE = new Type<>(Mushoku.id("use_technique"));
+		public static final StreamCodec<FriendlyByteBuf, UseTechnique> CODEC = StreamCodec.unit(new UseTechnique());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Les cases de la roue de choix rapide, telles que le joueur les a rangées. */
+	public record SetWheel(java.util.List<String> slots) implements CustomPacketPayload {
+		public static final int SLOTS = 8;
+		public static final Type<SetWheel> TYPE = new Type<>(Mushoku.id("set_wheel"));
+		public static final StreamCodec<FriendlyByteBuf, SetWheel> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(72).apply(ByteBufCodecs.list(SLOTS)), SetWheel::slots, SetWheel::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Le joueur commence à réciter l'incantation de ce sort. */
 	public record ChantStart(String spell) implements CustomPacketPayload {
 		public static final Type<ChantStart> TYPE = new Type<>(Mushoku.id("chant_start"));
@@ -256,6 +292,29 @@ public final class MkNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(Cast.TYPE, Cast.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CreateSpell.TYPE, CreateSpell.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ForgetSpell.TYPE, ForgetSpell.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SelectTechnique.TYPE, SelectTechnique.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(UseTechnique.TYPE, UseTechnique.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetWheel.TYPE, SetWheel.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(SelectTechnique.TYPE,
+				(payload, context) -> com.ajustor.mushoku.sword.SwordArts.select(context.player(), payload.technique()));
+		ServerPlayNetworking.registerGlobalReceiver(UseTechnique.TYPE,
+				(payload, context) -> com.ajustor.mushoku.sword.SwordArts.use(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(SetWheel.TYPE, (payload, context) -> {
+			// On ne garde que ce que le joueur connaît vraiment.
+			ServerPlayer player = context.player();
+			MagicData data = MagicState.get(player);
+			com.ajustor.mushoku.sword.SwordData sword = com.ajustor.mushoku.sword.SwordArts.get(player);
+			java.util.List<String> slots = new java.util.ArrayList<>();
+			for (int i = 0; i < SetWheel.SLOTS; i++) {
+				String id = i < payload.slots().size() ? payload.slots().get(i) : "";
+				boolean known = id.startsWith(com.ajustor.mushoku.sword.Technique.WHEEL_PREFIX)
+						? com.ajustor.mushoku.sword.Technique.byId(id.substring(com.ajustor.mushoku.sword.Technique.WHEEL_PREFIX.length()))
+								.filter(sword::knows).isPresent()
+						: data.spell(id).isPresent();
+				slots.add(known ? id : "");
+			}
+			player.setAttached(com.ajustor.mushoku.registry.MkAttachments.WHEEL, java.util.List.copyOf(slots));
+		});
 		PayloadTypeRegistry.clientboundPlay().register(OpenRaceScreen.TYPE, OpenRaceScreen.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenGuild.TYPE, OpenGuild.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GuildAction.TYPE, GuildAction.CODEC);
@@ -293,6 +352,12 @@ public final class MkNetwork {
 		ServerPlayNetworking.registerGlobalReceiver(ForgetSpell.TYPE, (payload, context) -> {
 			if (payload.spell().startsWith("custom_")) {
 				MagicState.update(context.player(), data -> data.forget(payload.spell()));
+				// Un sort oublié quitte aussi la roue.
+				java.util.List<String> wheel = context.player().getAttachedOrElse(com.ajustor.mushoku.registry.MkAttachments.WHEEL, java.util.List.of());
+				if (wheel.contains(payload.spell())) {
+					context.player().setAttached(com.ajustor.mushoku.registry.MkAttachments.WHEEL,
+							wheel.stream().map(s -> s.equals(payload.spell()) ? "" : s).toList());
+				}
 			}
 		});
 	}

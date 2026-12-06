@@ -26,7 +26,8 @@ import static com.ajustor.mushoku.character.NovelCharacter.Style.WARRIOR;
  */
 public enum NovelCharacter {
 	// ---- La famille Greyrat ----
-	PAUL(b("paul", 1.0f, 44, 7, WARRIOR).roles(COMPANION, VILLAGER).weapon(() -> Items.IRON_SWORD)),
+	PAUL(b("paul", 1.0f, 44, 7, WARRIOR).roles(COMPANION, VILLAGER).weapon(() -> Items.IRON_SWORD)
+			.swords(com.ajustor.mushoku.sword.Technique.FLOW, com.ajustor.mushoku.sword.Technique.FEINT, com.ajustor.mushoku.sword.Technique.QUICK_STRIKE, com.ajustor.mushoku.sword.Technique.WHIRLPOOL, com.ajustor.mushoku.sword.Technique.NORTH_LEAP)),
 	ZENITH(b("zenith", 0.95f, 30, 2, MAGE).roles(MASTER, VILLAGER).weapon(() -> MkItems.HEALER_STAFF)
 			.curriculum(Spells.HEALING, Spells.DETOXIFICATION, Spells.MAGIC_SHIELD, Spells.GREATER_HEALING, Spells.HOLY_WARD,
 					Spells.SAINT_HEALING)
@@ -39,9 +40,11 @@ public enum NovelCharacter {
 	ROXY(b("roxy", 0.88f, 40, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.ROXY_STAFF)
 			.curriculum(Spells.WATER_BALL, Spells.WATERFALL, Spells.ICE_LANCE, Spells.MIST, Spells.FROST_NOVA, Spells.CUMULONIMBUS)
 			.combat(Spells.WATER_BALL, Spells.ICE_LANCE)),
-	GHISLAINE(b("ghislaine", 1.08f, 70, 11, WARRIOR).roles(COMPANION).weapon(() -> Items.DIAMOND_SWORD)),
+	GHISLAINE(b("ghislaine", 1.08f, 70, 11, WARRIOR).roles(COMPANION).weapon(() -> Items.DIAMOND_SWORD)
+			.swords(com.ajustor.mushoku.sword.Technique.QUICK_STRIKE, com.ajustor.mushoku.sword.Technique.SWORD_OF_LIGHT)),
 	RUIJERD(b("ruijerd", 1.05f, 80, 10, WARRIOR).roles(COMPANION).weapon(() -> Items.TRIDENT)),
-	ERIS(b("eris", 0.95f, 50, 9, WARRIOR).roles(COMPANION).weapon(() -> Items.IRON_SWORD)),
+	ERIS(b("eris", 0.95f, 50, 9, WARRIOR).roles(COMPANION).weapon(() -> Items.IRON_SWORD)
+			.swords(com.ajustor.mushoku.sword.Technique.QUICK_STRIKE, com.ajustor.mushoku.sword.Technique.SWORD_OF_LIGHT)),
 	SYLPHIE(b("sylphie", 0.9f, 34, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.MAGE_STAFF)
 			.curriculum(Spells.AIR_SLASH, Spells.HEALING, Spells.GALE, Spells.STONE_BULLET, Spells.TORNADO, Spells.GREATER_HEALING)
 			.combat(Spells.AIR_SLASH, Spells.STONE_BULLET)),
@@ -96,6 +99,7 @@ public enum NovelCharacter {
 	private final Set<Role> roles;
 	private final Supplier<Item> weapon;
 	private final List<Spell> curriculum;
+	private final List<com.ajustor.mushoku.sword.Technique> swords;
 	private final List<Spell> combatSpells;
 	private final BossEvent.BossBarColor bossColor;
 	private final boolean unique;
@@ -109,6 +113,7 @@ public enum NovelCharacter {
 		this.roles = b.roles;
 		this.weapon = b.weapon;
 		this.curriculum = b.curriculum;
+		this.swords = b.swords;
 		this.combatSpells = b.combat;
 		this.bossColor = b.bossColor;
 		this.unique = b.unique;
@@ -153,6 +158,11 @@ public enum NovelCharacter {
 		return curriculum;
 	}
 
+	/** Les techniques d'épée qu'il enseigne à qui vient le voir l'épée à la main, dans l'ordre. */
+	public List<com.ajustor.mushoku.sword.Technique> swords() {
+		return swords;
+	}
+
 	/** Les sorts qu'il lance en combat : un mage n'a que ça, un guerrier s'en sert à distance s'il en a. */
 	public List<Spell> combatSpells() {
 		return combatSpells;
@@ -179,6 +189,7 @@ public enum NovelCharacter {
 		private Set<Role> roles = EnumSet.noneOf(Role.class);
 		private Supplier<Item> weapon;
 		private List<Spell> curriculum = List.of();
+		private List<com.ajustor.mushoku.sword.Technique> swords = List.of();
 		private List<Spell> combat = List.of();
 		private BossEvent.BossBarColor bossColor = BossEvent.BossBarColor.RED;
 		private boolean unique = true;
@@ -203,6 +214,11 @@ public enum NovelCharacter {
 
 		private Builder curriculum(Spell... spells) {
 			this.curriculum = List.of(spells);
+			return this;
+		}
+
+		private Builder swords(com.ajustor.mushoku.sword.Technique... techniques) {
+			this.swords = List.of(techniques);
 			return this;
 		}
 

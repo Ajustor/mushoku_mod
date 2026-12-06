@@ -88,23 +88,23 @@ public class SpellCreatorScreen extends Screen {
 		graphics.fill(left() - 8, 8, left() + W + 8, height - 4, 0xF0201A14);
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int top = 30;
-		graphics.centeredText(font, title, width / 2, 14, 0xFFFFD35C);
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, title, width / 2, 14, 0xFFFFD35C);
 		graphics.text(font, Component.translatable("create.mushoku.name"), left(), top + 2, 0xFFE8DCC0, false);
 		graphics.text(font, Component.translatable("create.mushoku.incantation"), left(), top + 36, 0xFFE8DCC0, false);
 		int y = top + 122;
 		if (preview instanceof IncantationParser.Success s) {
 			graphics.text(font, Component.translatable("create.mushoku.preview", s.name()).withColor(s.element().color()),
-					left(), y, 0xFFFFFFFF, true);
+					left(), y, 0xFFFFFFFF, false);
 			graphics.text(font, Component.translatable("create.mushoku.preview_detail", s.element().displayName(),
 					Component.translatable("form.mushoku." + s.form().getSerializedName()), s.power(), Math.round(s.manaCost()),
 					s.words()), left(), y + 11, 0xFFB0B0B0, false);
 		} else if (preview instanceof IncantationParser.Failure f) {
-			graphics.textWithWordWrap(font, Component.translatable(f.key(), f.args()), left(), y, W, 0xFFFF8080);
+			graphics.textWithWordWrap(font, Component.translatable(f.key(), f.args()), left(), y, W, 0xFFFF8080, false);
 		}
 		if (serverMessage != null) {
-			graphics.textWithWordWrap(font, serverMessage, left(), y + 26, W, serverSuccess ? 0xFF80FF80 : 0xFFFF8080);
+			graphics.textWithWordWrap(font, serverMessage, left(), y + 26, W, serverSuccess ? 0xFF80FF80 : 0xFFFF8080, false);
 		}
-		graphics.textWithWordWrap(font, Component.translatable("create.mushoku.help"), left(), y + 44, W, 0xFF8A8270);
+		graphics.textWithWordWrap(font, Component.translatable("create.mushoku.help"), left(), y + 44, W, 0xFF8A8270, false);
 	}
 
 	@Override

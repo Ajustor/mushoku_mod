@@ -58,7 +58,7 @@ public final class ChargeHud {
 			graphics.fill(x, y, x + BAR_WIDTH, y + 3, darker(full));
 		}
 		graphics.fill(x, y, x + Math.round(BAR_WIDTH * fill), y + 3, forming ? 0xFFB8C8E0 : brighter(full, charge));
-		graphics.text(font, label, cx - font.width(label) / 2, y + 6, forming ? 0xFFDDE6F0 : brighter(full, charge), true);
+		graphics.text(font, label, cx - font.width(label) / 2, y + 6, forming ? 0xFFDDE6F0 : brighter(full, charge), false);
 	}
 
 	private static int darker(int argb) {

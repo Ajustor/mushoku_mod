@@ -34,6 +34,7 @@ public final class Mushoku implements ModInitializer {
 	public void onInitialize() {
 		MkComponents.register();
 		MkAttachments.register();
+		com.ajustor.mushoku.sword.SwordArts.register();
 		com.ajustor.mushoku.magic.DemonEye.register();
 		com.ajustor.mushoku.particle.MkParticles.register();
 		com.ajustor.mushoku.registry.MkBlocks.register();
