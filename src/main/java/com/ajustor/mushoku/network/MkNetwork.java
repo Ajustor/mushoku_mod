@@ -161,6 +161,18 @@ public final class MkNetwork {
 		}
 	}
 
+	/** Le joueur transcrit un sort sur un parchemin vierge, pour le partager. */
+	public record TranscribeSpell(String spell) implements CustomPacketPayload {
+		public static final Type<TranscribeSpell> TYPE = new Type<>(Mushoku.id("transcribe_spell"));
+		public static final StreamCodec<FriendlyByteBuf, TranscribeSpell> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), TranscribeSpell::spell, TranscribeSpell::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Le joueur agit au tableau de la guilde. */
 	public record GuildAction(Action action, String quest) implements CustomPacketPayload {
 		public enum Action {
@@ -292,6 +304,7 @@ public final class MkNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(Cast.TYPE, Cast.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CreateSpell.TYPE, CreateSpell.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ForgetSpell.TYPE, ForgetSpell.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TranscribeSpell.TYPE, TranscribeSpell.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectTechnique.TYPE, SelectTechnique.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UseTechnique.TYPE, UseTechnique.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetWheel.TYPE, SetWheel.CODEC);
@@ -350,6 +363,8 @@ public final class MkNetwork {
 				(payload, context) -> Casting.cast(context.player(), payload.spell(), payload.silent(), payload.spoken()));
 		ServerPlayNetworking.registerGlobalReceiver(CreateSpell.TYPE,
 				(payload, context) -> Casting.create(context.player(), payload.name(), payload.incantation()));
+		ServerPlayNetworking.registerGlobalReceiver(TranscribeSpell.TYPE,
+				(payload, context) -> com.ajustor.mushoku.magic.Transcription.transcribe(context.player(), payload.spell()));
 		ServerPlayNetworking.registerGlobalReceiver(ForgetSpell.TYPE, (payload, context) -> {
 			if (payload.spell().startsWith("custom_")) {
 				MagicState.update(context.player(), data -> data.forget(payload.spell()));

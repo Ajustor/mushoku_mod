@@ -127,6 +127,29 @@ public final class MushokuClient implements ClientModInitializer {
 			if (!stack.is(MkItems.SPELL_SCROLL)) {
 				return;
 			}
+			String author = stack.get(com.ajustor.mushoku.registry.MkComponents.SCROLL_AUTHOR);
+			if (author != null) {
+				lines.add(1, Component.translatable("scroll.mushoku.author", author).withStyle(ChatFormatting.DARK_GRAY,
+						ChatFormatting.ITALIC));
+			}
+			com.ajustor.mushoku.magic.CustomSpell custom = stack.get(com.ajustor.mushoku.registry.MkComponents.SCROLL_CUSTOM);
+			if (custom != null) {
+				var spell = custom.toSpell();
+				lines.add(1, spell.displayName().copy().withColor(spell.element().color()));
+				lines.add(2, Component.translatable("grimoire.mushoku.school", spell.element().displayName(),
+						spell.rank().displayName()).withStyle(ChatFormatting.GRAY));
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					MagicData data = MagicState.get(mc.player);
+					if (data.knowsCustom(custom)) {
+						lines.add(3, Component.translatable("learn.mushoku.known").withStyle(ChatFormatting.DARK_GREEN));
+					} else {
+						SpellBookItem.missingPrerequisite(data, spell).ifPresent(missing ->
+								lines.add(3, missing.copy().withStyle(ChatFormatting.RED)));
+					}
+				}
+				return;
+			}
 			SpellBookItem.scrollSpell(stack).ifPresent(spell -> {
 				lines.add(1, spell.displayName().copy().withColor(spell.element().color()));
 				lines.add(2, Component.translatable("grimoire.mushoku.school", spell.element().displayName(),

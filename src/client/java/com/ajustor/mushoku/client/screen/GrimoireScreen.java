@@ -83,6 +83,14 @@ public class GrimoireScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.literal("⚙"), b -> minecraft.gui.setScreen(new OptionsScreen(this)))
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("options.mushoku.title")))
 				.bounds(left() + LIST_W - 20, bottom - 22, 20, 20).build());
+		// Transcrire le sort montré sur un parchemin vierge, pour le donner à un autre.
+		addRenderableWidget(Button.builder(Component.translatable("scroll.mushoku.transcribe"), b -> {
+			if (shown != null) {
+				ClientPlayNetworking.send(new MkNetwork.TranscribeSpell(shown.id()));
+			}
+		}).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("scroll.mushoku.transcribe_hint",
+				(int) com.ajustor.mushoku.magic.Transcription.MIN_MASTERY)))
+				.bounds(left() + 400 - 64 - 4 - 72, top() - 2, 72, 16).build());
 		addRenderableWidget(Button.builder(Component.translatable("wheel.mushoku.button"),
 				b -> minecraft.gui.setScreen(new com.ajustor.mushoku.client.wheel.WheelConfigScreen(this)))
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("wheel.mushoku.config")))

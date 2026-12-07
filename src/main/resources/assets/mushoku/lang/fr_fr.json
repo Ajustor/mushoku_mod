@@ -547,5 +547,15 @@
   "spell.mushoku.disturb_magic.incantation": "Ô mana qui coules en toute chose, trouble le flux des autres mages, brise leurs sorts avant qu'ils ne prennent forme et dresse autour de moi une barrière de silence, Perturbation !",
   "cast.mushoku.disturbed": "Sorts défaits : %s",
   "cast.mushoku.disturbed_by": "Votre sort a été défait par une magie de perturbation !",
-  "sword.mushoku.aura_hud": " · aura %s %%"
+  "sword.mushoku.aura_hud": " · aura %s %%",
+  "item.mushoku.blank_scroll": "Parchemin vierge",
+  "scroll.mushoku.transcribe": "Transcrire",
+  "scroll.mushoku.transcribe_hint": "Écrire ce sort sur un parchemin vierge, pour le donner à un autre mage. Il faut une maîtrise de %s et du mana.",
+  "scroll.mushoku.not_mastered": "Vous ne maîtrisez pas assez %s pour l'enseigner (maîtrise %s requise).",
+  "scroll.mushoku.no_blank": "Il vous faut un parchemin vierge.",
+  "scroll.mushoku.no_mana": "Pas assez de mana pour transcrire ce sort (%s requis).",
+  "scroll.mushoku.written": "Vous avez transcrit %s sur un parchemin.",
+  "scroll.mushoku.author": "Transcrit par %s",
+  "advancements.mushoku.scribe.title": "Transmettre",
+  "advancements.mushoku.scribe.description": "Transcrivez un sort sur un parchemin pour le partager"
 }

@@ -25,6 +25,8 @@ public final class MkItems {
 	/** Un parchemin de sort : il enseigne un sort, et se consume. */
 	public static final Item SPELL_SCROLL = register("spell_scroll", p -> new SpellBookItem(false, p),
 			new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+	/** Un parchemin vierge : on y transcrit, depuis son grimoire, un sort qu'on maîtrise. */
+	public static final Item BLANK_SCROLL = register("blank_scroll", Item::new, new Item.Properties().stacksTo(64));
 	/** Un éclat de pierre magique : le mana cristallisé. */
 	public static final Item MAGIC_CRYSTAL = register("magic_crystal", Item::new, new Item.Properties());
 	public static final Item MAGIC_CRYSTAL_ORE = register("magic_crystal_ore",
@@ -125,6 +127,7 @@ public final class MkItems {
 					output.accept(HEALER_STAFF);
 					output.accept(AQUA_HEARTIA);
 					output.accept(SHIP_TICKET);
+					output.accept(BLANK_SCROLL);
 					THEORY_BOOKS.values().forEach(output::accept);
 					output.accept(GUILD_BOARD);
 					output.accept(MAGIC_CHALK);

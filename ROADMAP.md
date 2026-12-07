@@ -139,12 +139,19 @@
     de l'un à l'autre (même entre deux mondes). À l'arrivée, il faut sortir du cercle pour repartir.
 - Un cercle tombe si on retire son appui ; effacer un cercle défait le lien de son jumeau.
 
+### Partager son savoir (`magic/Transcription`)
+- Parchemin vierge : 3 papiers, une poche d'encre et un cristal de mana donnent 3 parchemins.
+- Dans le grimoire, « Transcrire » écrit le sort montré sur un parchemin vierge. Il faut une maîtrise de 50
+  et deux fois le coût du sort en mana. Le parchemin est signé de son auteur.
+- Le lecteur apprend le sort s'il est à sa portée (mêmes prérequis que les parchemins trouvés) ; un sort
+  inventé est ajouté à ses propres sorts créés. Progrès « Transmettre ».
+
 ### Progression et monde (passe de complétude)
 - Objets enfin obtenables :
   - Aqua Heartia : récompense du rang A de la guilde, et rare dans les bibliothèques et les manoirs ;
   - bâton de guérisseuse : cadeau de fin d'apprentissage de Zenith ;
   - bâton de Roxy : vendu par les Migurd.
-- **Progrès** (`tools/advancements.py`, `MkAdvancements`) : 18 étapes, de la naissance au rang de Saint,
+- **Progrès** (`tools/advancements.py`, `MkAdvancements`) : 19 étapes, de la naissance au rang de Saint,
   à la guilde, à l'escrime, aux cercles et au continent démon.
 - **Lieux du continent démon** (`world/DemonStructures`), bâtis par le code :
   - villages Migurd (forêt et royaume) ;
@@ -162,6 +169,7 @@
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
+  - `ScrollShareTest` : transcrire un sort (et un sort inventé) puis l'apprendre en lisant le parchemin.
   - `CircleTest` : suivi par le client, amplification, scellement, téléportation, lien défait.
   - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.
   - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.

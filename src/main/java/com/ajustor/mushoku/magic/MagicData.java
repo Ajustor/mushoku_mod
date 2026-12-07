@@ -176,6 +176,21 @@ public record MagicData(Race race, boolean raceChosen, float mana, float maxMana
 				nextCustomId);
 	}
 
+	/** Un sort inventé par un autre, appris sur un parchemin : il prend un identifiant de ce joueur. */
+	public MagicData addCopy(CustomSpell spell) {
+		List<CustomSpell> customs = new ArrayList<>(customSpells);
+		String id = "custom_" + nextCustomId;
+		customs.add(new CustomSpell(id, spell.name(), spell.incantation(), spell.element(), spell.form(), spell.power(),
+				spell.manaCost(), spell.words()));
+		return new MagicData(race, raceChosen, mana, maxMana, mastery, learned, customs, selected, silentAptitude,
+				nextCustomId + 1);
+	}
+
+	/** Ce joueur a-t-il déjà ce sort inventé (même incantation) ? */
+	public boolean knowsCustom(CustomSpell spell) {
+		return customSpells.stream().anyMatch(c -> c.incantation().equals(spell.incantation()));
+	}
+
 	public MagicData addCustom(String name, String incantation, IncantationParser.Success parsed) {
 		List<CustomSpell> customs = new ArrayList<>(customSpells);
 		String id = "custom_" + nextCustomId;

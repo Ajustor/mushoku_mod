@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:paper",
+    "minecraft:paper",
+    "minecraft:ink_sac",
+    "mushoku:magic_crystal"
+  ],
+  "result": {
+    "id": "mushoku:blank_scroll",
+    "count": 3
+  }
+}

@@ -547,5 +547,15 @@
   "spell.mushoku.disturb_magic.incantation": "O mana flowing through all things, trouble the flow of other mages, break their spells before they take shape and raise around me a barrier of silence, Disturbance!",
   "cast.mushoku.disturbed": "Spells undone: %s",
   "cast.mushoku.disturbed_by": "Your spell was undone by disturbance magic!",
-  "sword.mushoku.aura_hud": " · aura %s%%"
+  "sword.mushoku.aura_hud": " · aura %s%%",
+  "item.mushoku.blank_scroll": "Blank Scroll",
+  "scroll.mushoku.transcribe": "Transcribe",
+  "scroll.mushoku.transcribe_hint": "Write this spell on a blank scroll to give it to another mage. Requires mastery %s and mana.",
+  "scroll.mushoku.not_mastered": "You haven't mastered %s well enough to teach it (mastery %s required).",
+  "scroll.mushoku.no_blank": "You need a blank scroll.",
+  "scroll.mushoku.no_mana": "Not enough mana to transcribe this spell (%s required).",
+  "scroll.mushoku.written": "You transcribed %s onto a scroll.",
+  "scroll.mushoku.author": "Transcribed by %s",
+  "advancements.mushoku.scribe.title": "Passing It On",
+  "advancements.mushoku.scribe.description": "Transcribe a spell onto a scroll to share it"
 }

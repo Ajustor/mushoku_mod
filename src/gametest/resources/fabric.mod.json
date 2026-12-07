@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
+      "com.ajustor.mushoku.gametest.ScrollShareTest",
       "com.ajustor.mushoku.gametest.StructuresTest",
       "com.ajustor.mushoku.gametest.CircleTest",
       "com.ajustor.mushoku.gametest.SwordWheelTest",

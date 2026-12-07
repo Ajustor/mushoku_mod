@@ -60,6 +60,20 @@ def scroll():
     return outline(img)
 
 
+def blank_scroll():
+    """Le parchemin vierge : roulé, tenu par un cordon, prêt à recevoir un sort."""
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 3, 11, 12], fill=(236, 220, 180, 255))
+    d.rectangle([3, 2, 12, 3], fill=(196, 160, 110, 255))
+    d.rectangle([3, 12, 12, 13], fill=(196, 160, 110, 255))
+    d.line([4, 5, 11, 5], fill=(222, 204, 160, 255))           # le grain du papier
+    d.line([4, 9, 11, 9], fill=(222, 204, 160, 255))
+    d.line([4, 7, 11, 7], fill=(70, 110, 190, 255))            # le cordon bleu
+    d.rectangle([7, 6, 8, 8], fill=(90, 135, 215, 255))        # son nœud
+    return outline(img)
+
+
 def crystal():
     img = canvas()
     d = ImageDraw.Draw(img)
@@ -155,6 +169,7 @@ def main():
     ITEMS.mkdir(parents=True, exist_ok=True)
     textbook().save(ITEMS / "magic_textbook.png")
     scroll().save(ITEMS / "spell_scroll.png")
+    blank_scroll().save(ITEMS / "blank_scroll.png")
     crystal().save(ITEMS / "magic_crystal.png")
     # Les bâtons sont des modèles 3D (blockbench/*.bbmodel) sur la palette staff_parts.png.
     blocks = ROOT / "textures" / "block"

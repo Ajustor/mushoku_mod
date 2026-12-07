@@ -1,5 +1,6 @@
 package com.ajustor.mushoku.item;
 
+import com.ajustor.mushoku.magic.CustomSpell;
 import com.ajustor.mushoku.magic.MagicData;
 import com.ajustor.mushoku.magic.MagicState;
 import com.ajustor.mushoku.magic.Spell;
@@ -49,6 +50,10 @@ public class SpellBookItem extends Item {
 		if (!(player instanceof ServerPlayer server)) {
 			return InteractionResult.SUCCESS;
 		}
+		CustomSpell custom = textbook ? null : stack.get(MkComponents.SCROLL_CUSTOM);
+		if (custom != null) {
+			return readCustom(level, server, stack, custom);
+		}
 		List<Spell> spells = textbook ? Spells.TEXTBOOK : scrollSpell(stack).map(List::of).orElse(List.of());
 		MagicData data = MagicState.get(server);
 		boolean learnedAny = false;
@@ -81,6 +86,35 @@ public class SpellBookItem extends Item {
 		if (!textbook) {
 			stack.consume(1, player);
 		}
+		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/** Un sort inventé par un autre joueur : on l'apprend comme les siens, s'il est à sa portée. */
+	private static InteractionResult readCustom(Level level, ServerPlayer player, ItemStack stack, CustomSpell custom) {
+		MagicData data = MagicState.get(player);
+		Spell spell = custom.toSpell();
+		if (data.knowsCustom(custom)) {
+			player.sendOverlayMessage(Component.translatable("learn.mushoku.nothing_new"));
+			return InteractionResult.FAIL;
+		}
+		if (data.customSpells().size() >= MagicData.MAX_CUSTOM_SPELLS) {
+			player.sendSystemMessage(Component.translatable("create.mushoku.error.too_many", MagicData.MAX_CUSTOM_SPELLS)
+					.withStyle(ChatFormatting.RED));
+			return InteractionResult.FAIL;
+		}
+		Optional<Component> missing = missingPrerequisite(data, spell);
+		if (missing.isPresent() && !player.isCreative()) {
+			player.sendSystemMessage(missing.get().copy().withStyle(ChatFormatting.RED));
+			return InteractionResult.FAIL;
+		}
+		MagicState.set(player, data.addCopy(custom));
+		player.sendSystemMessage(Component.translatable("learn.mushoku.learned", spell.displayName(),
+				spell.rank().displayName(), spell.element().displayName()).withStyle(ChatFormatting.AQUA));
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS,
+				1f, 1f);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE,
+				SoundSource.PLAYERS, 1f, 1.2f);
+		stack.consume(1, player);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
