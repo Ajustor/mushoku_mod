@@ -557,5 +557,13 @@
   "scroll.mushoku.written": "Vous avez transcrit %s sur un parchemin.",
   "scroll.mushoku.author": "Transcrit par %s",
   "advancements.mushoku.scribe.title": "Transmettre",
-  "advancements.mushoku.scribe.description": "Transcrivez un sort sur un parchemin pour le partager"
+  "advancements.mushoku.scribe.description": "Transcrivez un sort sur un parchemin pour le partager",
+  "entity.mushoku.pax_coyote": "Coyote Pax",
+  "item.mushoku.pax_coyote_spawn_egg": "Œuf d'apparition de coyote Pax",
+  "entity.mushoku.acid_wolf": "Loup acide",
+  "item.mushoku.acid_wolf_spawn_egg": "Œuf d'apparition de loup acide",
+  "entity.mushoku.rock_turtle": "Tortue de roche géante",
+  "item.mushoku.rock_turtle_spawn_egg": "Œuf d'apparition de tortue de roche géante",
+  "entity.mushoku.manatite_hydra": "Hydre de manatite",
+  "item.mushoku.manatite_hydra_spawn_egg": "Œuf d'apparition d'hydre de manatite"
 }

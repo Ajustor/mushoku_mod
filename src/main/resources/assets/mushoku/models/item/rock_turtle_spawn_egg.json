@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mushoku:item/rock_turtle_spawn_egg"
+  }
+}

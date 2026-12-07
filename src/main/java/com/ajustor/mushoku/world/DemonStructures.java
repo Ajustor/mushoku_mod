@@ -101,6 +101,18 @@ public final class DemonStructures {
 		}
 	}
 
+	/** Une ruine sur HYDRA_CHANCE est gardée par une hydre de manatite. */
+	public static final int HYDRA_CHANCE = 8;
+
+	private static void spawnBeast(WorldGenLevel level, com.ajustor.mushoku.monster.Beast beast, BlockPos pos) {
+		Entity e = com.ajustor.mushoku.registry.MkBeasts.type(beast).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+		if (e instanceof net.minecraft.world.entity.Mob mob) {
+			mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+			mob.setPersistenceRequired();
+			level.addFreshEntityWithPassengers(mob);
+		}
+	}
+
 	private static void spawn(WorldGenLevel level, NovelCharacter c, BlockPos pos) {
 		Entity e = MkCharacters.type(c).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 		if (e != null) {
@@ -332,6 +344,10 @@ public final class DemonStructures {
 			set(level, c.above(), random.nextBoolean() ? MkBlocks.AMPLIFICATION_CIRCLE.defaultBlockState()
 					: MkBlocks.SEAL_CIRCLE.defaultBlockState());
 			chest(level, c.offset(0, 1, -3), Direction.SOUTH, RUIN_LOOT, random);
+			// Parfois, une hydre de manatite garde encore les lieux, comme celle du labyrinthe de téléportation.
+			if (random.nextInt(HYDRA_CHANCE) == 0) {
+				spawnBeast(level, com.ajustor.mushoku.monster.Beast.MANATITE_HYDRA, c.offset(0, 1, 6));
+			}
 			return true;
 		}
 	}

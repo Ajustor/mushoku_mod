@@ -123,6 +123,9 @@ def spawns(monsters, creatures=()):
     }
 
 
+# Les bêtes de l'œuvre : les meutes de coyotes Pax, les loups acides, les tortues de roche géantes.
+COYOTES, ACID_WOLVES, TURTLES = ("mushoku:pax_coyote", 60, 4, 8), ("mushoku:acid_wolf", 25, 2, 3), ("mushoku:rock_turtle", 25, 1, 2)
+
 COMMON_MONSTERS = [
     ("minecraft:spider", 80, 2, 4), ("minecraft:zombie", 60, 2, 4), ("minecraft:skeleton", 80, 2, 4),
     ("minecraft:enderman", 10, 1, 2), ("mushoku:demon_brute", 60, 1, 2),
@@ -206,7 +209,7 @@ def biomes():
           grass="#8a6a4a", foliage="#7a5a3a",
           vegetation=["minecraft:forest_rock", "minecraft:patch_dead_bush_badlands", "minecraft:patch_dry_grass_badlands",
                       "minecraft:patch_grass_badlands"],
-          monsters=COMMON_MONSTERS + [("minecraft:husk", 80, 2, 4)],
+          monsters=COMMON_MONSTERS + [("minecraft:husk", 80, 2, 4), COYOTES, ACID_WOLVES, TURTLES],
           creatures=[("mushoku:demon_warrior", 4, 1, 2)],
           particles=("minecraft:white_ash", 0.02), structures=["mushoku:demon_ruin"])
     # Les hauts plateaux : roche noire, vent froid.
@@ -214,7 +217,7 @@ def biomes():
           grass="#6a7a5a", foliage="#5a6a4a",
           vegetation=["minecraft:forest_rock", "minecraft:patch_dead_bush_2", "minecraft:patch_grass_badlands",
                       "minecraft:trees_badlands"],
-          monsters=COMMON_MONSTERS,
+          monsters=COMMON_MONSTERS + [ACID_WOLVES, TURTLES, ("mushoku:pax_coyote", 30, 4, 6)],
           creatures=[("mushoku:demon_warrior", 3, 1, 2)],
           particles=("minecraft:ash", 0.01), music="minecraft:music.overworld.stony_peaks", structures=["mushoku:demon_ruin"])
     # La forêt démoniaque : arbres sombres, champignons géants, feuillage violet.
@@ -222,7 +225,7 @@ def biomes():
           grass="#5a4a7a", foliage="#6a3a8a", precipitation=True,
           vegetation=["minecraft:glow_lichen", "minecraft:dark_forest_vegetation", "minecraft:patch_grass_forest",
                       "minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal"],
-          monsters=COMMON_MONSTERS,
+          monsters=COMMON_MONSTERS + [("mushoku:acid_wolf", 20, 1, 2)],
           creatures=[("mushoku:migurd", 6, 2, 4)],
           particles=("minecraft:spore_blossom_air", 0.004), music="minecraft:music.overworld.forest",
           structures=["mushoku:migurd_village"])
@@ -231,7 +234,7 @@ def biomes():
           grass="#7a6aa0", foliage="#7a5aa0", precipitation=True,
           vegetation=["minecraft:patch_tall_grass_2", "minecraft:trees_plains", "minecraft:flower_plains",
                       "minecraft:patch_grass_plain", "minecraft:patch_berry_common"],
-          monsters=COMMON_MONSTERS,
+          monsters=COMMON_MONSTERS + [("mushoku:pax_coyote", 30, 3, 6)],
           creatures=[("mushoku:migurd", 10, 2, 4), ("mushoku:demon_warrior", 6, 1, 3)],
           music="minecraft:music.overworld.meadow", structures=["mushoku:demon_castle", "mushoku:migurd_village"])
     # La mer qui entoure le continent.

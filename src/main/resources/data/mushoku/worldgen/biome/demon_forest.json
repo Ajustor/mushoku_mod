@@ -75,6 +75,15 @@
                 "min_inclusive": 1,
                 "max_inclusive": 2
               }
+            },
+            {
+              "type": "mushoku:acid_wolf",
+              "weight": 20,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
             }
           ]
         }

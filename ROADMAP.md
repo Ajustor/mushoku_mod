@@ -139,6 +139,21 @@
     de l'un à l'autre (même entre deux mondes). À l'arrivée, il faut sortir du cercle pour repartir.
 - Un cercle tombe si on retire son appui ; effacer un cercle défait le lien de son jumeau.
 
+### Monstres de l'œuvre (`monster/`, `tools/monsters.py`)
+- **Coyote Pax** : meutes de 4 à 8 ; frapper l'un d'eux ameute les autres.
+- **Loup acide** (rang C) : crache de loin un jet qui brûle, empoisonne et ronge l'armure.
+- **Tortue de roche géante** : frappée, elle rentre dans sa carapace (dégâts presque nuls) ; elle donne des
+  cristaux de mana.
+- **Hydre de manatite** (boss) : ses écailles absorbent la magie ; chaque grosse blessure tranche une de ses
+  neuf têtes, qui repousse si le feu ne cautérise pas la plaie. Elle garde parfois les ruines anciennes.
+- Ils apparaissent sur le continent démon (terres désolées, hauts plateaux, forêt, royaume).
+- Les modèles sont générés comme ceux des personnages (`blockbench/monsters/`) et animés par le nom des os.
+
+### Apparence des races (`client/race/RaceLayer`, `tools/races.py`)
+- La race choisie est visible de tous (attachement `race`) et ajoute des traits au skin du joueur : oreilles
+  pointues de l'elfe (peintes avec la peau du skin), barbe du nain, oreilles et queue de l'homme-bête, tresses
+  bleues du Migurd, joyau du Superd. L'humain garde son skin tel quel.
+
 ### Partager son savoir (`magic/Transcription`)
 - Parchemin vierge : 3 papiers, une poche d'encre et un cristal de mana donnent 3 parchemins.
 - Dans le grimoire, « Transcrire » écrit le sort montré sur un parchemin vierge. Il faut une maîtrise de 50
@@ -169,6 +184,8 @@
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
+  - `BeastsTest` : les quatre monstres et leurs traits (meute, acide, carapace, têtes de l'hydre).
+  - `RaceLooksTest` : la race transmise au client et l'apparence de chaque race.
   - `ScrollShareTest` : transcrire un sort (et un sort inventé) puis l'apprendre en lisant le parchemin.
   - `CircleTest` : suivi par le client, amplification, scellement, téléportation, lien défait.
   - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.

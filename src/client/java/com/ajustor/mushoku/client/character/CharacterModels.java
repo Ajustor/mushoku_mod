@@ -45,10 +45,15 @@ public final class CharacterModels {
 
 	/** Les os du modèle, dans l'ordre du fichier (les parents avant leurs enfants). */
 	public static synchronized List<Bone> bones(NovelCharacter c) {
-		return BONES.computeIfAbsent(c, k -> {
+		return BONES.computeIfAbsent(c, k -> bones(read(k)));
+	}
+
+	/** Les os d'un modèle lu, dans l'ordre du fichier. */
+	public static List<Bone> bones(JsonObject json) {
+		{
 			List<Bone> bones = new ArrayList<>();
 			Map<String, List<String>> paths = new HashMap<>();
-			for (JsonElement e : read(k).getAsJsonArray("bones")) {
+			for (JsonElement e : json.getAsJsonArray("bones")) {
 				JsonObject bone = e.getAsJsonObject();
 				String name = bone.get("name").getAsString();
 				List<String> path = new ArrayList<>();
@@ -61,11 +66,15 @@ public final class CharacterModels {
 				bones.add(new Bone(name, List.copyOf(path)));
 			}
 			return List.copyOf(bones);
-		});
+		}
 	}
 
 	public static LayerDefinition create(NovelCharacter c) {
-		JsonObject json = read(c);
+		return create(read(c));
+	}
+
+	/** La couche de modèle du jeu d'un modèle lu. */
+	public static LayerDefinition create(JsonObject json) {
 		MeshDefinition mesh = new MeshDefinition();
 		Map<String, PartDefinition> parts = new HashMap<>();
 		for (JsonElement e : json.getAsJsonArray("bones")) {
@@ -109,7 +118,11 @@ public final class CharacterModels {
 	}
 
 	private static JsonObject read(NovelCharacter c) {
-		String path = "/assets/mushoku/character_models/" + c.id() + ".json";
+		return read("/assets/mushoku/character_models/" + c.id() + ".json");
+	}
+
+	/** Lit un modèle exporté (ressource du mod). */
+	public static JsonObject read(String path) {
 		try (InputStream in = CharacterModels.class.getResourceAsStream(path)) {
 			if (in == null) {
 				throw new IllegalStateException("Modèle de personnage introuvable : " + path);

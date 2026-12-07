@@ -16,6 +16,13 @@ public final class MkAttachments {
 			.syncWith(ByteBufCodecs.fromCodecWithRegistries(MagicData.CODEC), AttachmentSyncPredicate.targetOnly())
 			.buildAndRegister(Mushoku.id("magic"));
 
+	/** La race choisie, visible de tous : le client en tire l'apparence du joueur (oreilles, queue, joyau...). */
+	public static final AttachmentType<com.ajustor.mushoku.race.Race> RACE = AttachmentRegistry.<com.ajustor.mushoku.race.Race>builder()
+			.persistent(com.ajustor.mushoku.race.Race.CODEC)
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.fromCodec(com.ajustor.mushoku.race.Race.CODEC), AttachmentSyncPredicate.all())
+			.buildAndRegister(Mushoku.id("race"));
+
 	/** L'œil démoniaque de prévoyance, offert par Kishirika : pour toujours, même après la mort. */
 	public static final AttachmentType<Boolean> DEMON_EYE = AttachmentRegistry.<Boolean>builder()
 			.persistent(com.mojang.serialization.Codec.BOOL)

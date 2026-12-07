@@ -557,5 +557,13 @@
   "scroll.mushoku.written": "You transcribed %s onto a scroll.",
   "scroll.mushoku.author": "Transcribed by %s",
   "advancements.mushoku.scribe.title": "Passing It On",
-  "advancements.mushoku.scribe.description": "Transcribe a spell onto a scroll to share it"
+  "advancements.mushoku.scribe.description": "Transcribe a spell onto a scroll to share it",
+  "entity.mushoku.pax_coyote": "Pax Coyote",
+  "item.mushoku.pax_coyote_spawn_egg": "Pax Coyote Spawn Egg",
+  "entity.mushoku.acid_wolf": "Acid Wolf",
+  "item.mushoku.acid_wolf_spawn_egg": "Acid Wolf Spawn Egg",
+  "entity.mushoku.rock_turtle": "Giant Rock Turtle",
+  "item.mushoku.rock_turtle_spawn_egg": "Giant Rock Turtle Spawn Egg",
+  "entity.mushoku.manatite_hydra": "Manatite Hydra",
+  "item.mushoku.manatite_hydra_spawn_egg": "Manatite Hydra Spawn Egg"
 }

@@ -17,6 +17,11 @@ public final class MagicState {
 
 	public static MagicData set(Player player, MagicData data) {
 		player.setAttached(MkAttachments.MAGIC, data);
+		// La race se voit : elle est aussi envoyée aux autres joueurs, pour l'apparence.
+		com.ajustor.mushoku.race.Race race = data.raceChosen() ? data.race() : null;
+		if (!player.level().isClientSide() && race != player.getAttached(MkAttachments.RACE)) {
+			player.setAttached(MkAttachments.RACE, race);
+		}
 		return data;
 	}
 

@@ -78,6 +78,25 @@ public final class MushokuClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
 			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
 		}
+		// L'apparence de la race, ajoutée au rendu des joueurs.
+		for (com.ajustor.mushoku.race.Race race : com.ajustor.mushoku.race.Race.values()) {
+			if (race != com.ajustor.mushoku.race.Race.HUMAN) {
+				ModelLayerRegistry.registerModelLayer(com.ajustor.mushoku.client.race.RaceLayer.layer(race),
+						() -> com.ajustor.mushoku.client.race.RaceLayer.create(race));
+			}
+		}
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register(
+				(entityType, renderer, helper, context) -> {
+					if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
+						helper.register(new com.ajustor.mushoku.client.race.RaceLayer(avatar, context.getModelSet()));
+					}
+				});
+		for (com.ajustor.mushoku.monster.Beast b : com.ajustor.mushoku.monster.Beast.values()) {
+			ModelLayerRegistry.registerModelLayer(com.ajustor.mushoku.client.monster.MonsterModels.layer(b),
+					() -> com.ajustor.mushoku.client.monster.MonsterModels.create(b));
+			EntityRendererRegistry.register(com.ajustor.mushoku.registry.MkBeasts.type(b),
+					context -> new com.ajustor.mushoku.client.monster.MonsterRenderer(context, b));
+		}
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("magic"), MagicHud::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("flash"), ScreenFlash::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("charge"), ChargeHud::extract);

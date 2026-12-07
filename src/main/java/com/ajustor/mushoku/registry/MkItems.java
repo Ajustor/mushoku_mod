@@ -136,6 +136,7 @@ public final class MkItems {
 					output.accept(TELEPORT_CIRCLE);
 					output.accept(ADVENTURER_CARD);
 					MkCharacters.eggs().values().forEach(output::accept);
+					MkBeasts.eggs().values().forEach(output::accept);
 					for (Spell spell : Spells.all()) {
 						output.accept(scroll(spell));
 					}
