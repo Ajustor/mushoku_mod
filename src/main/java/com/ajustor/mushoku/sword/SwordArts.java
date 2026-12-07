@@ -60,6 +60,14 @@ public final class SwordArts {
 	public static void register() {
 		// Le Flux passe avant l'œil démoniaque : un coup détourné n'a pas à être esquivé.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(SwordArts::allowDamage);
+		// L'aura de combat, revue deux fois par seconde.
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (level.getGameTime() % 10 == 0) {
+				for (ServerPlayer p : level.players()) {
+					applyAura(p);
+				}
+			}
+		});
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (LEAP.isEmpty()) {
 				return;
@@ -78,6 +86,44 @@ public final class SwordArts {
 				}
 			}
 		});
+	}
+
+	private static final net.minecraft.resources.Identifier AURA = com.ajustor.mushoku.Mushoku.id("battle_aura");
+
+	/**
+	 * L'aura de combat (tōki) : le mana que les épéistes font circuler dans leur corps sans le savoir. Elle
+	 * grandit avec la maîtrise des techniques d'épée (de 0 à 1), et n'agit que l'épée à la main : plus de
+	 * force, de vitesse et de résistance, comme Ghislaine ou Eris.
+	 */
+	public static float aura(SwordData data) {
+		float total = 0;
+		for (Technique t : data.techniques()) {
+			total += data.mastery(t);
+		}
+		return Math.min(1f, total / (SwordData.MAX_MASTERY * 3));
+	}
+
+	private static void applyAura(ServerPlayer player) {
+		float aura = holdsSword(player) ? aura(get(player)) : 0;
+		modifier(player, Attributes.ATTACK_DAMAGE, 4 * aura, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+		modifier(player, Attributes.MOVEMENT_SPEED, 0.2 * aura,
+				net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		modifier(player, Attributes.ARMOR, 6 * aura, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+		modifier(player, Attributes.ATTACK_SPEED, 0.4 * aura,
+				net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+	}
+
+	private static void modifier(ServerPlayer player, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+			double amount, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {
+		var instance = player.getAttribute(attribute);
+		if (instance == null) {
+			return;
+		}
+		if (amount <= 0) {
+			instance.removeModifier(AURA);
+		} else {
+			instance.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(AURA, amount, operation));
+		}
 	}
 
 	/** Le joueur choisit la technique prête. */
@@ -132,6 +178,9 @@ public final class SwordArts {
 		};
 		if (hits > 0) {
 			practice(player, t, Math.min(3, hits) * 2f);
+			if (t == Technique.SWORD_OF_LIGHT) {
+				com.ajustor.mushoku.registry.MkAdvancements.award(player, "sword_of_light");
+			}
 		}
 	}
 

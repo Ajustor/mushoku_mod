@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:adventurer",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:aqua_heartia"
+    },
+    "title": {
+      "translate": "advancements.mushoku.rank_a.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.rank_a.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

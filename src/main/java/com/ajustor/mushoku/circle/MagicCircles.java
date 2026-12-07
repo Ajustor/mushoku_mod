@@ -96,6 +96,7 @@ public final class MagicCircles {
 		MagicCircleBlockEntity circle = found.get();
 		CustomSpell custom = spell.custom() ? MagicState.get(player).custom(spell.id()).orElse(null) : null;
 		circle.seal(spell, custom, power, player.getName().getString());
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "circle");
 		ServerLevel level = (ServerLevel) player.level();
 		Vec3 center = center(circle);
 		Fx.shockwave(level, center.add(0, 0.1, 0), CircleType.RADIUS, CircleType.SEAL.color(), 16);
@@ -156,6 +157,7 @@ public final class MagicCircles {
 		Fx.shockwave(level, center(circle).add(0, 0.1, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 16);
 		level.playSound(null, circle.getBlockPos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1f, 1f);
 		player.sendOverlayMessage(Component.translatable("circle.mushoku.linked").withStyle(ChatFormatting.AQUA));
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "circle");
 		if (!chalk.isEmpty() && !player.isCreative()) {
 			chalk.shrink(1);
 		}
@@ -226,6 +228,7 @@ public final class MagicCircles {
 		other.arrived.add(player.getUUID());
 		Fx.shockwave(level, center(circle).add(0, 0.2, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		level.playSound(null, circle.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 0.8f);
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "teleport");
 		player.teleport(new TeleportTransition(to, arrival, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 		Fx.shockwave(to, arrival.add(0, 0.1, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		to.playSound(null, other.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 1.1f);

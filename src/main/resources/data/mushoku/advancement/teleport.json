@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:circle",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:teleport_circle"
+    },
+    "title": {
+      "translate": "advancements.mushoku.teleport.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.teleport.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

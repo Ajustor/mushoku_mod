@@ -331,6 +331,7 @@ public final class MkNetwork {
 			if (!MagicState.get(player).raceChosen()) {
 				MagicState.update(player, data -> data.withRace(payload.race()).withMana(Float.MAX_VALUE));
 				RaceEffects.apply(player);
+				com.ajustor.mushoku.registry.MkAdvancements.award(player, "choose_race");
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SelectSpell.TYPE, (payload, context) -> {

@@ -856,13 +856,16 @@ def ruijerd():
     scar = shade(skin, 0.72)
 
     def scarred(s):
-        for y in range(1, 8):
-            s.set(5 + (y % 2), y, scar)
+        # La cicatrice passe au-dessus et au-dessous de l'œil gauche, sans l'effacer.
+        for x, y in ((6, 1), (6, 2), (6, 6), (5, 7)):
+            s.set(x, y, scar)
 
     m.humanoid(skin, {
-        "head": {"front": chain(face(skin, eye, skin, bangs=0, sides=0, male=True, fierce=True, brows=shade(skin, 0.55)), scarred),
+        "head": {"front": chain(face(skin, eye, skin, bangs=0, sides=0, male=True, fierce=True, brows=rgb("#4f6a52"),
+                                     lashes=rgb("#3a2e2c")), scarred),
                  "right": solid(skin, 0.02), "left": solid(skin, 0.02), "back": solid(skin, 0.02),
-                 "top": solid(shade(skin, 0.94), 0.03), "bottom": solid(skin)},
+                 # Le crâne rasé garde l'ombre verte des cheveux Superd.
+                 "top": solid(rgb("#c4d2bc"), 0.05), "bottom": solid(skin)},
         "body": {"front": chain(solid(tunic), stripe(shade(tunic, 0.8), 3, 4), band(rgb("#6a4a30"), 8, 8),
                                 lambda s: s.set(4, 8, rgb("#b09050"))),
                  "all": chain(solid(tunic), band(rgb("#6a4a30"), 8, 8))},
@@ -882,7 +885,7 @@ def eris():
     """Eris Boreas Greyrat : épéiste aux longs cheveux rouge vif jusqu'à la taille, yeux rouges au regard
     farouche, tenue de voyage rouge et noire, gants et brassards."""
     m = Model("eris", slim=True)
-    skin, hair_c, eye = rgb("#f8dcc8"), rgb("#d0242c"), rgb("#c0302c")
+    skin, hair_c, eye = rgb("#f8dcc8"), rgb("#d0242c"), rgb("#7a1c1e")
     red, black, boot, white = rgb("#a82a2e"), rgb("#26222a"), rgb("#2a1e1a"), rgb("#ece6dc")
     m.humanoid(skin, {
         "head": head(skin, hair_c, eye, bangs=2, sides=1, fierce=True),

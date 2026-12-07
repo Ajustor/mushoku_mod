@@ -1,0 +1,30 @@
+{
+  "parent": "mushoku:adventurer",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "mushoku:demon_continent"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:ship_ticket"
+    },
+    "title": {
+      "translate": "advancements.mushoku.demon_continent.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.demon_continent.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

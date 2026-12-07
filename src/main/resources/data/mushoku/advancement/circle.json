@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:theory",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:amplification_circle"
+    },
+    "title": {
+      "translate": "advancements.mushoku.circle.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.circle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -336,6 +336,7 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 				}
 				MagicState.set(player, data.learn(spell.id()));
 				say(player, Component.translatable(c.key("teach"), Component.translatable("spell.mushoku." + spell.id())));
+				com.ajustor.mushoku.registry.MkAdvancements.award(player, "student");
 				// Le maître donne aussi la théorie : l'introduction, puis le traité de l'école du sort.
 				gift(player, com.ajustor.mushoku.magic.Theory.INTRODUCTION);
 				gift(player, com.ajustor.mushoku.magic.Theory.of(spell.element()));
@@ -351,9 +352,12 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		// Programme fini : comme Roxy avec Rudeus, le maître offre une baguette à son élève, une seule fois.
 		if (previous != null && data.mastery(previous.id()) >= MASTERY_TO_ADVANCE && graduates.add(player.getUUID())) {
 			say(player, c.key("graduate"));
+			com.ajustor.mushoku.registry.MkAdvancements.award(player, "graduate");
 			gift(player, com.ajustor.mushoku.magic.Theory.AMPLIFICATION);
-			if (!player.getInventory().add(new ItemStack(MkItems.GRADUATION_WAND))) {
-				spawnAtLocation((ServerLevel) level(), new ItemStack(MkItems.GRADUATION_WAND));
+			// Zenith, guérisseuse, offre son bâton de soin ; les autres maîtres, la baguette de fin d'apprentissage.
+			net.minecraft.world.item.Item gift = c == NovelCharacter.ZENITH ? MkItems.HEALER_STAFF : MkItems.GRADUATION_WAND;
+			if (!player.getInventory().add(new ItemStack(gift))) {
+				spawnAtLocation((ServerLevel) level(), new ItemStack(gift));
 			}
 			level().playSound(null, blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1f, 1f);
 			return true;
@@ -375,6 +379,7 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		for (com.ajustor.mushoku.sword.Technique t : left) {
 			if (com.ajustor.mushoku.sword.SwordArts.missingPrerequisite(data, t).isEmpty()) {
 				com.ajustor.mushoku.sword.SwordArts.set(player, data.learn(t));
+				com.ajustor.mushoku.registry.MkAdvancements.award(player, "swordsman");
 				say(player, Component.translatable("sword.mushoku.master.teach", t.displayName(), t.style().displayName()));
 				level().playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1f, 1f);
 				return true;

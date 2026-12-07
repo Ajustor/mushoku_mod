@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:choose_race",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:adventurer_card"
+    },
+    "title": {
+      "translate": "advancements.mushoku.adventurer.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.adventurer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

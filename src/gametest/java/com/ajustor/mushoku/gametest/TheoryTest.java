@@ -60,6 +60,13 @@ public class TheoryTest implements FabricClientGameTest {
 			}
 			context.waitTicks(5);
 			check(server.computeOnServer(s -> Theory.known(player(s)).size()) == 3, "Les traités n'ont pas été appris");
+			// Le progrès « Théorie » est accordé, et l'arbre du mod est chargé.
+			check(server.computeOnServer(s -> {
+				var holder = s.getAdvancements().get(com.ajustor.mushoku.Mushoku.id("theory"));
+				return holder != null && player(s).getAdvancements().getOrStartProgress(holder).isDone();
+			}), "Progrès « Théorie » non accordé");
+			check(server.computeOnServer(s -> s.getAdvancements().get(com.ajustor.mushoku.Mushoku.id("demon_eye")) != null),
+					"Progrès du continent démon introuvable");
 
 			// Le livre s'ouvre côté client.
 			context.runOnClient(mc -> TheoryBookItem.opener.accept(Theory.FIRE));

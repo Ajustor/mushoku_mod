@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:choose_race",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:magic_crystal"
+    },
+    "title": {
+      "translate": "advancements.mushoku.first_spell.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.first_spell.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

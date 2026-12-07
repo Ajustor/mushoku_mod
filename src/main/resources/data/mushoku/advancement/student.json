@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:first_spell",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:roxy_staff"
+    },
+    "title": {
+      "translate": "advancements.mushoku.student.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.student.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

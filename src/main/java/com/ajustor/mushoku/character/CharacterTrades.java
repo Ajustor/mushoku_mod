@@ -83,6 +83,9 @@ public final class CharacterTrades {
 				offers.add(sell(3, new ItemStack(MkItems.MAGIC_CRYSTAL, 2)));
 				offers.add(sell(7, MkItems.scroll(com.ajustor.mushoku.magic.Spells.WATER_BALL)));
 				offers.add(book(Theory.WATER, 5));
+				// Le bâton à crosse que portent les mages Migurd, comme Roxy : cher, et un seul par jour.
+				offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 24), java.util.Optional.of(new ItemCost(MkItems.MAGIC_CRYSTAL, 4)),
+						new ItemStack(MkItems.ROXY_STAFF), 1, 15, 0.05f));
 				offers.add(buy(Items.MUTTON, 10));
 			}
 			case KISHIRIKA -> {

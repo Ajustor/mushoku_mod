@@ -98,6 +98,10 @@ public class SwordWheelTest implements FabricClientGameTest {
 				player(s).interactOn(ghislaine(s), InteractionHand.MAIN_HAND, Vec3.ZERO);
 			});
 			check(server.computeOnServer(s -> SwordArts.get(player(s)).knows(Technique.SWORD_OF_LIGHT)), "Épée de lumière pas apprise");
+			// L'aura de combat grandit avec la maîtrise, l'épée à la main.
+			context.waitTicks(20);
+			check(server.computeOnServer(s -> player(s).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+					.getModifier(com.ajustor.mushoku.Mushoku.id("battle_aura")) != null), "Pas d'aura de combat");
 
 			// Le Flux : le coup du zombie est détourné et lui revient.
 			server.runOnServer(s -> {

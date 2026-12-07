@@ -28,6 +28,7 @@ public final class DemonEye {
 
 	public static void give(Player player) {
 		player.setAttached(MkAttachments.DEMON_EYE, true);
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "demon_eye");
 	}
 
 	public static void register() {

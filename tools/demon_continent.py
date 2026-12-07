@@ -130,9 +130,9 @@ COMMON_MONSTERS = [
 
 
 def biome(name, *, temperature, downfall, sky, fog, water, grass=None, foliage=None, vegetation, monsters,
-          creatures=(), particles=None, precipitation=False, music="minecraft:music.overworld.badlands"):
+          creatures=(), particles=None, precipitation=False, music="minecraft:music.overworld.badlands", structures=()):
     features = [[], ["minecraft:lake_lava_underground", "minecraft:lake_lava_surface"], ["minecraft:amethyst_geode"],
-                ["minecraft:monster_room", "minecraft:monster_room_deep"], [], [], ORES, [],
+                ["minecraft:monster_room", "minecraft:monster_room_deep"], list(structures), [], ORES, [],
                 ["minecraft:spring_water", "minecraft:spring_lava"], vegetation, ["minecraft:freeze_top_layer"]]
     effects = {"water_color": water}
     if grass:
@@ -162,6 +162,44 @@ def biome(name, *, temperature, downfall, sky, fog, water, grass=None, foliage=N
     })
 
 
+# Les lieux bâtis par le code (world/DemonStructures) : une chance sur N par tronçon.
+PLACES = {"migurd_village": 70, "demon_castle": 260, "demon_ruin": 45}
+
+
+def scroll(spell, weight):
+    return {"type": "minecraft:item", "name": "mushoku:spell_scroll", "weight": weight,
+            "functions": [{"function": "minecraft:set_components", "components": {"mushoku:scroll_spell": spell}}]}
+
+
+def item(name, weight, lo=1, hi=1):
+    entry = {"type": "minecraft:item", "name": name, "weight": weight}
+    if hi > 1:
+        entry["functions"] = [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]
+    return entry
+
+
+def places():
+    for name, chance in PLACES.items():
+        write(f"worldgen/feature/{name}.json", {"type": f"mushoku:{name}"})
+        write(f"worldgen/placed_feature/{name}.json", {"feature": f"mushoku:{name}", "placement": [
+            {"type": "minecraft:rarity_filter", "chance": chance}, {"type": "minecraft:in_square"},
+            {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
+    theories = [item(f"mushoku:theory_{t}", 2) for t in ("fire", "water", "wind", "earth", "forms", "barrier", "detox")]
+    write("loot_table/chests/demon_ruin.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "entries": [
+            item("mushoku:magic_crystal", 10, 1, 4), item("minecraft:emerald", 6, 1, 5), item("minecraft:book", 4, 1, 2),
+            item("mushoku:magic_chalk", 4, 1, 3), *theories]},
+        {"rolls": 1, "entries": [scroll(s, 3) for s in ("fire_wall", "waterfall", "gale", "earth_wall", "stone_cannon", "mist")]
+         + [scroll(s, 1) for s in ("exodus_flame", "ice_lance", "tornado", "quagmire", "frost_nova")]}]})
+    write("loot_table/chests/demon_castle.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": [
+            item("mushoku:magic_crystal", 10, 2, 6), item("minecraft:gold_ingot", 8, 2, 6), item("minecraft:emerald", 8, 3, 9),
+            item("mushoku:theory_amplification", 3), item("mushoku:teleport_circle", 2), item("mushoku:ship_ticket", 3)]},
+        {"rolls": 1, "entries": [scroll(s, 2) for s in ("electric", "frost_nova", "exodus_flame", "tornado")]
+         + [scroll(s, 1) for s in ("cumulonimbus", "saint_healing", "lightning", "flash_over", "violent_storm", "disturb_magic")]},
+        {"rolls": 1, "entries": [item("mushoku:aqua_heartia", 1), {"type": "minecraft:empty", "weight": 9}]}]})
+
+
 def biomes():
     # Les terres désolées : un ciel rouille, la poussière dans l'air, des démons partout.
     biome("demon_wastes", temperature=2.0, downfall=0.0, sky="#b07a6a", fog="#c89a80", water="#6a3a5a",
@@ -170,7 +208,7 @@ def biomes():
                       "minecraft:patch_grass_badlands"],
           monsters=COMMON_MONSTERS + [("minecraft:husk", 80, 2, 4)],
           creatures=[("mushoku:demon_warrior", 4, 1, 2)],
-          particles=("minecraft:white_ash", 0.02))
+          particles=("minecraft:white_ash", 0.02), structures=["mushoku:demon_ruin"])
     # Les hauts plateaux : roche noire, vent froid.
     biome("demon_highlands", temperature=0.6, downfall=0.2, sky="#8a7aa0", fog="#9a90b0", water="#4a3a6a",
           grass="#6a7a5a", foliage="#5a6a4a",
@@ -178,7 +216,7 @@ def biomes():
                       "minecraft:trees_badlands"],
           monsters=COMMON_MONSTERS,
           creatures=[("mushoku:demon_warrior", 3, 1, 2)],
-          particles=("minecraft:ash", 0.01), music="minecraft:music.overworld.stony_peaks")
+          particles=("minecraft:ash", 0.01), music="minecraft:music.overworld.stony_peaks", structures=["mushoku:demon_ruin"])
     # La forêt démoniaque : arbres sombres, champignons géants, feuillage violet.
     biome("demon_forest", temperature=0.7, downfall=0.8, sky="#7a6a9a", fog="#6a5a8a", water="#3a2a6a",
           grass="#5a4a7a", foliage="#6a3a8a", precipitation=True,
@@ -186,7 +224,8 @@ def biomes():
                       "minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal"],
           monsters=COMMON_MONSTERS,
           creatures=[("mushoku:migurd", 6, 2, 4)],
-          particles=("minecraft:spore_blossom_air", 0.004), music="minecraft:music.overworld.forest")
+          particles=("minecraft:spore_blossom_air", 0.004), music="minecraft:music.overworld.forest",
+          structures=["mushoku:migurd_village"])
     # Le royaume démoniaque : des prairies mauves où vivent les Migurd et les guerriers démons.
     biome("demon_kingdom", temperature=0.8, downfall=0.4, sky="#9a8ac0", fog="#b0a0d0", water="#4a4a9a",
           grass="#7a6aa0", foliage="#7a5aa0", precipitation=True,
@@ -194,7 +233,7 @@ def biomes():
                       "minecraft:patch_grass_plain", "minecraft:patch_berry_common"],
           monsters=COMMON_MONSTERS,
           creatures=[("mushoku:migurd", 10, 2, 4), ("mushoku:demon_warrior", 6, 1, 3)],
-          music="minecraft:music.overworld.meadow")
+          music="minecraft:music.overworld.meadow", structures=["mushoku:demon_castle", "mushoku:migurd_village"])
     # La mer qui entoure le continent.
     biome("demon_sea", temperature=0.6, downfall=0.5, sky="#8a8ab0", fog="#8a8ab0", water="#2a2a6a", precipitation=True,
           vegetation=["minecraft:seagrass_cold", "minecraft:kelp_cold"],
@@ -247,4 +286,5 @@ if __name__ == "__main__":
     material_rules()
     biomes()
     dimension()
+    places()
     print("ok")

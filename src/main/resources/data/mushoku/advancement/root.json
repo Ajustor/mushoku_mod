@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:apprentice_staff"
+    },
+    "title": {
+      "translate": "advancements.mushoku.root.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

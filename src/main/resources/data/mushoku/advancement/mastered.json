@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:silent_cast",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.mushoku.mastered.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.mastered.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

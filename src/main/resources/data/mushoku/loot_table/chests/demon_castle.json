@@ -1,0 +1,223 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 3,
+        "max": 6
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:magic_crystal",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:theory_amplification",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:teleport_circle",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:ship_ticket",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "electric"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "frost_nova"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "exodus_flame"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "tornado"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "cumulonimbus"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "saint_healing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "lightning"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "flash_over"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "violent_storm"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:spell_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "mushoku:scroll_spell": "disturb_magic"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mushoku:aqua_heartia",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 9
+        }
+      ]
+    }
+  ]
+}

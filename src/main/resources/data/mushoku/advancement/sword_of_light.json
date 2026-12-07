@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:swordsman",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_sword"
+    },
+    "title": {
+      "translate": "advancements.mushoku.sword_of_light.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.sword_of_light.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

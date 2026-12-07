@@ -254,6 +254,13 @@ public final class Casting {
 		}
 		CHANNELS.put(player.getUUID(), new Channel(cost));
 		SpellEffects.cast(player, spell, power);
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "first_spell");
+		if (silent) {
+			com.ajustor.mushoku.registry.MkAdvancements.award(player, "silent_cast");
+		}
+		if (spell.rank().atLeast(SpellRank.SAINT)) {
+			com.ajustor.mushoku.registry.MkAdvancements.award(player, "saint_spell");
+		}
 		cooldowns.put(id, now + spell.cooldown());
 		cooldowns.put("", now + GLOBAL_COOLDOWN);
 		learnFromCast(player, spell, silent, spoken);
@@ -273,6 +280,21 @@ public final class Casting {
 		SpellEffects.cast(player, spell, power);
 	}
 
+	/** Défait le sort que ce joueur forme ou maintient (magie de perturbation). Renvoie true s'il y en avait un. */
+	public static boolean interrupt(ServerPlayer player) {
+		boolean any = CHANTS.remove(player.getUUID()) != null;
+		Channel channel = CHANNELS.remove(player.getUUID());
+		if (channel != null && channel.held) {
+			channel.held = false;
+			any = true;
+		}
+		Charging.cancel(player);
+		if (any) {
+			fail(player, "cast.mushoku.disturbed_by");
+		}
+		return any;
+	}
+
 	/** Le coût réel : la forme, le bâton tenu, et le surcoût du muei. */
 	public static float cost(ServerPlayer player, MagicData data, Spell spell, boolean silent) {
 		float cost = spell.manaCost() * (1 - staff(player).costReduction()) * com.ajustor.mushoku.circle.MagicCircles.costFactor(player);
@@ -285,6 +307,9 @@ public final class Casting {
 	/** La puissance réelle : la race, le bâton, et la maîtrise du sort. */
 	public static float powerMultiplier(ServerPlayer player, MagicData data, Spell spell) {
 		float mastery = data.mastery(spell.id()) / MagicData.MAX_MASTERY;
+		if (com.ajustor.mushoku.circle.MagicCircles.powerBonus(player) > 1) {
+			com.ajustor.mushoku.registry.MkAdvancements.award(player, "circle");
+		}
 		return (1 + data.race().affinity(spell.element())) * (1 + staff(player).powerBonus()) * (0.8f + mastery * 0.4f)
 				* com.ajustor.mushoku.circle.MagicCircles.powerBonus(player);
 	}
@@ -318,6 +343,7 @@ public final class Casting {
 		if (mastery < MagicData.MAX_MASTERY && updated.mastery(spell.id()) >= MagicData.MAX_MASTERY) {
 			player.sendSystemMessage(Component.translatable("cast.mushoku.mastered", spell.displayName())
 					.withStyle(ChatFormatting.GOLD));
+			com.ajustor.mushoku.registry.MkAdvancements.award(player, "mastered");
 		}
 	}
 
@@ -352,6 +378,7 @@ public final class Casting {
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP,
 				SoundSource.PLAYERS, 0.8f, 1.4f);
 		reply(player, true, Component.translatable("create.mushoku.success", parsed.name()));
+		com.ajustor.mushoku.registry.MkAdvancements.award(player, "create_spell");
 	}
 
 	private static void reply(ServerPlayer player, boolean success, Component message) {

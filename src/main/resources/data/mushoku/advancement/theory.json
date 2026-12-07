@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:first_spell",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:theory_introduction"
+    },
+    "title": {
+      "translate": "advancements.mushoku.theory.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.theory.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

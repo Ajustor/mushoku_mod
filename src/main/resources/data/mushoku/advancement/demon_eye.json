@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:demon_continent",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "advancements.mushoku.demon_eye.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.demon_eye.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

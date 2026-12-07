@@ -118,7 +118,13 @@ public final class SpellEffects {
 				}
 			}
 			case HEAL -> heal(level, player, power, multiplier);
-			case SHIELD -> shield(level, player, power);
+			case SHIELD -> {
+				if (spell.id().equals("disturb_magic")) {
+					disturb(level, player);
+				} else {
+					shield(level, player, power);
+				}
+			}
 			case CLEANSE -> cleanse(level, player, power);
 		}
 	}
@@ -1753,6 +1759,35 @@ public final class SpellEffects {
 						player.getZ() + Math.sin(theta) * Math.sin(phi) * r, 1, 0, 0, 0, 0);
 			}
 		});
+	}
+
+	/**
+	 * La magie de perturbation : le mage brouille le mana autour de lui. Les projectiles des autres se
+	 * dispersent en étincelles, et les mages proches perdent le sort qu'ils formaient.
+	 */
+	private static void disturb(ServerLevel level, ServerPlayer player) {
+		AABB zone = player.getBoundingBox().inflate(12);
+		int undone = 0;
+		for (com.ajustor.mushoku.entity.SpellProjectile shot : level.getEntitiesOfClass(com.ajustor.mushoku.entity.SpellProjectile.class, zone,
+				p -> p.getOwner() != player)) {
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, shot.getX(), shot.getY(), shot.getZ(), 10, 0.2, 0.2, 0.2, 0.1);
+			shot.discard();
+			undone++;
+		}
+		for (ServerPlayer other : level.getEntitiesOfClass(ServerPlayer.class, zone, p -> p != player)) {
+			if (Casting.interrupt(other)) {
+				undone++;
+			}
+		}
+		for (com.ajustor.mushoku.character.CharacterEntity c : level.getEntitiesOfClass(com.ajustor.mushoku.character.CharacterEntity.class,
+				zone, c -> c.getTarget() == player)) {
+			c.startCasting(40);
+		}
+		Fx.shockwave(level, player.position().add(0, 1, 0), 12, 0xC8D8FF, 14);
+		level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
+		if (undone > 0) {
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("cast.mushoku.disturbed", undone));
+		}
 	}
 
 	private static void cleanse(ServerLevel level, ServerPlayer player, int power) {

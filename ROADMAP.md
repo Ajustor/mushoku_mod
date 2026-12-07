@@ -139,11 +139,29 @@
     de l'un à l'autre (même entre deux mondes). À l'arrivée, il faut sortir du cercle pour repartir.
 - Un cercle tombe si on retire son appui ; effacer un cercle défait le lien de son jumeau.
 
+### Progression et monde (passe de complétude)
+- Objets enfin obtenables :
+  - Aqua Heartia : récompense du rang A de la guilde, et rare dans les bibliothèques et les manoirs ;
+  - bâton de guérisseuse : cadeau de fin d'apprentissage de Zenith ;
+  - bâton de Roxy : vendu par les Migurd.
+- **Progrès** (`tools/advancements.py`, `MkAdvancements`) : 18 étapes, de la naissance au rang de Saint,
+  à la guilde, à l'escrime, aux cercles et au continent démon.
+- **Lieux du continent démon** (`world/DemonStructures`), bâtis par le code :
+  - villages Migurd (forêt et royaume) ;
+  - château de Kishirika (royaume) ;
+  - ruines anciennes avec un cercle actif (terres désolées, hauts plateaux).
+  Les coffres ont leurs propres tables de butin.
+- Sorts de rang Saint : **Flash Over** (feu), **Violent Storm** (vent). Et la **magie de perturbation**
+  (barrière, Avancé), qui défait les sorts adverses autour du mage.
+- **Aura de combat** (tōki) : l'épée à la main, force, vitesse, armure et vitesse d'attaque grandissent
+  avec la maîtrise des techniques.
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
+  - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
   - `CircleTest` : suivi par le client, amplification, scellement, téléportation, lien défait.
   - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.
   - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.
@@ -160,20 +178,19 @@
    - ~~commerce~~, ~~apparition naturelle~~, ~~pouvoirs~~, ~~guilde~~ (faits) ;
    - quêtes racontées par les personnages (au-delà des quêtes de guilde) ;
    - le continent démon : villages, et des structures (le château de Kishirika) ;
-   - retouches des modèles dans Blockbench ;
+   - retouches des modèles dans Blockbench (Ruijerd et Eris faits ; le reste à revoir au besoin) ;
    - réglage des chances d'apparition après des essais en jeu.
 
-1. **Déformation de l'air par la chaleur** derrière l'Exode, autour du Canon de pierre et de la lame
-   d'air. Il faudrait rendre les effets dans une image séparée, puis appliquer un post-traitement. L'API
-   de 26.3 n'a rien de public pour ça : c'est risqué.
+1. ~~Déformation de l'air par la chaleur~~ (faite, `client/fx/HeatHaze`).
 2. **Autres sorts de l'œuvre**, en vérifiant leurs noms et leurs rangs (le wiki fandom refuse les accès
    automatiques). Pistes :
-   - la magie de perturbation de Rudeus (annuler un sort adverse) ;
-   - d'autres sorts de terre et de vent ;
-   - les rangs Saint et Roi des écoles qui n'en ont pas.
+   - ~~la magie de perturbation~~, ~~Flash Over~~, ~~Violent Storm~~ (faits) ;
+   - un sort de terre de rang Saint (aucun nom sûr trouvé), Sandstorm (vent, Saint) ;
+   - des sorts de barrière et de purification plus hauts ;
+   - les rangs Roi et Empereur.
 3. Essais en jeu et équilibrage : dégâts, coûts (Électrique se répète toutes les 6 ticks), croissance du
    mana, chances du muei.
-4. **Modèles 3D Blockbench** : ~~bâtons~~ (faits, sources dans `blockbench/`), cristal, manuel.
+4. **Modèles 3D Blockbench** : ~~bâtons~~, ~~cristal~~, ~~manuel~~ (faits, `tools/staves.py`, sources dans `blockbench/`).
    - Le serveur MCP Blockbench est déclaré dans `.mcp.json` (`http://localhost:3000/bb-mcp`).
    - Lancer Blockbench avec le plugin MCP avant la session.
 5. Sons propres aux sorts : incantation, charge, impact. Ne jamais reprendre les sons ou assets de

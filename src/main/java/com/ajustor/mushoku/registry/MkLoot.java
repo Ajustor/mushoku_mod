@@ -61,6 +61,12 @@ public final class MkLoot {
 			int empty = Math.round(total * (1 - chest.chance()) / chest.chance());
 			pool.add(EmptyLootItem.emptyItem().setWeight(empty));
 			table.withPool(pool);
+			// Aqua Heartia, très rarement, au fond des bibliothèques et des manoirs.
+			if (key == BuiltInLootTables.STRONGHOLD_LIBRARY || key == BuiltInLootTables.WOODLAND_MANSION) {
+				table.withPool(LootPool.lootPool()
+						.add(LootItem.lootTableItem(MkItems.AQUA_HEARTIA).setWeight(1))
+						.add(EmptyLootItem.emptyItem().setWeight(19)));
+			}
 		});
 	}
 }

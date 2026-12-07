@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:student",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:graduation_wand"
+    },
+    "title": {
+      "translate": "advancements.mushoku.graduate.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.graduate.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

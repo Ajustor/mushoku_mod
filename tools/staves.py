@@ -197,6 +197,55 @@ def healer_staff():
     return parts
 
 
+# --- Objets d'étude ----------------------------------------------------------------------------
+
+def magic_crystal():
+    """Un cristal de mana : un grand prisme bleu clair à pointe, deux éclats penchés à ses pieds."""
+    return [
+        box("root", "blue", 7, 0, 7, 9, 1, 9),
+        box("prism", "cyan", 6.5, 1, 6.5, 9.5, 10.5, 9.5),
+        box("tip", "cyan_light", 7, 10.5, 7, 9, 12.5, 9),
+        box("tip_point", "cyan_light", 7.5, 12.5, 7.5, 8.5, 13.6, 8.5),
+        box("glint", "white", 7.1, 4, 9.5, 7.7, 9, 9.7),
+        box("glint_back", "cyan_light", 8.3, 3, 6.3, 8.9, 8, 6.5),
+        box("shard_left", "blue", 4.4, 0.5, 7.2, 6.2, 6.5, 8.8, rot=("z", 22.5, [5.3, 0.5, 8])),
+        box("shard_left_tip", "cyan", 4.8, 6.5, 7.5, 5.8, 7.8, 8.5, rot=("z", 22.5, [5.3, 0.5, 8])),
+        box("shard_right", "blue", 9.9, 0.5, 7.4, 11.4, 5, 8.6, rot=("z", -22.5, [10.6, 0.5, 8])),
+        box("shard_right_tip", "cyan", 10.2, 5, 7.6, 11.1, 6, 8.4, rot=("z", -22.5, [10.6, 0.5, 8])),
+    ]
+
+
+def magic_textbook():
+    """Le manuel de magie de la maison Greyrat, celui où Rudeus apprend seul : couverture de cuir
+    bleu, tranche dorée, un sceau d'or serti d'une pierre et un fermoir."""
+    parts = [
+        box("cover_front", "sea", 3, 1, 8.8, 13, 15, 9.5),
+        box("cover_back", "sea", 3, 1, 6.5, 13, 15, 7.2),
+        box("spine", "navy", 2.4, 1, 6.5, 3.2, 15, 9.5),
+        box("pages", "cream", 3.2, 1.5, 7.2, 12.6, 14.5, 8.8),
+        box("pages_line", "cream_dark", 3.2, 1.5, 7.9, 12.65, 14.5, 8.1),
+        box("seal", "gold", 6.4, 6.4, 9.5, 9.6, 9.6, 9.7),
+        box("seal_gem", "cyan", 7.3, 7.3, 9.7, 8.7, 8.7, 9.85),
+        box("clasp", "gold", 12.5, 7.2, 6.3, 13.5, 8.8, 9.7),
+        box("spine_band_1", "gold", 2.2, 3, 6.4, 3.3, 3.6, 9.6),
+        box("spine_band_2", "gold", 2.2, 12.4, 6.4, 3.3, 13, 9.6),
+    ]
+    for k, (x0, y0) in enumerate(((11.8, 13.8), (11.8, 1))):
+        parts.append(box(f"corner_{k}", "gold", x0, y0, 9.5, 13, y0 + 1.2, 9.65))
+    return parts
+
+
+SMALL_DISPLAY = {
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
+    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
+    "firstperson_righthand": {"rotation": [0, -25, 0], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+    "firstperson_lefthand": {"rotation": [0, -25, 0], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+    "ground": {"translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+    "gui": {"rotation": [20, -30, 0], "scale": [1, 1, 1]},
+    "head": {"translation": [0, 13, 7], "scale": [1, 1, 1]},
+    "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]},
+}
+
 WAND_DISPLAY = json.load(open(ASSETS / "models" / "item" / "wand.json"))["display"]
 STAFF_DISPLAY = json.load(open(ASSETS / "models" / "item" / "mage_staff.json"))["display"]
 
@@ -206,6 +255,8 @@ ITEMS = {
     "aqua_heartia": (aqua_heartia, STAFF_DISPLAY),
     "roxy_staff": (roxy_staff, STAFF_DISPLAY),
     "healer_staff": (healer_staff, STAFF_DISPLAY),
+    "magic_crystal": (magic_crystal, SMALL_DISPLAY),
+    "magic_textbook": (magic_textbook, SMALL_DISPLAY),
 }
 
 

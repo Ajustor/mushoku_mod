@@ -111,6 +111,7 @@ public final class Guild {
 				if (!data.registered()) {
 					set(player, data.register());
 					giveCard(player, AdventurerRank.F);
+					com.ajustor.mushoku.registry.MkAdvancements.award(player, "adventurer");
 					player.sendSystemMessage(Component.translatable("guild.mushoku.registered"));
 					player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1f, 1f);
 				}
@@ -167,6 +168,15 @@ public final class Guild {
 			player.sendSystemMessage(Component.translatable("guild.mushoku.rank_up", after.rank().displayName()));
 			player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
 			updateCards(player, after.rank());
+			// Au rang A, la guilde confie à l'aventurier une relique : le bâton Aqua Heartia.
+			if (after.rank() == AdventurerRank.A) {
+				com.ajustor.mushoku.registry.MkAdvancements.award(player, "rank_a");
+				ItemStack relic = new ItemStack(com.ajustor.mushoku.registry.MkItems.AQUA_HEARTIA);
+				if (!player.getInventory().add(relic)) {
+					player.spawnAtLocation(player.level(), relic);
+				}
+				player.sendSystemMessage(Component.translatable("guild.mushoku.relic", relic.getHoverName()));
+			}
 		}
 	}
 

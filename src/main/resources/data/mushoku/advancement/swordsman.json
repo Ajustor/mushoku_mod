@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:choose_race",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancements.mushoku.swordsman.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.swordsman.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

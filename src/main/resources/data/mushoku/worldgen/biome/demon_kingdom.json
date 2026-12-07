@@ -119,7 +119,10 @@
       "minecraft:monster_room",
       "minecraft:monster_room_deep"
     ],
-    [],
+    [
+      "mushoku:demon_castle",
+      "mushoku:migurd_village"
+    ],
     [],
     [
       "minecraft:ore_dirt",

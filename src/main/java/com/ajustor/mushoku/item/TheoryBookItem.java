@@ -44,6 +44,7 @@ public class TheoryBookItem extends Item {
 			opener.accept(theory);
 		} else if (player instanceof ServerPlayer sp && Theory.learn(sp, theory)) {
 			sp.sendSystemMessage(Component.translatable("theory.mushoku.learned", theory.title()));
+			com.ajustor.mushoku.registry.MkAdvancements.award(sp, "theory");
 			level.playSound(null, sp.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.3f);
 		}
 		return InteractionResult.SUCCESS;

@@ -29,7 +29,7 @@ public class CharacterScreenshots implements FabricClientGameTest {
 			}
 			// Les bâtons et baguettes, alignés à l'écart des personnages.
 			String[] staves = {"wand", "graduation_wand", "ranoa_wand", "apprentice_staff", "mage_staff", "roxy_staff",
-					"healer_staff", "aqua_heartia", "saint_staff"};
+					"healer_staff", "aqua_heartia", "saint_staff", "magic_crystal", "magic_textbook"};
 			for (int i = 0; i < staves.length; i++) {
 				world.getServer().runCommand("summon item_display " + (-40 + i * 1.1) + " -59 0 {item:{id:\"mushoku:" + staves[i]
 						+ "\",count:1},item_display:\"gui\",transformation:{left_rotation:[0f,0f,0f,1f],"
@@ -38,7 +38,7 @@ public class CharacterScreenshots implements FabricClientGameTest {
 			context.waitTicks(40);
 			// Ferme le choix de race du mod.
 			context.setScreen(() -> null);
-			shot(context, world, "staves", -40 + (staves.length - 1) * 0.55, -5.2, 0, 8);
+			shot(context, world, "staves", -40 + (staves.length - 1) * 0.55, -6.4, 0, 8);
 			x = 0;
 			for (NovelCharacter c : NovelCharacter.values()) {
 				float k = Math.max(1, c.scale());

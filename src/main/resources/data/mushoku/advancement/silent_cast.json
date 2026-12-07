@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:first_spell",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.mushoku.silent_cast.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.silent_cast.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

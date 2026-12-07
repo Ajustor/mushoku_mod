@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:mastered",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:saint_staff"
+    },
+    "title": {
+      "translate": "advancements.mushoku.saint_spell.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.saint_spell.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

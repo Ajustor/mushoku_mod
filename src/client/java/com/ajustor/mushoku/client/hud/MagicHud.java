@@ -105,6 +105,7 @@ public final class MagicHud {
 		com.ajustor.mushoku.sword.SwordData sword = com.ajustor.mushoku.sword.SwordArts.get(mc.player);
 		sword.ready().ifPresent(t -> graphics.text(font, Component.literal("⚔ ").append(t.displayName())
 				.append(Component.literal(" " + Math.round(sword.mastery(t)) + "%").withColor(0xFF9A927E))
+				.append(Component.translatable("sword.mushoku.aura_hud", Math.round(com.ajustor.mushoku.sword.SwordArts.aura(sword) * 100)).withColor(0xFFFFB060))
 				.withColor(t.style().color()), x, y, 0xFFFFFFFF, false));
 	}
 
