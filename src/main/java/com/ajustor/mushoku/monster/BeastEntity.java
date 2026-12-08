@@ -53,8 +53,17 @@ import java.util.UUID;
  * <li>l'hydre de manatite absorbe la magie ; chaque grosse blessure tranche une tête, qui repousse si l'on ne
  * cautérise pas la plaie par le feu. Quand toutes les têtes sont tombées, elle meurt.</li>
  * </ul>
+ * Et les créatures de fantasy :
+ * <ul>
+ * <li>les gobelins vivent en bande : en frapper un, c'est avoir tout le camp sur le dos ; ils ne se battent
+ * jamais entre eux. L'archer tire des flèches, le chaman lance des traits de feu (qui n'enflamment que leur
+ * cible, pas le camp) et soigne les siens ; le hobgobelin pousse un cri de guerre qui les rend forts et vifs ;</li>
+ * <li>le tréant est paisible tant qu'on ne le frappe pas ; ses coups enracinent, le feu lui fait double mal, et
+ * il reprend des forces au soleil ;</li>
+ * <li>l'ogre envoie voler ce qu'il frappe.</li>
+ * </ul>
  */
-public class BeastEntity extends Monster {
+public class BeastEntity extends Monster implements net.minecraft.world.entity.monster.RangedAttackMob {
 	private static final Map<EntityType<?>, Beast> BY_TYPE = new HashMap<>();
 	/** Les têtes encore debout (l'hydre). */
 	private static final EntityDataAccessor<Integer> HEADS = SynchedEntityData.defineId(BeastEntity.class, EntityDataSerializers.INT);
@@ -82,6 +91,11 @@ public class BeastEntity extends Monster {
 	private LivingEntity spitTarget;
 	private int spitFlight;
 	private Vec3 spitFrom;
+	/** Le cri de guerre du hobgobelin, et le soin du chaman : le temps avant le prochain. */
+	private int warCryCooldown;
+	private int healCooldown;
+	/** Le rayon où les gobelins se portent secours. */
+	public static final double RALLY_RANGE = 16;
 
 	public BeastEntity(EntityType<? extends BeastEntity> type, Level level) {
 		super(type, level);
@@ -91,7 +105,13 @@ public class BeastEntity extends Monster {
 			xpReward = 300;
 			setPersistenceRequired();
 		} else {
-			xpReward = beast() == Beast.ROCK_TURTLE ? 12 : beast() == Beast.ACID_WOLF ? 10 : 5;
+			xpReward = switch (beast()) {
+				case ROCK_TURTLE, HOBGOBLIN, TREANT -> 12;
+				case ACID_WOLF -> 10;
+				case OGRE -> 20;
+				case GOBLIN_SHAMAN -> 8;
+				default -> 5;
+			};
 		}
 	}
 
@@ -126,12 +146,18 @@ public class BeastEntity extends Monster {
 	protected void registerGoals() {
 		Beast b = beast();
 		goalSelector.addGoal(0, new FloatGoal(this));
-		goalSelector.addGoal(2, new MeleeAttackGoal(this, b == Beast.PAX_COYOTE ? 1.3 : 1.1, true) {
-			@Override
-			public boolean canUse() {
-				return !inShell() && super.canUse();
-			}
-		});
+		if (b != null && b.ranged()) {
+			// L'archer et le chaman gardent leurs distances.
+			goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.RangedAttackGoal(this, 1.0,
+					b == Beast.GOBLIN_ARCHER ? 30 : 50, b == Beast.GOBLIN_ARCHER ? 50 : 70, 15f));
+		} else {
+			goalSelector.addGoal(2, new MeleeAttackGoal(this, b == Beast.PAX_COYOTE ? 1.3 : 1.1, true) {
+				@Override
+				public boolean canUse() {
+					return !inShell() && super.canUse();
+				}
+			});
+		}
 		goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8) {
 			@Override
 			public boolean canUse() {
@@ -140,12 +166,13 @@ public class BeastEntity extends Monster {
 		});
 		goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10f));
 		goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-		HurtByTargetGoal revenge = new HurtByTargetGoal(this);
-		if (b == Beast.PAX_COYOTE) {
-			// La meute répond à l'appel : toucher un coyote, c'est les avoir tous sur le dos.
-			revenge.setAlertOthers();
-		}
-		targetSelector.addGoal(1, revenge);
+		// Un gobelin touché par une flèche perdue d'un autre gobelin ne se retourne pas contre lui.
+		targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+			@Override
+			public boolean canUse() {
+				return !(getLastHurtByMob() instanceof BeastEntity other && kin(other)) && super.canUse();
+			}
+		});
 		if (b != null && b.aggressive()) {
 			targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
 		}
@@ -167,6 +194,28 @@ public class BeastEntity extends Monster {
 
 	// ---- Comportement ------------------------------------------------------------------------------
 
+	/** De la même bande : la même meute de coyotes, ou la famille des gobelins. */
+	public boolean kin(BeastEntity other) {
+		Beast b = beast();
+		return other.beast() == b || b.goblin() && other.beast().goblin();
+	}
+
+	/**
+	 * Les siens accourent : toucher un coyote, c'est avoir toute la meute sur le dos ; toucher un gobelin, tout
+	 * le camp. (Seulement les siens : la tortue d'à côté ne s'en mêle pas.)
+	 */
+	private void rally(ServerLevel level, LivingEntity attacker) {
+		Beast b = beast();
+		if (b != Beast.PAX_COYOTE && !b.goblin()) {
+			return;
+		}
+		double range = b == Beast.PAX_COYOTE ? getAttributeValue(Attributes.FOLLOW_RANGE) : RALLY_RANGE;
+		for (BeastEntity other : level.getEntitiesOfClass(BeastEntity.class, getBoundingBox().inflate(range, 8, range),
+				e -> e != this && e.isAlive() && kin(e) && e.getTarget() == null)) {
+			other.setTarget(attacker);
+		}
+	}
+
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
@@ -187,6 +236,18 @@ public class BeastEntity extends Monster {
 		if (b == Beast.MANATITE_HYDRA) {
 			hydraTick(level);
 		}
+		if (b == Beast.GOBLIN_SHAMAN) {
+			boltTick(level);
+			shamanHeal(level);
+		}
+		if (b == Beast.HOBGOBLIN) {
+			warCry(level);
+		}
+		if (b == Beast.TREANT && tickCount % 40 == 0 && getHealth() < getMaxHealth() && level.isBrightOutside()
+				&& level.canSeeSky(blockPosition())) {
+			// Au soleil, le tréant reprend des forces.
+			heal(1);
+		}
 	}
 
 	@Override
@@ -206,13 +267,38 @@ public class BeastEntity extends Monster {
 		if (b == Beast.MANATITE_HYDRA) {
 			return hydraHurt(level, source, amount);
 		}
-		return super.hurtServer(level, source, amount);
+		if (b == Beast.TREANT && source.is(DamageTypeTags.IS_FIRE)) {
+			amount *= 2;
+		}
+		if (source.getEntity() instanceof BeastEntity other && kin(other) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			// Les flèches perdues d'un archer ne blessent pas ses frères.
+			return false;
+		}
+		boolean hurt = super.hurtServer(level, source, amount);
+		if (hurt && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof BeastEntity other && kin(other))) {
+			rally(level, attacker);
+		}
+		return hurt;
 	}
 
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
 		boolean hit = super.doHurtTarget(level, target);
 		Beast b = beast();
+		if (hit && b == Beast.TREANT && target instanceof LivingEntity living) {
+			// Des racines jaillissent du sol et retiennent la cible.
+			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2), this);
+			level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+					net.minecraft.world.level.block.Blocks.ROOTED_DIRT.defaultBlockState()), target.getX(), target.getY() + 0.2, target.getZ(),
+					30, 0.4, 0.2, 0.4, 0.1);
+		}
+		if (hit && b == Beast.OGRE) {
+			// Le tronc envoie voler sa cible.
+			Vec3 away = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+			target.push(away.x * 1.6, 0.55, away.z * 1.6);
+			target.needsSync = true;
+			level.playSound(null, target.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6f, 0.5f);
+		}
 		if (hit && b == Beast.MANATITE_HYDRA) {
 			// Les têtes mordent tout ce qui se trouve devant elle.
 			Vec3 front = position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(2.5));
@@ -277,6 +363,90 @@ public class BeastEntity extends Monster {
 		}
 		level.sendParticles(new DustParticleOptions(0x9CFF3C, 1.8f), target.getX(), target.getY() + 1, target.getZ(), 30, 0.4, 0.6, 0.4, 0);
 		level.playSound(null, target.blockPosition(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.6f);
+	}
+
+	// ---- Les gobelins ----------------------------------------------------------------------------------
+
+	@Override
+	public void performRangedAttack(LivingEntity target, float power) {
+		if (!(level() instanceof ServerLevel level)) {
+			return;
+		}
+		entityData.set(SPIT, 14);
+		if (beast() == Beast.GOBLIN_ARCHER) {
+			ItemStack bow = new ItemStack(net.minecraft.world.item.Items.BOW);
+			ItemStack ammo = new ItemStack(net.minecraft.world.item.Items.ARROW);
+			net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow =
+					net.minecraft.world.entity.projectile.ProjectileUtil.getMobArrow(this, ammo, power, bow);
+			double dx = target.getX() - getX();
+			double dy = target.getY(0.3333) - arrow.getY();
+			double dz = target.getZ() - getZ();
+			double dist = Math.sqrt(dx * dx + dz * dz);
+			net.minecraft.world.entity.projectile.Projectile.spawnProjectileUsingShoot(arrow, level, ammo, dx, dy + dist * 0.2, dz, 1.6f,
+					14 - level.getDifficulty().getId() * 4);
+			playSound(SoundEvents.SKELETON_SHOOT, 1f, 1.4f / (getRandom().nextFloat() * 0.4f + 0.8f));
+		} else if (beast() == Beast.GOBLIN_SHAMAN && spitTarget == null) {
+			// Un trait de feu qui vole jusqu'à sa cible : il ne brûle qu'elle, jamais le camp ni la forêt.
+			spitTarget = target;
+			spitFlight = 12;
+			spitFrom = getEyePosition().add(getLookAngle().scale(0.8)).add(0, 0.6, 0);
+			level.playSound(null, blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.8f, 1.6f);
+		}
+	}
+
+	private void boltTick(ServerLevel level) {
+		if (spitTarget == null) {
+			return;
+		}
+		spitFlight--;
+		Vec3 at = spitFrom.lerp(spitTarget.getEyePosition().add(0, -0.4, 0), 1 - spitFlight / 12.0);
+		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.05, 0.05, 0.05, 0.01);
+		level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0);
+		if (spitFlight <= 0) {
+			LivingEntity target = spitTarget;
+			spitTarget = null;
+			if (target.isAlive() && target.distanceTo(this) < 24) {
+				target.hurtServer(level, damageSources().indirectMagic(this, this), 4);
+				target.igniteForSeconds(3);
+				level.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY() + 1, target.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
+			}
+		}
+	}
+
+	/** Le chaman soigne les gobelins blessés autour de lui. */
+	private void shamanHeal(ServerLevel level) {
+		if (--healCooldown > 0) {
+			return;
+		}
+		healCooldown = 100;
+		for (BeastEntity other : level.getEntitiesOfClass(BeastEntity.class, getBoundingBox().inflate(8),
+				e -> e.isAlive() && kin(e) && e.getHealth() < e.getMaxHealth())) {
+			other.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0), this);
+			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, other.getX(), other.getY() + other.getBbHeight(), other.getZ(), 8, 0.3, 0.3, 0.3, 0);
+			entityData.set(SPIT, 14);
+		}
+	}
+
+	/** Le hobgobelin voit un ennemi : son cri de guerre galvanise les gobelins alentour. */
+	private void warCry(ServerLevel level) {
+		if (warCryCooldown > 0) {
+			warCryCooldown--;
+			return;
+		}
+		LivingEntity target = getTarget();
+		if (target == null || !target.isAlive()) {
+			return;
+		}
+		warCryCooldown = 400;
+		level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.2f, 1.5f);
+		for (BeastEntity other : level.getEntitiesOfClass(BeastEntity.class, getBoundingBox().inflate(RALLY_RANGE, 6, RALLY_RANGE),
+				e -> e.isAlive() && kin(e))) {
+			other.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 0), this);
+			other.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 0), this);
+			if (other.getTarget() == null) {
+				other.setTarget(target);
+			}
+		}
 	}
 
 	// ---- L'hydre de manatite ---------------------------------------------------------------------------
@@ -388,6 +558,10 @@ public class BeastEntity extends Monster {
 			case ACID_WOLF -> wolf(true).growlSound().value();
 			case ROCK_TURTLE -> SoundEvents.TURTLE_AMBIENT_LAND;
 			case MANATITE_HYDRA -> SoundEvents.RAVAGER_AMBIENT;
+			case GOBLIN, GOBLIN_ARCHER, GOBLIN_SHAMAN -> SoundEvents.PILLAGER_AMBIENT;
+			case HOBGOBLIN -> SoundEvents.VINDICATOR_AMBIENT;
+			case TREANT -> null;
+			case OGRE -> SoundEvents.HOGLIN_AMBIENT;
 		};
 	}
 
@@ -397,6 +571,10 @@ public class BeastEntity extends Monster {
 			case PAX_COYOTE, ACID_WOLF -> wolf(false).hurtSound().value();
 			case ROCK_TURTLE -> SoundEvents.TURTLE_HURT;
 			case MANATITE_HYDRA -> SoundEvents.RAVAGER_HURT;
+			case GOBLIN, GOBLIN_ARCHER, GOBLIN_SHAMAN -> SoundEvents.PILLAGER_HURT;
+			case HOBGOBLIN -> SoundEvents.VINDICATOR_HURT;
+			case TREANT -> SoundEvents.WOOD_HIT;
+			case OGRE -> SoundEvents.HOGLIN_HURT;
 		};
 	}
 
@@ -406,7 +584,19 @@ public class BeastEntity extends Monster {
 			case PAX_COYOTE, ACID_WOLF -> wolf(false).deathSound().value();
 			case ROCK_TURTLE -> SoundEvents.TURTLE_DEATH;
 			case MANATITE_HYDRA -> SoundEvents.ENDER_DRAGON_DEATH;
+			case GOBLIN, GOBLIN_ARCHER, GOBLIN_SHAMAN -> SoundEvents.PILLAGER_DEATH;
+			case HOBGOBLIN -> SoundEvents.VINDICATOR_DEATH;
+			case TREANT -> SoundEvents.WOOD_BREAK;
+			case OGRE -> SoundEvents.HOGLIN_DEATH;
 		};
+	}
+
+	@Override
+	public float getVoicePitch() {
+		// Des voix aiguës pour les gobelins, graves pour l'ogre.
+		Beast b = beast();
+		float base = super.getVoicePitch();
+		return b == Beast.GOBLIN || b == Beast.GOBLIN_ARCHER || b == Beast.GOBLIN_SHAMAN ? base * 1.45f : b == Beast.OGRE ? base * 0.6f : base;
 	}
 
 	@Override

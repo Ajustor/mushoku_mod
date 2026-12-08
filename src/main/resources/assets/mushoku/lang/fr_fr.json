@@ -602,5 +602,18 @@
   "advancements.mushoku.story.title": "Une histoire à raconter",
   "advancements.mushoku.story.description": "Menez à bien une quête confiée par un personnage",
   "advancements.mushoku.labyrinth.title": "Le labyrinthe de téléportation",
-  "advancements.mushoku.labyrinth.description": "Abattez l'hydre de manatite pour Paul"
+  "advancements.mushoku.labyrinth.description": "Abattez l'hydre de manatite pour Paul",
+  "block.mushoku.goblin_totem": "Totem gobelin",
+  "entity.mushoku.goblin": "Gobelin",
+  "item.mushoku.goblin_spawn_egg": "Œuf d'apparition de gobelin",
+  "entity.mushoku.goblin_archer": "Archer gobelin",
+  "item.mushoku.goblin_archer_spawn_egg": "Œuf d'apparition d'archer gobelin",
+  "entity.mushoku.goblin_shaman": "Chaman gobelin",
+  "item.mushoku.goblin_shaman_spawn_egg": "Œuf d'apparition de chaman gobelin",
+  "entity.mushoku.hobgoblin": "Hobgobelin",
+  "item.mushoku.hobgoblin_spawn_egg": "Œuf d'apparition de hobgobelin",
+  "entity.mushoku.treant": "Tréant",
+  "item.mushoku.treant_spawn_egg": "Œuf d'apparition de tréant",
+  "entity.mushoku.ogre": "Ogre",
+  "item.mushoku.ogre_spawn_egg": "Œuf d'apparition d'ogre"
 }

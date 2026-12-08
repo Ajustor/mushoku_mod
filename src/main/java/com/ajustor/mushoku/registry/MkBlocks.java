@@ -42,6 +42,11 @@ public final class MkBlocks {
 	public static final Block GUILD_BOARD = register("guild_board", com.ajustor.mushoku.block.GuildBoardBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
+	/** Le totem du camp gobelin : tant qu'il est debout, de nouveaux gobelins arrivent. */
+	public static final Block GOBLIN_TOTEM = register("goblin_totem", com.ajustor.mushoku.block.GoblinTotemBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(2.5f).sound(SoundType.WOOD).noOcclusion().randomTicks()
+					.ignitedByLava());
+
 	/** Les cercles magiques tracés à la craie (voir {@link com.ajustor.mushoku.circle.CircleType}). */
 	public static final Block AMPLIFICATION_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.AMPLIFICATION);
 	public static final Block SEAL_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.SEAL);

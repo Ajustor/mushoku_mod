@@ -65,6 +65,38 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 				leg.visible = !state.shell;
 			}
 		}
+		// Les bipèdes (gobelins, tréant, ogre) : jambes et bras alternent ; le bras droit, qui porte l'arme,
+		// frappe de haut en bas ; l'archer tend son arc et le chaman lève son bâton quand ils attaquent.
+		ModelPart legRight = part("leg_right"), legLeft = part("leg_left");
+		if (legRight != null && legLeft != null) {
+			float swing = beast == Beast.TREANT ? 0.6f : 1.2f;
+			legRight.xRot += Mth.cos(stride) * swing * walk;
+			legLeft.xRot += Mth.cos(stride + Mth.PI) * swing * walk;
+		}
+		ModelPart armRight = part("arm_right"), armLeft = part("arm_left");
+		if (armRight != null && armLeft != null) {
+			float sway = Mth.sin(t * 0.067f) * 0.05f;
+			armRight.xRot += Mth.cos(stride + Mth.PI) * 0.8f * walk + sway;
+			armLeft.xRot += Mth.cos(stride) * 0.8f * walk - sway;
+			armRight.zRot += 0.06f;
+			armLeft.zRot -= 0.06f;
+			float strike = Mth.sin(state.attack * Mth.PI);
+			armRight.xRot -= strike * 1.9f;
+			if (beast == Beast.TREANT) {
+				armLeft.xRot -= strike * 1.9f;
+			}
+			if (state.spit > 0) {
+				float aim = Math.min(1, state.spit / 6f);
+				if (beast == Beast.GOBLIN_ARCHER) {
+					armRight.xRot = Mth.lerp(aim, armRight.xRot, -Mth.HALF_PI + state.xRot * Mth.DEG_TO_RAD);
+					armRight.yRot = Mth.lerp(aim, armRight.yRot, -0.1f);
+					armLeft.xRot = Mth.lerp(aim, armLeft.xRot, -Mth.HALF_PI + state.xRot * Mth.DEG_TO_RAD);
+					armLeft.yRot = Mth.lerp(aim, armLeft.yRot, 0.6f);
+				} else {
+					armRight.xRot = Mth.lerp(aim, armRight.xRot, -2.6f);
+				}
+			}
+		}
 		ModelPart tail = part("tail");
 		if (tail != null) {
 			tail.yRot += Mth.sin(t * (0.1f + walk * 0.3f)) * (0.15f + walk * 0.2f);

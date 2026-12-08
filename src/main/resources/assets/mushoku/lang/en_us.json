@@ -602,5 +602,18 @@
   "advancements.mushoku.story.title": "A Tale to Tell",
   "advancements.mushoku.story.description": "Complete a quest given by a character",
   "advancements.mushoku.labyrinth.title": "The Teleport Labyrinth",
-  "advancements.mushoku.labyrinth.description": "Slay the Manatite Hydra for Paul"
+  "advancements.mushoku.labyrinth.description": "Slay the Manatite Hydra for Paul",
+  "block.mushoku.goblin_totem": "Goblin Totem",
+  "entity.mushoku.goblin": "Goblin",
+  "item.mushoku.goblin_spawn_egg": "Goblin Spawn Egg",
+  "entity.mushoku.goblin_archer": "Goblin Archer",
+  "item.mushoku.goblin_archer_spawn_egg": "Goblin Archer Spawn Egg",
+  "entity.mushoku.goblin_shaman": "Goblin Shaman",
+  "item.mushoku.goblin_shaman_spawn_egg": "Goblin Shaman Spawn Egg",
+  "entity.mushoku.hobgoblin": "Hobgoblin",
+  "item.mushoku.hobgoblin_spawn_egg": "Hobgoblin Spawn Egg",
+  "entity.mushoku.treant": "Treant",
+  "item.mushoku.treant_spawn_egg": "Treant Spawn Egg",
+  "entity.mushoku.ogre": "Ogre",
+  "item.mushoku.ogre_spawn_egg": "Ogre Spawn Egg"
 }

@@ -34,10 +34,10 @@ public final class Guild {
 
 	/** Les créatures à chasser et les objets à rapporter, rang par rang : [identifiant, nombre]. */
 	private static final String[][][] HUNTS = {
-			{{"minecraft:zombie", "6"}, {"minecraft:skeleton", "5"}, {"minecraft:spider", "5"}, {"minecraft:slime", "6"}},
-			{{"minecraft:creeper", "5"}, {"minecraft:husk", "6"}, {"minecraft:drowned", "6"}, {"minecraft:zombie", "14"}},
-			{{"minecraft:enderman", "4"}, {"minecraft:witch", "3"}, {"mushoku:demon_brute", "3"}, {"minecraft:pillager", "6"}},
-			{{"mushoku:demon_brute", "6"}, {"minecraft:blaze", "6"}, {"minecraft:vindicator", "4"}, {"minecraft:enderman", "10"}},
+			{{"minecraft:zombie", "6"}, {"minecraft:skeleton", "5"}, {"minecraft:spider", "5"}, {"minecraft:slime", "6"}, {"mushoku:goblin", "8"}},
+			{{"minecraft:creeper", "5"}, {"minecraft:husk", "6"}, {"minecraft:drowned", "6"}, {"minecraft:zombie", "14"}, {"mushoku:goblin_archer", "5"}},
+			{{"minecraft:enderman", "4"}, {"minecraft:witch", "3"}, {"mushoku:demon_brute", "3"}, {"minecraft:pillager", "6"}, {"mushoku:hobgoblin", "2"}},
+			{{"mushoku:demon_brute", "6"}, {"minecraft:blaze", "6"}, {"minecraft:vindicator", "4"}, {"minecraft:enderman", "10"}, {"mushoku:ogre", "2"}, {"mushoku:treant", "2"}},
 			{{"minecraft:wither_skeleton", "6"}, {"minecraft:ghast", "3"}, {"mushoku:demon_brute", "12"}, {"minecraft:evoker", "2"}},
 			{{"minecraft:ravager", "2"}, {"minecraft:elder_guardian", "1"}, {"minecraft:wither_skeleton", "15"}},
 			{{"mushoku:badigadi", "1"}, {"mushoku:perugius", "1"}, {"minecraft:wither", "1"}, {"minecraft:warden", "1"}},

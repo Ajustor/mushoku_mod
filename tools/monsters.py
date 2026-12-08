@@ -203,9 +203,233 @@ def manatite_hydra():
     return m
 
 
-MONSTERS = [pax_coyote, acid_wolf, rock_turtle, manatite_hydra]
+# ---- Créatures de fantasy (bipèdes) ------------------------------------------------------------
+# Les bipèdes ont des os leg_right/leg_left et arm_right/arm_left, que le jeu anime comme une marche ;
+# l'arme est sculptée dans le bras droit (gourdin, arc, bâton, couperet).
+
+def skin_paint(skin, noise=0.06):
+    """Une peau : un peu de grain, le dessous plus sombre."""
+    def paint(s):
+        s.fill(skin, noise)
+        if s.face not in ("top", "bottom") and s.h > 4:
+            for x in range(s.w):
+                s.set(x, s.h - 1, shade(skin, 0.82))
+    return paint
+
+
+def goblin_face(skin, eye, *, teeth=rgb("#e8e0c0"), mouth=rgb("#3a1a14"), brow=None):
+    """Le visage d'un gobelin : yeux jaunes sous un front bas, une large bouche aux dents pointues."""
+    def paint(s):
+        s.fill(skin, 0.05)
+        b = brow or shade(skin, 0.7)
+        for x in range(1, s.w - 1):
+            s.set(x, 2, b)
+        for x in (1, 2, s.w - 3, s.w - 2):
+            s.set(x, 3, eye)
+        s.set(2, 3, rgb("#1a1008"))
+        s.set(s.w - 3, 3, rgb("#1a1008"))
+        y = s.h - 2
+        for x in range(1, s.w - 1):
+            s.set(x, y, mouth)
+        for x in range(1, s.w - 1, 2):
+            s.set(x, y, teeth)
+    return paint
+
+
+def biped_legs(m, paint, x, top, length, w, foot=None):
+    for side, sx in (("right", -x), ("left", x)):
+        m.bone(f"leg_{side}", None, (sx, top, 0))
+        m.cube(f"leg_{side}", (-w / 2, 0, -w / 2), (w, length, w),
+               chain(paint, (lambda s: s.rect(0, s.h - 2, s.w - 1, s.h - 1, shade(foot, ch.FACE_LIGHT[s.face]))
+                             if s.face not in ("top", "bottom") else None) if foot else (lambda s: None)))
+
+
+def biped_arms(m, paint, x, top, length, w):
+    for side, sx in (("right", -x), ("left", x)):
+        m.bone(f"arm_{side}", None, (sx, top, 0))
+        m.cube(f"arm_{side}", (-w / 2, -1, -w / 2), (w, length, w), paint)
+
+
+def goblin_base(name, skin, cloth, eye, *, belt=rgb("#3a2a1a")):
+    """Un gobelin : petit, voûté, une grosse tête aux oreilles pointues, un pagne."""
+    m = beast(name)
+    biped_legs(m, skin_paint(skin), 1.6, 17, 7, 3, foot=shade(skin, 0.6))
+    m.bone("body", None, (0, 17, 0))
+    m.cube("body", (-3.5, -8, -2), (7, 8, 4), chain(skin_paint(skin),
+           lambda s: s.rect(2, 2, s.w - 3, s.h - 3, shade(skin, 1.08)) if s.face == "front" else None))
+    m.cube("body", (-3.75, -2, -2.25), (7.5, 3, 4.5), chain(solid(cloth, 0.08),
+           lambda s: [s.set(x, 0, belt) for x in range(s.w)] if s.face not in ("top", "bottom") else None), name="loincloth")
+    m.bone("head", None, (0, 9, 0))
+    m.cube("head", (-4, -7, -4), (8, 7, 7), {"all": skin_paint(skin), "front": goblin_face(skin, eye)})
+    m.cube("head", (-1, -4, -5.5), (2, 2.5, 2), solid(shade(skin, 0.9)), name="nose")
+    for side, sx, d in (("right", -4, -1), ("left", 4, 1)):
+        m.bone(f"ear_{side}", "head", (sx, -4.5, 0), rotation=(0, d * 0.35, d * 0.3))
+        m.cube(f"ear_{side}", (-5 if d < 0 else 0, -1, -0.5), (5, 2, 1),
+               {"all": solid(skin, 0.05), "front": solid(shade(skin, 1.15))})
+    biped_arms(m, skin_paint(skin), 4.75, 10, 9, 2)
+    return m
+
+
+GOBLIN_SKIN, GOBLIN_EYE = rgb("#6f9a3a"), rgb("#f0d020")
+WOOD, WOOD_DARK = rgb("#7a5230"), rgb("#4e321c")
+
+
+def goblin():
+    """Le gobelin, le monstre de rang F que chassent les aventuriers débutants : un gourdin à clous."""
+    m = goblin_base("goblin", GOBLIN_SKIN, rgb("#6a4a2a"), GOBLIN_EYE)
+    m.cube("arm_right", (-0.5, 7, -4), (1, 1, 5), solid(WOOD, 0.08), name="club_handle")
+    m.cube("arm_right", (-1.5, 6, -9), (3, 3, 5), chain(solid(WOOD_DARK, 0.1),
+           lambda s: [s.set(x, y, rgb("#a8a8a8")) for x in range(0, s.w, 2) for y in range(0, s.h, 2)]), name="club")
+    return m
+
+
+def goblin_archer():
+    """L'archer gobelin : une capuche de cuir, un carquois dans le dos, un arc court."""
+    m = goblin_base("goblin_archer", shade(GOBLIN_SKIN, 0.92), rgb("#4a5a2a"), GOBLIN_EYE)
+    leather = rgb("#5a3a22")
+    m.cube("head", (-4.5, -7.5, -3), (9, 4, 7.5), {"all": solid(leather, 0.08), "front": None, "bottom": None}, name="hood")
+    m.cube("body", (0.5, -9, 2), (2.5, 8, 2), solid(leather, 0.08), name="quiver")
+    m.cube("body", (0.75, -11, 2.25), (2, 2, 1.5), chain(solid(rgb("#e8e0d0"), 0.02),
+           lambda s: s.set(0, 0, rgb("#c04030"))), name="fletching")
+    # L'arc, tenu à la verticale dans la main droite.
+    m.cube("arm_right", (-0.5, 1, -3), (1, 14, 1), solid(WOOD, 0.08), name="bow")
+    m.cube("arm_right", (-0.25, 2, -1.5), (0.5, 12, 0.5), solid(rgb("#d8d0b8"), 0.0), name="bowstring")
+    return m
+
+
+def goblin_shaman():
+    """Le chaman gobelin : une coiffe de plumes, un collier d'os, un bâton surmonté d'un crâne aux yeux de braise."""
+    m = goblin_base("goblin_shaman", rgb("#5f8a4a"), rgb("#7a2a2a"), rgb("#ff8a30"))
+    bone_c = rgb("#e4dcc4")
+    for i, (x, c) in enumerate(((-3, "#c04030"), (-1, "#f0c040"), (1, "#3070c0"), (3, "#c04030"))):
+        m.cube("head", (x - 0.5, -11 + abs(x) * 0.5, -1), (1, 4 - abs(x) * 0.5, 1), solid(rgb(c), 0.05), name=f"feather_{i}")
+    m.cube("body", (-3.75, -8, -2.5), (7.5, 1, 0.5), chain(solid(rgb("#3a2a1a")),
+           lambda s: [s.set(x, 0, bone_c) for x in range(0, s.w, 2)]), name="necklace")
+    m.cube("arm_right", (-0.5, -5, -2), (1, 19, 1), solid(WOOD_DARK, 0.1), name="staff")
+
+    def skull(s):
+        s.fill(bone_c, 0.04)
+        if s.face == "front":
+            s.set(0, 1, rgb("#ff6a10"))
+            s.set(2, 1, rgb("#ff6a10"))
+            s.set(1, 2, rgb("#3a2a1a"))
+    m.cube("arm_right", (-1.5, -8, -3), (3, 3, 3), skull, name="skull")
+    return m
+
+
+def hobgoblin():
+    """Le hobgobelin, chef du camp : plus grand, la peau rouge brique, une épaulière de fer et un couperet."""
+    m = beast("hobgoblin")
+    skin, cloth, iron = rgb("#9a5a3a"), rgb("#3a3a4a"), rgb("#8a8e96")
+    biped_legs(m, skin_paint(skin), 2.2, 14, 10, 4, foot=rgb("#3a2a1a"))
+    m.bone("body", None, (0, 14, 0))
+    m.cube("body", (-5, -12, -3), (10, 12, 6), chain(skin_paint(skin),
+           lambda s: s.rect(2, 3, s.w - 3, s.h - 4, shade(skin, 1.08)) if s.face == "front" else None))
+    m.cube("body", (-5.25, -3, -3.25), (10.5, 4, 6.5), chain(solid(cloth, 0.08),
+           lambda s: [s.set(x, 0, rgb("#2a1a10")) for x in range(s.w)] if s.face not in ("top", "bottom") else None), name="skirt")
+    m.cube("body", (-5.5, -12.5, -3.5), (4, 3, 7), solid(iron, 0.08), name="pauldron")
+    m.bone("head", None, (0, 2, 0))
+    m.cube("head", (-4, -8, -4), (8, 8, 8), {"all": skin_paint(skin), "front": goblin_face(skin, rgb("#ffd040"))})
+    m.cube("head", (-4.5, -9, -4.5), (9, 3, 9), {"all": solid(iron, 0.06), "bottom": None, "front": chain(solid(iron, 0.06),
+           lambda s: s.rect(3, 0, 5, 2, shade(iron, 0.7)))}, name="helmet")
+    m.cube("head", (-1, -4, -5.5), (2, 3, 2), solid(shade(skin, 0.9)), name="nose")
+    for side, sx, d in (("right", -4, -1), ("left", 4, 1)):
+        m.bone(f"ear_{side}", "head", (sx, -4.5, 0), rotation=(0, d * 0.3, d * 0.25))
+        m.cube(f"ear_{side}", (-4 if d < 0 else 0, -1, -0.5), (4, 2, 1), solid(skin, 0.05))
+    biped_arms(m, skin_paint(skin), 6.5, 4, 12, 3)
+    m.cube("arm_right", (-0.5, 9.5, -4), (1, 1.5, 5), solid(WOOD_DARK), name="cleaver_handle")
+    m.cube("arm_right", (-0.75, 7, -12), (1.5, 6, 8), chain(solid(iron, 0.05),
+           lambda s: [s.set(x, s.h - 1, shade(iron, 1.35)) for x in range(s.w)] if s.face in ("right", "left") else None), name="cleaver")
+    return m
+
+
+def treant():
+    """Le tréant : un vieil arbre qui marche. Racines pour pattes, branches pour bras, des yeux d'ambre dans
+    l'écorce et une couronne de feuilles."""
+    m = beast("treant")
+    bark, leaf = rgb("#5e4630"), rgb("#3f7a2e")
+
+    def bark_paint(s):
+        s.fill(bark, 0.08)
+        for x in range(0, s.w, 3):
+            for y in range(s.h):
+                if (y + x) % 5:
+                    s.set(x, y, shade(bark, 0.72))
+        if s.face == "top":
+            s.fill(rgb("#a8875a"), 0.05)
+            for r in range(1, max(s.w, s.h) // 2, 2):
+                s.rect(r, r, s.w - 1 - r, r, rgb("#8a6a40"))
+
+    def leaves(s):
+        s.fill(leaf, 0.14)
+        for x in range(s.w):
+            for y in range(s.h):
+                if (x * 7 + y * 13) % 9 == 0:
+                    s.set(x, y, shade(leaf, 1.3))
+                elif (x * 5 + y * 3) % 11 == 0:
+                    s.set(x, y, shade(leaf, 0.65))
+
+    def trunk_face(s):
+        bark_paint(s)
+        glow, hollow = rgb("#ffb030"), rgb("#1e140c")
+        for x in (2, 3, s.w - 4, s.w - 3):
+            s.set(x, 3, glow)
+        s.rect(2, 2, 3, 2, shade(bark, 0.55))
+        s.rect(s.w - 4, 2, s.w - 3, 2, shade(bark, 0.55))
+        s.rect(3, 8, s.w - 4, 10, hollow)
+    biped_legs(m, bark_paint, 3, 14, 10, 4)
+    m.bone("body", None, (0, 14, 0))
+    m.cube("body", (-5, -18, -4), (10, 18, 8), {"all": bark_paint, "front": trunk_face})
+    m.bone("head", None, (0, -4, 0))
+    m.cube("head", (-8, -8, -8), (16, 8, 16), leaves, name="canopy")
+    m.cube("head", (-6, -12, -6), (12, 4, 12), leaves, name="crown")
+    biped_arms(m, bark_paint, 6.5, -1, 14, 3)
+    for side in ("right", "left"):
+        m.cube(f"arm_{side}", (-2.5, 11, -2.5), (5, 3, 5), leaves, name=f"twigs_{side}")
+    return m
+
+
+def ogre():
+    """L'ogre : une brute énorme à la peau grise, au ventre lourd, aux défenses jaunes, armée d'un tronc."""
+    m = beast("ogre")
+    skin, cloth = rgb("#8a8a72"), rgb("#5a4030")
+    biped_legs(m, skin_paint(skin), 3.2, 13, 11, 5, foot=shade(skin, 0.6))
+    m.bone("body", None, (0, 13, 0))
+
+    def belly(s):
+        skin_paint(skin)(s)
+        if s.face == "front":
+            s.rect(3, 5, s.w - 4, s.h - 3, shade(skin, 1.1))
+            s.set(s.w // 2, s.h - 5, shade(skin, 0.6))
+    m.cube("body", (-7, -14, -5), (14, 14, 10), belly)
+    m.cube("body", (-7.25, -3, -5.25), (14.5, 4, 10.5), chain(solid(cloth, 0.1),
+           lambda s: [s.set(x, 0, rgb("#2a1a10")) for x in range(s.w)] if s.face not in ("top", "bottom") else None), name="loincloth")
+    m.bone("head", None, (0, -1, -3))
+
+    def ogre_face(s):
+        s.fill(skin, 0.05)
+        for x in range(1, s.w - 1):
+            s.set(x, 2, shade(skin, 0.65))
+        s.set(2, 3, rgb("#c02010"))
+        s.set(s.w - 3, 3, rgb("#c02010"))
+        s.rect(2, s.h - 2, s.w - 3, s.h - 2, rgb("#3a1a14"))
+    m.cube("head", (-4, -7, -4), (8, 7, 7), {"all": skin_paint(skin), "front": ogre_face})
+    for i, x in enumerate((-3, 2)):
+        m.cube("head", (x, -3, -5), (1, 2, 1), solid(rgb("#e8d890"), 0.03), name=f"tusk_{i}")
+    biped_arms(m, skin_paint(skin), 8.5, 1, 17, 5)
+    m.cube("arm_right", (-1, 14, -4), (2, 2, 5), solid(WOOD_DARK), name="log_handle")
+    m.cube("arm_right", (-2.5, 12.5, -15), (5, 5, 11), chain(solid(WOOD, 0.1),
+           lambda s: s.rect(1, 1, s.w - 2, s.h - 2, rgb("#a8875a")) if s.face == "front" else None), name="log")
+    return m
+
+
+MONSTERS = [pax_coyote, acid_wolf, rock_turtle, manatite_hydra,
+            goblin, goblin_archer, goblin_shaman, hobgoblin, treant, ogre]
 EGGS = {"pax_coyote": ("#b08a5a", "#5a4026"), "acid_wolf": ("#4a5648", "#9cff3c"),
-        "rock_turtle": ("#7a7670", "#5ad0f0"), "manatite_hydra": ("#3c4a5c", "#8a6ad8")}
+        "rock_turtle": ("#7a7670", "#5ad0f0"), "manatite_hydra": ("#3c4a5c", "#8a6ad8"),
+        "goblin": ("#6f9a3a", "#6a4a2a"), "goblin_archer": ("#66903a", "#5a3a22"),
+        "goblin_shaman": ("#5f8a4a", "#c04030"), "hobgoblin": ("#9a5a3a", "#8a8e96"),
+        "treant": ("#5e4630", "#3f7a2e"), "ogre": ("#8a8a72", "#5a4030")}
 
 
 def main():

@@ -40,6 +40,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.registry.MkBlocks.register();
 		com.ajustor.mushoku.circle.MagicCircles.register();
 		com.ajustor.mushoku.world.DemonStructures.register();
+		com.ajustor.mushoku.world.GoblinCamp.register();
 		MkEntities.register();
 		com.ajustor.mushoku.registry.MkCharacters.register();
 		com.ajustor.mushoku.registry.MkBeasts.register();

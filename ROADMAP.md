@@ -149,6 +149,23 @@
 - Ils apparaissent sur le continent démon (terres désolées, hauts plateaux, forêt, royaume).
 - Les modèles sont générés comme ceux des personnages (`blockbench/monsters/`) et animés par le nom des os.
 
+### Créatures de fantasy et camp gobelin (`monster/`, `world/GoblinCamp`, `tools/goblin_camp.py`)
+- Pas de l'œuvre : des créatures de fantasy, modèles dans `tools/monsters.py` (bipèdes animés par
+  `MonsterModel` : jambes, bras, arme sculptée dans le bras droit).
+  - **Gobelin** (gourdin), **archer gobelin** (flèches), **chaman gobelin** (traits de feu qui n'enflamment
+    que leur cible, soins des siens), **hobgobelin** (chef : cri de guerre, force et vitesse aux siens).
+    Les gobelins ne se battent jamais entre eux et accourent quand on frappe l'un d'eux.
+  - **Tréant** (forêts, la nuit) : paisible tant qu'on ne le frappe pas ; ses coups enracinent, le feu le
+    blesse deux fois plus, il guérit au soleil.
+  - **Ogre** (plaines, savanes, taïga, prairies, la nuit) : son tronc envoie voler sa cible.
+- **Camp gobelin** (plaines, savanes, prairies) : palisade de pieux et crânes, tentes autour d'un feu, un
+  coffre de butin, et la bande (gobelins, archers, chaman, hobgobelin). Un **totem** y appelle des
+  renforts par petits groupes quand un joueur rôde, jusqu'à 8 gobelins ; l'abattre tarit le camp (il ne
+  laisse rien). Pas d'apparition en paisible.
+- La meute de coyotes n'alerte plus que les siens (avant, toutes les bêtes du mod répondaient).
+- Guilde : gobelins au rang F, archers au rang E, hobgobelins au rang D, ogres et tréants au rang C.
+- La fréquence des camps et des apparitions reste à régler après des essais en jeu.
+
 ### Apparence des races (`client/race/RaceLayer`, `tools/races.py`)
 - La race choisie est visible de tous (attachement `race`) et ajoute des traits au skin du joueur : oreilles
   pointues de l'elfe (peintes avec la peau du skin), barbe du nain, oreilles et queue de l'homme-bête, tresses
@@ -201,6 +218,8 @@
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
+  - `FantasyMobsTest` : galerie, camp posé (bande, totem, coffre) et inscrit dans les plaines, renforts
+    plafonnés, rien en paisible, archer et chaman sans tir fratricide ni incendie, tréant et feu.
   - `StoryQuestTest` : proposer sans bloquer le commerce, chasse, rendu, quête suivante, mort ; Roxy
     enseigne avec une quête en cours ; Migurd et livres de Ghislaine.
   - `BeastsTest` : les quatre monstres et leurs traits (meute, acide, carapace, têtes de l'hydre).

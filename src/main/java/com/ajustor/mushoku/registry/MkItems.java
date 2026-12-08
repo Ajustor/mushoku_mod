@@ -71,6 +71,8 @@ public final class MkItems {
 
 	public static final Item GUILD_BOARD = register("guild_board",
 			p -> new net.minecraft.world.item.BlockItem(MkBlocks.GUILD_BOARD, p), new Item.Properties().useBlockDescriptionPrefix());
+	public static final Item GOBLIN_TOTEM = register("goblin_totem",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.GOBLIN_TOTEM, p), new Item.Properties().useBlockDescriptionPrefix());
 	/** La carte d'aventurier, remise à l'inscription : au nom du joueur, avec son rang. */
 	public static final Item ADVENTURER_CARD = register("adventurer_card", Item::new,
 			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
@@ -130,6 +132,7 @@ public final class MkItems {
 					output.accept(BLANK_SCROLL);
 					THEORY_BOOKS.values().forEach(output::accept);
 					output.accept(GUILD_BOARD);
+					output.accept(GOBLIN_TOTEM);
 					output.accept(MAGIC_CHALK);
 					output.accept(AMPLIFICATION_CIRCLE);
 					output.accept(SEAL_CIRCLE);
