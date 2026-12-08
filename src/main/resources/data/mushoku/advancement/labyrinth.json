@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:story",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:manatite_hydra_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.mushoku.labyrinth.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.labyrinth.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

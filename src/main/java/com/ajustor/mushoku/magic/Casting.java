@@ -257,6 +257,7 @@ public final class Casting {
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "first_spell");
 		if (silent) {
 			com.ajustor.mushoku.registry.MkAdvancements.award(player, "silent_cast");
+			com.ajustor.mushoku.story.StoryQuests.silentCast(player, spell.id());
 		}
 		if (spell.rank().atLeast(SpellRank.SAINT)) {
 			com.ajustor.mushoku.registry.MkAdvancements.award(player, "saint_spell");

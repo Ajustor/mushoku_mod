@@ -293,7 +293,7 @@ public class BeastEntity extends Monster {
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + getBbHeight() * 0.8, getZ(), 30, 1, 0.5, 1, 0.02);
 				level.playSound(null, blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.5f, 0.6f);
 				if (heads() == 0 && severed == 0) {
-					return super.hurtServer(level, damageSources().genericKill(), Float.MAX_VALUE);
+					return super.hurtServer(level, finalBlow(level), Float.MAX_VALUE);
 				}
 			}
 			return false;
@@ -325,8 +325,14 @@ public class BeastEntity extends Monster {
 		if (heads() == 0) {
 			// Sans têtes, même si les plaies n'ont pas été brûlées, elle s'effondre.
 			severed = 0;
-			super.hurtServer(level, damageSources().genericKill(), Float.MAX_VALUE);
+			super.hurtServer(level, finalBlow(level), Float.MAX_VALUE);
 		}
+	}
+
+	/** Le coup de grâce, porté au nom du dernier assaillant : c'est lui qui a vaincu l'hydre (quêtes, butin). */
+	private DamageSource finalBlow(ServerLevel level) {
+		return new DamageSource(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+				.getOrThrow(DamageTypes.GENERIC_KILL), getLastHurtByMob());
 	}
 
 	private void hydraTick(ServerLevel level) {

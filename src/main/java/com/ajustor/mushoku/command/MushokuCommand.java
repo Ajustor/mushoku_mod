@@ -131,6 +131,7 @@ public final class MushokuCommand {
 		Collection<ServerPlayer> players = EntityArgument.getPlayers(c, "targets");
 		for (ServerPlayer player : players) {
 			MagicState.set(player, MagicData.DEFAULT);
+			com.ajustor.mushoku.story.StoryQuests.reset(player);
 			RaceEffects.apply(player);
 		}
 		c.getSource().sendSuccess(() -> Component.translatable("command.mushoku.reset", players.size()), true);

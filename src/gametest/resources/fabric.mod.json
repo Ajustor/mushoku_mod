@@ -5,7 +5,11 @@
   "name": "Mushoku game tests",
   "environment": "*",
   "entrypoints": {
+    "client": [
+      "com.ajustor.mushoku.gametest.MuteDuringTests"
+    ],
     "fabric-client-gametest": [
+      "com.ajustor.mushoku.gametest.StoryQuestTest",
       "com.ajustor.mushoku.gametest.RaceLooksTest",
       "com.ajustor.mushoku.gametest.BeastsTest",
       "com.ajustor.mushoku.gametest.ScrollShareTest",

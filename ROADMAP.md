@@ -161,6 +161,23 @@
 - Le lecteur apprend le sort s'il est à sa portée (mêmes prérequis que les parchemins trouvés) ; un sort
   inventé est ajouté à ses propres sorts créés. Progrès « Transmettre ».
 
+### Quêtes racontées (`story/`)
+- Un personnage propose sa quête quand on lui parle, la rappelle ensuite, et la reprend quand tout est
+  fait. Proposer ou rappeler n'est qu'une réplique : il enseigne ou commerce toujours après. Seul le rendu
+  d'une étape prend le clic.
+- Étapes : abattre des créatures (les coups d'un compagnon recruté comptent), rapporter des objets, parler
+  à quelqu'un, lancer un sort sans incantation. L'état est gardé à la mort.
+- Sept quêtes tirées du roman :
+  - **Paul** : *Le chevalier de Buena* (8 zombies), puis *Le labyrinthe de téléportation* (l'hydre de
+    manatite, pour délivrer Zenith) ;
+  - **Ghislaine** : *Les leçons de Ghislaine* (des livres pour apprendre à lire) ;
+  - **Eris** : *Dead End* (coyotes pax et loups acides) ;
+  - **Ruijerd** : *L'honneur des Superd* (brutes démoniaques, puis les Migurd) ;
+  - **Roxy** : *Des nouvelles de Roxy* (prévenir les Migurd), après la boule d'eau ;
+  - **Sylphie** : *Soigner sans parler* (Soin sans incantation), une fois Soin appris.
+- Progrès « Une histoire à raconter » et « Le labyrinthe de téléportation » (21 étapes en tout). Le coup
+  de grâce de l'hydre est porté au nom de son dernier assaillant.
+
 ### Progression et monde (passe de complétude)
 - Objets enfin obtenables :
   - Aqua Heartia : récompense du rang A de la guilde, et rare dans les bibliothèques et les manoirs ;
@@ -184,6 +201,8 @@
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
+  - `StoryQuestTest` : proposer sans bloquer le commerce, chasse, rendu, quête suivante, mort ; Roxy
+    enseigne avec une quête en cours ; Migurd et livres de Ghislaine.
   - `BeastsTest` : les quatre monstres et leurs traits (meute, acide, carapace, têtes de l'hydre).
   - `RaceLooksTest` : la race transmise au client et l'apparence de chaque race.
   - `ScrollShareTest` : transcrire un sort (et un sort inventé) puis l'apprendre en lisant le parchemin.
@@ -201,7 +220,7 @@
 
 0. **Personnages, suite** :
    - ~~commerce~~, ~~apparition naturelle~~, ~~pouvoirs~~, ~~guilde~~ (faits) ;
-   - quêtes racontées par les personnages (au-delà des quêtes de guilde) ;
+   - ~~quêtes racontées par les personnages~~ (faites : sept quêtes ; d'autres à ajouter) ;
    - le continent démon : villages, et des structures (le château de Kishirika) ;
    - retouches des modèles dans Blockbench (Ruijerd et Eris faits ; le reste à revoir au besoin) ;
    - réglage des chances d'apparition après des essais en jeu.

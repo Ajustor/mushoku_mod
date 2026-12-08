@@ -196,6 +196,15 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			return InteractionResult.PASS;
 		}
 		getLookControl().setLookAt(player);
+		// Les quêtes racontées d'abord : rendre une étape prend le clic ; proposer ou rappeler une quête
+		// n'est qu'une réplique, et le personnage enseigne ou commerce ensuite comme d'habitude.
+		boolean spoke = false;
+		if (!player.isShiftKeyDown()) {
+			if (com.ajustor.mushoku.story.StoryQuests.turnIn(sp, this, c)) {
+				return InteractionResult.SUCCESS;
+			}
+			spoke = com.ajustor.mushoku.story.StoryQuests.talk(sp, this, c);
+		}
 		if (player.isShiftKeyDown() && c.is(NovelCharacter.Role.COMPANION)) {
 			companion(sp, c);
 		} else if (player.isShiftKeyDown() && c == NovelCharacter.KISHIRIKA) {
@@ -205,10 +214,12 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		} else if (c.is(NovelCharacter.Role.MASTER) && teach(sp, c)) {
 			return InteractionResult.SUCCESS;
 		} else if (c.is(NovelCharacter.Role.VILLAGER) && getTarget() == null && tradingPlayer == null && !getOffers().isEmpty()) {
-			say(sp, c.key("line." + random.nextInt(NovelCharacter.LINES)));
+			if (!spoke) {
+				say(sp, c.key("line." + random.nextInt(NovelCharacter.LINES)));
+			}
 			setTradingPlayer(player);
 			openTradingScreen(player, getDisplayName(), 0);
-		} else {
+		} else if (!spoke) {
 			say(sp, c.key("line." + random.nextInt(NovelCharacter.LINES)));
 		}
 		return InteractionResult.SUCCESS;

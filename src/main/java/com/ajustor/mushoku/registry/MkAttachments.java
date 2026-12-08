@@ -31,6 +31,15 @@ public final class MkAttachments {
 			.buildAndRegister(Mushoku.id("demon_eye"));
 
 	/** Le dossier d'aventurier du joueur à la guilde : gardé à la mort, envoyé à son seul client. */
+	/** Les quêtes racontées par les personnages : en cours et finies. */
+	public static final AttachmentType<com.ajustor.mushoku.story.StoryData> STORY =
+			AttachmentRegistry.<com.ajustor.mushoku.story.StoryData>builder()
+					.persistent(com.ajustor.mushoku.story.StoryData.CODEC)
+					.initializer(() -> com.ajustor.mushoku.story.StoryData.DEFAULT)
+					.copyOnDeath()
+					.syncWith(ByteBufCodecs.fromCodec(com.ajustor.mushoku.story.StoryData.CODEC), AttachmentSyncPredicate.targetOnly())
+					.buildAndRegister(Mushoku.id("story"));
+
 	public static final AttachmentType<com.ajustor.mushoku.guild.AdventurerData> ADVENTURER =
 			AttachmentRegistry.<com.ajustor.mushoku.guild.AdventurerData>builder()
 					.persistent(com.ajustor.mushoku.guild.AdventurerData.CODEC)
