@@ -30,11 +30,17 @@ La magie de *Mushoku Tensei* dans Minecraft **26.3** (Fabric, Java 25).
 | `V` (maintenir) | Incanter le sort préparé (au micro si la voix est activée, sinon récitation) |
 | `G` | Lancer sans incantation |
 | `[` / `]` | Sort précédent / suivant |
+| `H` | Pilier de terre sous ses pieds (terre maîtrisée) |
+| `Espace` ×2 | S'envoler, porté par le vent (vent avancé maîtrisé, consomme du mana) |
 
 Pour commencer : un **manuel de magie** (livre + lapis-lazuli + éclat d'améthyste, ou dans les temples
 des villages) enseigne les cinq sorts débutants. Les **parchemins** se trouvent dans les coffres des
 donjons, temples, bibliothèques des forts et manoirs. Un sort d'un rang demande d'avoir maîtrisé (50)
 un sort du rang précédent de la même école.
+
+**La maîtrise sert aussi hors des sorts** : la terre maîtrisée (un sort intermédiaire à 50) dresse un
+pilier qui soulève le mage, plus haut aux rangs supérieurs ; le vent maîtrisé amortit toutes les chutes ;
+au rang avancé, il porte le mage dans les airs tant que son mana tient (le mana ne revient pas en vol).
 
 Les **bâtons** (apprenti, mage, saint) et la **baguette** renforcent les sorts et en réduisent le coût.
 

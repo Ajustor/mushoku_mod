@@ -72,6 +72,21 @@ public final class MkAttachments {
 			.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly())
 			.buildAndRegister(Mushoku.id("wheel"));
 
+	/**
+	 * Le vol que le vent maîtrisé donne au joueur (et non le créatif ou un autre mod) : gardé, pour le
+	 * lui retirer à coup sûr s'il n'y a plus droit, même après un arrêt brutal du serveur.
+	 */
+	public static final AttachmentType<Boolean> WIND_FLIGHT = AttachmentRegistry.<Boolean>builder()
+			.persistent(com.mojang.serialization.Codec.BOOL)
+			.copyOnDeath()
+			.buildAndRegister(Mushoku.id("wind_flight"));
+
+	/** Les usages de la maîtrise (pilier de terre, chute amortie, vol) dont le joueur a déjà été prévenu. */
+	public static final AttachmentType<Integer> MOVEMENT_ARTS = AttachmentRegistry.<Integer>builder()
+			.persistent(com.mojang.serialization.Codec.INT)
+			.copyOnDeath()
+			.buildAndRegister(Mushoku.id("movement_arts"));
+
 	private MkAttachments() {
 	}
 

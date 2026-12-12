@@ -54,6 +54,7 @@ public final class MushokuClient implements ClientModInitializer {
 	private static KeyMapping previousSpell;
 	private static KeyMapping wheel;
 	private static KeyMapping technique;
+	private static KeyMapping earthPillar;
 	/** Le serveur a demandé le choix de la race : on l'ouvre dès que le monde est chargé. */
 	private static boolean pendingRaceScreen;
 
@@ -72,6 +73,7 @@ public final class MushokuClient implements ClientModInitializer {
 				InputConstants.KEY_LBRACKET, category));
 		wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.wheel", InputConstants.KEY_Z, category));
 		technique = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.technique", InputConstants.KEY_R, category));
+		earthPillar = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.earth_pillar", InputConstants.KEY_H, category));
 
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
 		for (NovelCharacter c : NovelCharacter.values()) {
@@ -221,6 +223,11 @@ public final class MushokuClient implements ClientModInitializer {
 		while (technique.consumeClick()) {
 			if (mc.gui.screen() == null) {
 				ClientPlayNetworking.send(new MkNetwork.UseTechnique());
+			}
+		}
+		while (earthPillar.consumeClick()) {
+			if (mc.gui.screen() == null) {
+				ClientPlayNetworking.send(new MkNetwork.RaisePillar());
 			}
 		}
 		// L'incantation se dit tant que la touche est tenue, et seulement en jeu (pas dans un écran).

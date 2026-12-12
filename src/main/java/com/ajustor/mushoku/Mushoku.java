@@ -51,6 +51,7 @@ public final class Mushoku implements ModInitializer {
 		MkLoot.register();
 		MkNetwork.register();
 		Mana.register();
+		com.ajustor.mushoku.magic.ElementalMovement.register();
 		Casting.register();
 		RaceEffects.register();
 		TemporaryBlocks.register();

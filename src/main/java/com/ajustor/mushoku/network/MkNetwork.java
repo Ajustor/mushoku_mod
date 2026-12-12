@@ -71,6 +71,17 @@ public final class MkNetwork {
 		}
 	}
 
+	/** Le joueur dresse un pilier de terre sous ses pieds (il faut maîtriser la terre). */
+	public record RaisePillar() implements CustomPacketPayload {
+		public static final Type<RaisePillar> TYPE = new Type<>(Mushoku.id("raise_pillar"));
+		public static final StreamCodec<FriendlyByteBuf, RaisePillar> CODEC = StreamCodec.unit(new RaisePillar());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Les cases de la roue de choix rapide, telles que le joueur les a rangées. */
 	public record SetWheel(java.util.List<String> slots) implements CustomPacketPayload {
 		public static final int SLOTS = 8;
@@ -308,6 +319,9 @@ public final class MkNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(SelectTechnique.TYPE, SelectTechnique.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UseTechnique.TYPE, UseTechnique.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetWheel.TYPE, SetWheel.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RaisePillar.TYPE, RaisePillar.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(RaisePillar.TYPE,
+				(payload, context) -> com.ajustor.mushoku.magic.ElementalMovement.raisePillar(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(SelectTechnique.TYPE,
 				(payload, context) -> com.ajustor.mushoku.sword.SwordArts.select(context.player(), payload.technique()));
 		ServerPlayNetworking.registerGlobalReceiver(UseTechnique.TYPE,

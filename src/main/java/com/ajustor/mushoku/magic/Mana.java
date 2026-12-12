@@ -33,7 +33,8 @@ public final class Mana {
 			}
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				MagicData data = MagicState.get(player);
-				if (data.mana() < data.maxMana() && player.isAlive()) {
+				// Le vent qui porte le mage boit son mana : il ne revient pas pendant le vol.
+				if (data.mana() < data.maxMana() && player.isAlive() && !ElementalMovement.windFlying(player)) {
 					float regen = data.maxMana() * REGEN_PER_SECOND * data.race().regen() * PERIOD / 20f;
 					// Au repos (accroupi, ou couché), le mana revient deux fois plus vite.
 					if (player.isCrouching() || player.isSleeping()) {

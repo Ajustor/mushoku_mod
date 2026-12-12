@@ -212,11 +212,24 @@
 - **Aura de combat** (tōki) : l'épée à la main, force, vitesse, armure et vitesse d'attaque grandissent
   avec la maîtrise des techniques.
 
+### La maîtrise hors des sorts (`magic/ElementalMovement`)
+- **Pilier de terre** (touche `H`) : terre intermédiaire maîtrisée (50). Le pilier sort du sol sous le mage
+  et le soulève, 4 blocs (6 à l'avancé, 8 au saint) ; coût 6 + 2 par bloc. Il tient 30 s puis s'enfonce bloc
+  par bloc, du haut vers le bas : on redescend sans se blesser.
+- **Chute amortie** : vent intermédiaire maîtrisé. Plus aucun dégât de chute, un coussin d'air à l'arrivée.
+- **Vol** : vent avancé maîtrisé. Double saut pour s'envoler, comme en créatif ; 4 mana/s (8 en sprint), pas
+  de régénération en vol. Sous 5 mana, le vent lâche le mage (la chute reste amortie) ; il ne reprend
+  qu'à 15 % de la réserve. Le vol accordé est marqué sur le joueur (`WIND_FLIGHT`) pour être retiré à coup
+  sûr, sans jamais toucher au créatif, au spectateur ni au vol d'un autre mod.
+- Le joueur est prévenu une fois de chaque pouvoir débloqué.
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
+  - `ElementalMovementTest` : pilier refusé puis dressé, chute amortie par le vent (et pas avant), vol
+    accordé, payé, retiré sans mana et rendu avec le mana, créatif intact.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.
   - `FantasyMobsTest` : galerie, camp posé (bande, totem, coffre) et inscrit dans les plaines, renforts
     plafonnés, rien en paisible, archer et chaman sans tir fratricide ni incendie, tréant et feu.

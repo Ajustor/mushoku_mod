@@ -9,6 +9,7 @@
       "com.ajustor.mushoku.gametest.MuteDuringTests"
     ],
     "fabric-client-gametest": [
+      "com.ajustor.mushoku.gametest.ElementalMovementTest",
       "com.ajustor.mushoku.gametest.FantasyMobsTest",
       "com.ajustor.mushoku.gametest.StoryQuestTest",
       "com.ajustor.mushoku.gametest.RaceLooksTest",
