@@ -1,0 +1,134 @@
+{
+ "texture": [
+  128,
+  128
+ ],
+ "bones": [
+  {
+   "name": "head",
+   "parent": null,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": [
+    {
+     "uv": [
+      0,
+      0
+     ],
+     "origin": [
+      -0.75,
+      -7,
+      -4.7
+     ],
+     "size": [
+      1.5,
+      1.5,
+      0.6
+     ],
+     "inflate": 0.0,
+     "mirror": false
+    }
+   ]
+  },
+  {
+   "name": "hat",
+   "parent": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  },
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  },
+  {
+   "name": "right_arm",
+   "parent": null,
+   "pivot": [
+    -5,
+    2,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  },
+  {
+   "name": "left_arm",
+   "parent": null,
+   "pivot": [
+    5,
+    2,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  },
+  {
+   "name": "right_leg",
+   "parent": null,
+   "pivot": [
+    -1.9,
+    12,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  },
+  {
+   "name": "left_leg",
+   "parent": null,
+   "pivot": [
+    1.9,
+    12,
+    0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cubes": []
+  }
+ ],
+ "image": "mushoku:textures/entity/hearthborn_parts/superd_jewel.png",
+ "tint": "none"
+}

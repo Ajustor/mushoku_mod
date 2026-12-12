@@ -615,5 +615,20 @@
   "entity.mushoku.treant": "Tréant",
   "item.mushoku.treant_spawn_egg": "Œuf d'apparition de tréant",
   "entity.mushoku.ogre": "Ogre",
-  "item.mushoku.ogre_spawn_egg": "Œuf d'apparition d'ogre"
+  "item.mushoku.ogre_spawn_egg": "Œuf d'apparition d'ogre",
+  "race.mushoku.half_elf": "Demi-elfe",
+  "race.mushoku.half_dwarf": "Demi-nain",
+  "race.mushoku.half_beastfolk": "Demi-homme-bête",
+  "race.mushoku.half_migurd": "Demi-Migurd",
+  "race.mushoku.half_superd": "Demi-Superd",
+  "race.mushoku.elf_dwarf": "Elfe-nain",
+  "race.mushoku.elf_beastfolk": "Elfe-homme-bête",
+  "race.mushoku.elf_migurd": "Elfe-Migurd",
+  "race.mushoku.elf_superd": "Elfe-Superd",
+  "race.mushoku.dwarf_beastfolk": "Nain-homme-bête",
+  "race.mushoku.dwarf_migurd": "Nain-Migurd",
+  "race.mushoku.dwarf_superd": "Nain-Superd",
+  "race.mushoku.beastfolk_migurd": "Homme-bête-Migurd",
+  "race.mushoku.beastfolk_superd": "Homme-bête-Superd",
+  "race.mushoku.migurd_superd": "Migurd-Superd"
 }

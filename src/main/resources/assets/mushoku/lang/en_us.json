@@ -615,5 +615,20 @@
   "entity.mushoku.treant": "Treant",
   "item.mushoku.treant_spawn_egg": "Treant Spawn Egg",
   "entity.mushoku.ogre": "Ogre",
-  "item.mushoku.ogre_spawn_egg": "Ogre Spawn Egg"
+  "item.mushoku.ogre_spawn_egg": "Ogre Spawn Egg",
+  "race.mushoku.half_elf": "Half-elf",
+  "race.mushoku.half_dwarf": "Half-dwarf",
+  "race.mushoku.half_beastfolk": "Half-beastfolk",
+  "race.mushoku.half_migurd": "Half-Migurd",
+  "race.mushoku.half_superd": "Half-Superd",
+  "race.mushoku.elf_dwarf": "Elf-dwarf",
+  "race.mushoku.elf_beastfolk": "Elf-beastfolk",
+  "race.mushoku.elf_migurd": "Elf-Migurd",
+  "race.mushoku.elf_superd": "Elf-Superd",
+  "race.mushoku.dwarf_beastfolk": "Dwarf-beastfolk",
+  "race.mushoku.dwarf_migurd": "Dwarf-Migurd",
+  "race.mushoku.dwarf_superd": "Dwarf-Superd",
+  "race.mushoku.beastfolk_migurd": "Beastfolk-Migurd",
+  "race.mushoku.beastfolk_superd": "Beastfolk-Superd",
+  "race.mushoku.migurd_superd": "Migurd-Superd"
 }

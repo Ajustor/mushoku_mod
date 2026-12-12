@@ -78,6 +78,9 @@ public final class MushokuClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
 			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
 		}
+		if (com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded()) {
+			com.ajustor.mushoku.client.compat.HearthbornClientCompat.register(() -> pendingRaceScreen);
+		}
 		// L'apparence de la race, ajoutée au rendu des joueurs.
 		for (com.ajustor.mushoku.race.Race race : com.ajustor.mushoku.race.Race.values()) {
 			if (race != com.ajustor.mushoku.race.Race.HUMAN) {

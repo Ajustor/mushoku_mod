@@ -65,7 +65,8 @@ public class RaceLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible) {
+		// Avec Hearthborn, ce sont ses parties du corps qui portent les traits de la race.
+		if (state.isInvisible || com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded()) {
 			return;
 		}
 		Race race = race(state);
