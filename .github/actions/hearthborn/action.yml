@@ -1,0 +1,28 @@
+# Hearthborn n'est pas encore sur un dépôt Maven public : en local, on le publie avec
+# ./gradlew publishToMavenLocal dans ../Hearthborn. La CI fait de même, depuis le dépôt public, à la
+# version de hearthborn_version (gradle.properties) : 0.1.0-dev+26.3 → tag v0.1.0, publié en 0.1.0-dev.
+name: hearthborn
+description: Publie Hearthborn dans le Maven local, à la version attendue par Mushoku.
+runs:
+  using: composite
+  steps:
+    - name: read hearthborn_version
+      id: version
+      shell: bash
+      run: |
+        full=$(grep '^hearthborn_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+        mod=${full%%+*}
+        echo "mod=$mod" >> "$GITHUB_OUTPUT"
+        echo "tag=v${mod%-dev}" >> "$GITHUB_OUTPUT"
+    - name: checkout Hearthborn
+      uses: actions/checkout@v6
+      with:
+        repository: Ajustor/Hearthborn
+        ref: ${{ steps.version.outputs.tag }}
+        path: .hearthborn
+    - name: publish Hearthborn to Maven local
+      shell: bash
+      working-directory: .hearthborn
+      run: |
+        chmod +x ./gradlew
+        ./gradlew publishToMavenLocal -Pmod_version=${{ steps.version.outputs.mod }}

@@ -1,0 +1,21 @@
+# Un seul contributeur : chaque commit poussé sur main ou proposé en pull request doit avoir Ajustor pour
+# auteur et pour committer (GitHub peut committer à sa place : fusion depuis le site), et aucun
+# co-auteur (« Co-authored-by »), qui ferait apparaître quelqu'un d'autre parmi les contributeurs.
+name: contributors
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  only-ajustor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: check authors, committers and trailers
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/check_contributors.sh "$BASE" "$HEAD"

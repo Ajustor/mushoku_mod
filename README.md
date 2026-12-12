@@ -85,4 +85,14 @@ Le projet suit la structure de `minecities` : sources communes dans `src/main`, 
 Le serveur vérifie tout : un sort doit être connu, le mana suffisant, le sort prêt, et une incantation
 doit avoir duré au moins la moitié de sa durée normale.
 
+### CI (`.github/`)
+
+- `build` (pull requests, push sur `main`) : compilation, tests unitaires, jar en artefact.
+- `gametest` (pull requests qui touchent `src/`, ou à la demande) : les scènes en jeu sous un écran
+  virtuel, captures en artefact.
+- `release` (tag `vX.Y.Z`, égal à `mod_version` sans `-dev`) : release GitHub avec le jar.
+- `contributors` : chaque commit doit être d'Ajustor (auteur et committer), sans co-auteur.
+- Hearthborn n'étant pas sur un Maven public, la CI le publie dans son Maven local depuis son dépôt, au tag
+  qui correspond à `hearthborn_version` (`.github/actions/hearthborn`).
+
 Voir [ROADMAP.md](ROADMAP.md) pour la suite.
