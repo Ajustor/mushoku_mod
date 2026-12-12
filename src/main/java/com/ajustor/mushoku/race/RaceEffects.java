@@ -51,6 +51,9 @@ public final class RaceEffects {
 
 	public static void apply(ServerPlayer player) {
 		Race race = MagicState.get(player).race();
+		if (MagicState.get(player).raceChosen()) {
+			com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.syncRace(player, race);
+		}
 		set(player, Attributes.MAX_HEALTH, race.extraHealth(), AttributeModifier.Operation.ADD_VALUE);
 		set(player, Attributes.MOVEMENT_SPEED, race.speed(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(player, Attributes.SCALE, race.scale() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);

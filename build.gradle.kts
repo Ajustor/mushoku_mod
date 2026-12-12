@@ -34,6 +34,10 @@ fabricApi {
 
 repositories {
 	maven("https://maven.terraformersmc.com/releases/") { name = "TerraformersMC" }
+	// Hearthborn, publié en local (./gradlew publishToMavenLocal dans ../Hearthborn) tant qu'il n'est pas en ligne.
+	mavenLocal {
+		content { includeGroup("com.ajustor.hearthborn") }
+	}
 }
 
 dependencies {
@@ -49,6 +53,9 @@ dependencies {
 
 	// Mod Menu n'est pas requis : son entrée (client/config/ModMenuIntegration) n'est chargée que s'il est là.
 	"clientCompileOnly"("com.terraformersmc:modmenu:${property("modmenu_version")}")
+
+	// Hearthborn n'est pas requis : son plugin (compat/hearthborn) n'est appelé que s'il est là.
+	compileOnly("com.ajustor.hearthborn:hearthborn:${property("hearthborn_version")}")
 
 	testImplementation(platform("org.junit:junit-bom:5.13.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
