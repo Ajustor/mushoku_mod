@@ -15,6 +15,11 @@ public final class HearthbornCompat {
 	private HearthbornCompat() {
 	}
 
+	/** Hearthborn est là : la taille de race passe par ses bornes, plus par un modificateur de Mushoku. */
+	public static boolean loaded() {
+		return LOADED;
+	}
+
 	/** La race choisie dans Mushoku devient celle du génome Hearthborn du joueur (transmise à ses enfants). */
 	public static void syncRace(ServerPlayer player, Race race) {
 		if (LOADED) {

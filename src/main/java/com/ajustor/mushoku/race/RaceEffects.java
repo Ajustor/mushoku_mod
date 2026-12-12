@@ -56,7 +56,9 @@ public final class RaceEffects {
 		}
 		set(player, Attributes.MAX_HEALTH, race.extraHealth(), AttributeModifier.Operation.ADD_VALUE);
 		set(player, Attributes.MOVEMENT_SPEED, race.speed(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-		set(player, Attributes.SCALE, race.scale() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		// Avec Hearthborn, la taille de la race borne son gène de taille : pas de second modificateur.
+		set(player, Attributes.SCALE, com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded() ? 0 : race.scale() - 1,
+				AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(player, Attributes.ATTACK_DAMAGE, race.attack(), AttributeModifier.Operation.ADD_VALUE);
 		set(player, Attributes.MINING_EFFICIENCY, race == Race.DWARF ? 3 : 0, AttributeModifier.Operation.ADD_VALUE);
 		set(player, Attributes.JUMP_STRENGTH, race == Race.BEASTFOLK ? 0.08 : 0, AttributeModifier.Operation.ADD_VALUE);
