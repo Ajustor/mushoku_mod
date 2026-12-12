@@ -19,6 +19,7 @@
       "com.ajustor.mushoku.gametest.CircleTest",
       "com.ajustor.mushoku.gametest.SwordWheelTest",
       "com.ajustor.mushoku.gametest.TheoryTest",
+      "com.ajustor.mushoku.gametest.SpellCreatorScreenTest",
       "com.ajustor.mushoku.gametest.GuildTest",
       "com.ajustor.mushoku.gametest.DemonContinentTour",
       "com.ajustor.mushoku.gametest.CharacterFeatures",

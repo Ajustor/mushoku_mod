@@ -351,7 +351,7 @@ public final class Casting {
 	/** Un sort créé de toutes pièces : le serveur relit l'incantation, et vérifie que le mage en est capable. */
 	public static void create(ServerPlayer player, String name, String incantation) {
 		MagicData data = MagicState.get(player);
-		if (data.customSpells().size() >= MagicData.MAX_CUSTOM_SPELLS) {
+		if (!SpellCreation.roomLeft(data)) {
 			reply(player, false, Component.translatable("create.mushoku.error.too_many", MagicData.MAX_CUSTOM_SPELLS));
 			return;
 		}
@@ -361,18 +361,10 @@ public final class Casting {
 			return;
 		}
 		IncantationParser.Success parsed = (IncantationParser.Success) result;
-		// Il faut avoir étudié la théorie : l'introduction, l'école, les formes, la grandeur.
-		java.util.Optional<Theory> missing = Theory.missing(player, parsed);
-		if (missing.isPresent()) {
-			reply(player, false, Component.translatable("create.mushoku.error.theory", missing.get().title()));
-			return;
-		}
-		// Pour inventer un sort, il faut déjà connaître l'école, d'autant mieux que le sort est puissant.
-		SpellRank needed = SpellRank.values()[parsed.power() - 1];
-		SpellRank known = data.highestRank(parsed.element()).orElse(null);
-		if (known == null || !known.atLeast(needed) && !player.isCreative()) {
-			reply(player, false, Component.translatable("create.mushoku.error.not_skilled", parsed.element().displayName(),
-					needed.displayName()));
+		// La théorie (introduction, école, formes, grandeur), puis un sort de l'école au rang voulu.
+		java.util.Optional<Component> refusal = SpellCreation.refusal(player, parsed);
+		if (refusal.isPresent()) {
+			reply(player, false, refusal.get());
 			return;
 		}
 		MagicState.set(player, data.addCustom(name, incantation, parsed));

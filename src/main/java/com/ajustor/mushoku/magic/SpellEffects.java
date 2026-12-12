@@ -372,9 +372,9 @@ public final class SpellEffects {
 		Direction facing = player.getDirection();
 		Direction side = facing.getClockWise();
 		BlockPos base = player.blockPosition().relative(facing, 3);
-		int half = 1 + power;
-		int height = 2 + power;
-		int duration = 200 + power * 100;
+		int half = SpellStats.wallHalfWidth(power);
+		int height = SpellStats.wallHeight(power);
+		int duration = SpellStats.wallTicks(power);
 		Casting.Channel channel = Casting.channel(player);
 		if (element == Element.WIND) {
 			channel.base(player, duration / 2);
@@ -463,7 +463,7 @@ public final class SpellEffects {
 		}
 		Vec3 foot = Vec3.atBottomCenterOf(ground);
 		long id = Fx.newId();
-		float damage = (1.5f + power) * multiplier;
+		float damage = SpellStats.wallDamage(power) * multiplier;
 		AABB box = new AABB(foot, foot).inflate(Math.abs(along.x) * (half + 0.5) + Math.abs(normal.x) * 0.8, 0,
 				Math.abs(along.z) * (half + 0.5) + Math.abs(normal.z) * 0.8).expandTowards(0, height, 0);
 		level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 2f, 0.5f);
@@ -991,9 +991,9 @@ public final class SpellEffects {
 	 */
 	private static void rain(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier) {
 		Vec3 center = targetPoint(player, 32);
-		double radius = 2.5 + power;
-		int duration = 40 + power * 30;
-		float damage = (1.5f + power) * multiplier;
+		double radius = SpellStats.rainRadius(power);
+		int duration = SpellStats.rainTicks(power);
+		float damage = SpellStats.rainDamage(power) * multiplier;
 		SpellVisuals.groundCircle(level, center.add(0, 0.1, 0), radius, element, 0, 6, 0.8f);
 		Casting.Channel channel = Casting.channel(player);
 		channel.base(player, duration);
@@ -1237,10 +1237,10 @@ public final class SpellEffects {
 	 * secousse.
 	 */
 	private static void burst(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier) {
-		boolean far = power >= 3;
+		boolean far = SpellStats.burstAtTarget(power);
 		Vec3 center = far ? targetPoint(player, 40) : player.position();
-		double radius = 3 + power * 1.5;
-		float damage = (3 + power * 3) * multiplier;
+		double radius = SpellStats.burstRadius(power);
+		float damage = SpellStats.burstDamage(power) * multiplier;
 		int charge = far ? 14 : 0;
 		if (element == Element.FIRE && power >= 4) {
 			MagicWeather.hold(level, MagicWeather.Kind.CLEAR, 600);
@@ -1695,11 +1695,11 @@ public final class SpellEffects {
 		} else {
 			targets.add(lookedAtLiving(player, 8));
 		}
-		float amount = 4 * power * multiplier;
+		float amount = SpellStats.healAmount(power) * multiplier;
 		for (LivingEntity target : targets) {
 			target.heal(amount);
 			if (power >= 2) {
-				target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60 * power, power - 2));
+				target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, SpellStats.healRegenSeconds(power) * 20, power - 2));
 			}
 			if (power >= 4) {
 				removeHarmful(target);
@@ -1726,8 +1726,8 @@ public final class SpellEffects {
 	}
 
 	private static void shield(ServerLevel level, ServerPlayer player, int power) {
-		int duration = 600 + power * 300;
-		player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, power * 2 - 1));
+		int duration = SpellStats.shieldTicks(power);
+		player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, SpellStats.shieldAmplifier(power)));
 		if (power >= 2) {
 			player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, duration, power - 2));
 		}

@@ -255,7 +255,7 @@ public final class Charging {
 	private static void fireOrb(ServerLevel level, ServerPlayer player, Spell spell, float multiplier, float c) {
 		boolean lance = spell.form() == SpellForm.LANCE;
 		float power = spell.power() * multiplier;
-		float damage = (4 + 2.5f * spell.power()) * multiplier * (lance ? 1.6f : 1f);
+		float damage = SpellStats.projectileDamage(spell.element(), spell.form(), spell.power()) * multiplier;
 		SpellProjectile shot = new SpellProjectile(level, player, spell.element(), spell.form(), power * c, damage * c);
 		shot.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, (lance ? 3.2f : 1.6f) * speedUp(c), lance ? 0.2f : 0.8f);
 		level.addFreshEntity(shot);
@@ -334,7 +334,7 @@ public final class Charging {
 			if (released(hold, t)) {
 				status(player, -1, 0, Element.WATER);
 				float c = charge[0];
-				float damage = (4 + 2.5f * spell.power()) * hold.multiplier;
+				float damage = SpellStats.projectileDamage(Element.WATER, SpellForm.BALL, spell.power()) * hold.multiplier;
 				SpellProjectile ball = new SpellProjectile(level, player, Element.WATER, SpellForm.BALL, power * c, damage * c);
 				ball.setPos(at.x, at.y, at.z);
 				ball.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.6f * speedUp(c), 0.5f);
@@ -514,7 +514,7 @@ public final class Charging {
 	private static SpellProjectile fireCannon(ServerLevel level, ServerPlayer player, Spell spell, float multiplier, float c,
 			float size, List<Display.BlockDisplay> parts) {
 		float power = spell.power() * multiplier;
-		float damage = (4 + 2.5f * spell.power()) * multiplier * 1.8f;
+		float damage = SpellStats.projectileDamage(Element.EARTH, SpellForm.LANCE, spell.power()) * multiplier;
 		SpellProjectile bullet = new SpellProjectile(level, player, Element.EARTH, SpellForm.LANCE, power * c, damage * c);
 		// Il s'enfonce dans la roche d'autant plus profond qu'il était chargé.
 		// Plus l'obus est dense, plus le tunnel qu'il arrache est large.

@@ -223,11 +223,25 @@
   sûr, sans jamais toucher au créatif, au spectateur ni au vol d'un autre mod.
 - Le joueur est prévenu une fois de chaque pouvoir débloqué.
 
+### Créer un sort : le grimoire annoté (`client/screen/SpellCreatorScreen`)
+- Les mots reconnus se colorent dans l'incantation même : invocation, école (dans sa couleur), forme,
+  grandeur ; les mots écartés sont barrés (`IncantationParser.read` : chaque mot, sa place et son rôle).
+- « Lecture des esprits » : une ligne par élément (invocation, école et ce qu'elle fait, forme, puissance,
+  longueur, nom), tout ce qui manque à la fois, et la raison de chaque mot écarté (« venin » appelle la
+  Détoxification, qui guérit du poison ; une forme nommée après une autre ; un bouclier d'attaque qui devient
+  un mur…). Ce qui manque et ce qui est écarté passent en premier.
+- La fiche du sort : badge DÉGÂTS / SOIN / PROTECTION / PURIFICATION / CONTRÔLE, le chiffre de base, la cible,
+  le coût, la récitation, la recharge. Les chiffres viennent de `SpellStats`, que les effets utilisent aussi.
+- « Ce qu'il faut savoir » : places, traités, rang de l'école (`SpellCreation`, la même vérification que le
+  serveur).
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
+  - `SpellCreatorScreenTest` : captures de l'écran de création (mot écarté, soin, incantation incomplète,
+    sort simple) et bouton « Créer » actif seulement quand le serveur accepterait.
   - `ElementalMovementTest` : pilier refusé puis dressé, chute amortie par le vent (et pas avant), vol
     accordé, payé, retiré sans mana et rendu avec le mana, créatif intact.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.

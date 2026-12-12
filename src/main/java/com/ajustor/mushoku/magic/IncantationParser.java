@@ -30,9 +30,7 @@ public final class IncantationParser {
 	public static final int MAX_NAME_LENGTH = 32;
 	public static final int MAX_POWER = 3;
 
-	private static final Pattern NON_LETTERS = Pattern.compile("[^\\p{L}\\p{N}' -]");
 	private static final Pattern MARKS = Pattern.compile("\\p{M}+");
-	private static final Pattern SPLIT = Pattern.compile("[\\s'\\-]+");
 
 	public static final Set<String> INVOCATIONS = Set.of(
 			"esprit", "esprits", "dieu", "dieux", "deesse", "divin", "divine", "mana", "source", "seigneur", "ancien",
@@ -84,50 +82,112 @@ public final class IncantationParser {
 		return map;
 	}
 
-	/** Ce que le joueur a écrit, réduit à des mots sans accents ni majuscules. */
-	public static List<String> words(String text) {
-		String plain = MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("");
-		plain = NON_LETTERS.matcher(plain.toLowerCase(Locale.ROOT)).replaceAll(" ");
-		List<String> words = new ArrayList<>();
-		for (String word : SPLIT.split(plain.trim())) {
-			if (!word.isEmpty()) {
-				words.add(word);
-			}
-		}
-		return words;
+	/** Un mot du texte : sa place dans ce que le joueur a écrit, et sa forme réduite (sans accents ni majuscules). */
+	public record Token(int start, int end, String word) {
 	}
 
-	public static Result parse(String incantation, String requestedName) {
-		List<String> words = words(incantation);
-		if (words.size() < MIN_WORDS) {
-			return new Failure("create.mushoku.error.too_short", MIN_WORDS);
+	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}\\p{M}]+");
+
+	/** Les mots du texte, avec leur place : c'est ce qui permet de les colorer là où le joueur les a écrits. */
+	public static List<Token> tokens(String text) {
+		List<Token> tokens = new ArrayList<>();
+		java.util.regex.Matcher m = WORD.matcher(text);
+		while (m.find()) {
+			String plain = MARKS.matcher(Normalizer.normalize(m.group(), Normalizer.Form.NFD)).replaceAll("")
+					.toLowerCase(Locale.ROOT);
+			if (!plain.isEmpty()) {
+				tokens.add(new Token(m.start(), m.end(), plain));
+			}
 		}
-		if (words.size() > MAX_WORDS) {
-			return new Failure("create.mushoku.error.too_long", MAX_WORDS);
+		return tokens;
+	}
+
+	/** Ce que le joueur a écrit, réduit à des mots sans accents ni majuscules. */
+	public static List<String> words(String text) {
+		return tokens(text).stream().map(Token::word).toList();
+	}
+
+	// ---- Lecture détaillée --------------------------------------------------------------------
+
+	/** Ce qu'un mot est pour les esprits. */
+	public enum Role {
+		NONE, INVOCATION, ELEMENT, FORM, AMPLIFIER, DIMINISHER
+	}
+
+	/**
+	 * Un mot lu : son rôle, l'école ou la forme qu'il nomme, et s'il compte ({@code kept}) ou s'il est
+	 * écarté (une école qui perd, une forme nommée après une autre…).
+	 */
+	public record Word(Token token, Role role, Element element, SpellForm form, boolean kept) {
+	}
+
+	/** Pourquoi un mot est écarté, ou la forme changée. */
+	public enum NoteKind {
+		/** L'école d'un mot a perdu : {@code element} est celle qui perd, {@code count} ses mots. */
+		LOSING_SCHOOL,
+		/** Une forme nommée après la première. */
+		LATER_FORM,
+		/** Une forme nommée pour une école qui n'en a qu'une. */
+		SUPPORT_FORM,
+		/** Un bouclier demandé à une école d'attaque : le sort devient un mur. */
+		SHIELD_TO_WALL,
+		/** Trop de mots de grandeur (ou de petitesse) : la puissance est bornée. */
+		POWER_CLAMPED
+	}
+
+	public record Note(NoteKind kind, List<String> words, Element element, SpellForm form, int count) {
+	}
+
+	/**
+	 * Tout ce que les esprits entendent dans une incantation, même incomplète : chaque mot et son rôle,
+	 * l'école retenue et ses voix, la forme, la puissance, et les mots écartés avec leur raison.
+	 * {@link #parse} s'en sert, et l'écran de création le montre tel quel.
+	 */
+	public record Reading(List<Word> words, boolean invoked, Element element, Map<Element, Integer> votes, SpellForm form,
+			int power, int rawPower, List<Note> notes) {
+		public int wordCount() {
+			return words.size();
 		}
+
+		/** Les mots qui ont appelé l'école retenue. */
+		public List<String> elementWords() {
+			return words.stream().filter(w -> w.role() == Role.ELEMENT && w.kept()).map(w -> w.token().word()).toList();
+		}
+
+		public List<String> invocationWords() {
+			return words.stream().filter(w -> w.role() == Role.INVOCATION).map(w -> w.token().word()).distinct().toList();
+		}
+
+		public java.util.Optional<String> formWord() {
+			return words.stream().filter(w -> w.role() == Role.FORM && w.kept()).map(w -> w.token().word()).findFirst();
+		}
+
+		public List<String> powerWords() {
+			return words.stream().filter(w -> w.role() == Role.AMPLIFIER || w.role() == Role.DIMINISHER)
+					.map(w -> w.token().word()).toList();
+		}
+	}
+
+	public static Reading read(String incantation) {
+		List<Token> tokens = tokens(incantation);
 		boolean invoked = false;
 		Map<Element, Integer> votes = new EnumMap<>(Element.class);
 		Element first = null;
-		SpellForm form = null;
+		SpellForm named = null;
 		int power = 1;
-		for (String word : words) {
+		for (Token token : tokens) {
+			String word = token.word();
 			invoked |= INVOCATIONS.contains(word);
-			for (Map.Entry<Element, Set<String>> entry : ELEMENTS.entrySet()) {
-				if (entry.getValue().contains(word)) {
-					votes.merge(entry.getKey(), 1, Integer::sum);
-					if (first == null) {
-						first = entry.getKey();
-					}
+			Element element = elementOf(word);
+			if (element != null) {
+				votes.merge(element, 1, Integer::sum);
+				if (first == null) {
+					first = element;
 				}
 			}
 			// La première forme nommée l'emporte : « une boule de feu qui explose » reste une boule.
-			if (form == null) {
-				for (Map.Entry<SpellForm, Set<String>> entry : FORMS.entrySet()) {
-					if (entry.getValue().contains(word)) {
-						form = entry.getKey();
-						break;
-					}
-				}
+			if (named == null) {
+				named = formOf(word);
 			}
 			if (AMPLIFIERS.contains(word)) {
 				power++;
@@ -135,31 +195,120 @@ public final class IncantationParser {
 				power--;
 			}
 		}
-		if (!invoked) {
-			return new Failure("create.mushoku.error.no_invocation");
-		}
-		if (first == null) {
-			return new Failure("create.mushoku.error.no_element");
-		}
 		// L'école la plus nommée ; à égalité, la première.
-		Element element = first;
-		int best = votes.get(first);
-		for (Map.Entry<Element, Integer> vote : votes.entrySet()) {
-			if (vote.getValue() > best) {
-				element = vote.getKey();
-				best = vote.getValue();
+		Element chosen = first;
+		if (first != null) {
+			int best = votes.get(first);
+			for (Map.Entry<Element, Integer> vote : votes.entrySet()) {
+				if (vote.getValue() > best) {
+					chosen = vote.getKey();
+					best = vote.getValue();
+				}
 			}
 		}
-		form = formFor(element, form);
-		if (form == null) {
+		SpellForm form = chosen == null ? named : formFor(chosen, named);
+		boolean support = chosen != null && !chosen.attack();
+
+		List<Word> words = new ArrayList<>();
+		Map<Element, List<String>> losers = new EnumMap<>(Element.class);
+		List<String> laterForms = new ArrayList<>();
+		List<String> supportForms = new ArrayList<>();
+		boolean firstFormSeen = false;
+		for (Token token : tokens) {
+			String word = token.word();
+			Element element = elementOf(word);
+			SpellForm wordForm = formOf(word);
+			if (INVOCATIONS.contains(word)) {
+				words.add(new Word(token, Role.INVOCATION, null, null, true));
+			} else if (element != null) {
+				boolean kept = element == chosen;
+				if (!kept) {
+					losers.computeIfAbsent(element, e -> new ArrayList<>()).add(word);
+				}
+				words.add(new Word(token, Role.ELEMENT, element, null, kept));
+			} else if (wordForm != null) {
+				boolean isFirst = !firstFormSeen;
+				firstFormSeen = true;
+				// La même forme nommée deux fois (« une boule…, Boule ardente ! ») n'est pas écartée.
+				boolean kept = !support && (isFirst || wordForm == named);
+				if (support) {
+					supportForms.add(word);
+				} else if (!kept) {
+					laterForms.add(word);
+				}
+				words.add(new Word(token, Role.FORM, null, wordForm, kept));
+			} else if (AMPLIFIERS.contains(word)) {
+				words.add(new Word(token, Role.AMPLIFIER, null, null, true));
+			} else if (DIMINISHERS.contains(word)) {
+				words.add(new Word(token, Role.DIMINISHER, null, null, true));
+			} else {
+				words.add(new Word(token, Role.NONE, null, null, false));
+			}
+		}
+		List<Note> notes = new ArrayList<>();
+		losers.forEach((element, list) -> notes.add(new Note(NoteKind.LOSING_SCHOOL, List.copyOf(list), element, null, list.size())));
+		if (!supportForms.isEmpty()) {
+			notes.add(new Note(NoteKind.SUPPORT_FORM, List.copyOf(supportForms), chosen, form, 0));
+		}
+		if (!laterForms.isEmpty()) {
+			notes.add(new Note(NoteKind.LATER_FORM, List.copyOf(laterForms), null, named, 0));
+		}
+		if (!support && named == SpellForm.SHIELD && form == SpellForm.WALL) {
+			notes.add(new Note(NoteKind.SHIELD_TO_WALL, List.of(), chosen, form, 0));
+		}
+		int clamped = Math.clamp(power, 1, MAX_POWER);
+		if (clamped != power) {
+			notes.add(new Note(NoteKind.POWER_CLAMPED, List.of(), null, null, clamped));
+		}
+		return new Reading(List.copyOf(words), invoked, chosen, Map.copyOf(votes), form, clamped, power, List.copyOf(notes));
+	}
+
+	private static Element elementOf(String word) {
+		for (Map.Entry<Element, Set<String>> entry : ELEMENTS.entrySet()) {
+			if (entry.getValue().contains(word)) {
+				return entry.getKey();
+			}
+		}
+		return null;
+	}
+
+	private static SpellForm formOf(String word) {
+		for (Map.Entry<SpellForm, Set<String>> entry : FORMS.entrySet()) {
+			if (entry.getValue().contains(word)) {
+				return entry.getKey();
+			}
+		}
+		return null;
+	}
+
+	public static Result parse(String incantation, String requestedName) {
+		return parse(read(incantation), incantation, requestedName);
+	}
+
+	/** Le verdict sur une lecture : le premier manque, ou le sort. */
+	public static Result parse(Reading reading, String incantation, String requestedName) {
+		int count = reading.wordCount();
+		if (count < MIN_WORDS) {
+			return new Failure("create.mushoku.error.too_short", MIN_WORDS);
+		}
+		if (count > MAX_WORDS) {
+			return new Failure("create.mushoku.error.too_long", MAX_WORDS);
+		}
+		if (!reading.invoked()) {
+			return new Failure("create.mushoku.error.no_invocation");
+		}
+		if (reading.element() == null) {
+			return new Failure("create.mushoku.error.no_element");
+		}
+		if (reading.form() == null) {
 			return new Failure("create.mushoku.error.no_form");
 		}
-		power = Math.clamp(power, 1, MAX_POWER);
 		String name = name(requestedName, incantation);
 		if (name.isEmpty()) {
 			return new Failure("create.mushoku.error.no_name");
 		}
-		return new Success(element, form, power, words.size(), name, cost(form, power, words.size()));
+		return new Success(reading.element(), reading.form(), reading.power(), count, name,
+				cost(reading.form(), reading.power(), count));
 	}
 
 	/** Les écoles de soutien n'ont qu'une forme ; les écoles d'attaque ne peuvent pas soigner. */
@@ -187,7 +336,7 @@ public final class IncantationParser {
 	 * Le nom du sort : celui que le joueur a choisi, sinon les derniers mots de l'incantation (ce qu'on
 	 * crie en lançant, après la dernière virgule : « …, Lance de Braise ! »).
 	 */
-	static String name(String requested, String incantation) {
+	public static String name(String requested, String incantation) {
 		String name = requested == null ? "" : requested.strip();
 		if (name.isEmpty()) {
 			String text = incantation.strip().replaceAll("[!.?…\\s]+$", "");
