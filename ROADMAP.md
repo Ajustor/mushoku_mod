@@ -249,6 +249,33 @@
   et passe par les parchemins.
 - À l'écran : les mots de fusion en violet, une ligne « Fusion » dans la lecture, la fiche aux deux couleurs.
 
+### Donjons (`dungeon/`, Fantasy embarqué)
+- **Portails anciens** : de rares ruines du monde (dalle usée, bornes brisées) gardent une pierre au cercle à demi
+  effacé. La toucher ouvre une **instance** : une dimension créée pour l'occasion (Fantasy, embarquée dans le jar),
+  bâtie aussitôt, effacée du serveur et du disque quand tout le monde en est sorti (ou une minute après le départ
+  du dernier). Les joueurs à 8 blocs du portail entrent ensemble ; un autre portail ouvre un autre donjon. Le
+  portail se recharge 5 minutes après la fermeture de son donjon.
+- **Le labyrinthe** (`DungeonLayout`, pur calcul tiré d'une graine) : 9 salles closes, sans couloir, reliées par des
+  cercles de téléportation, comme le labyrinthe de l'anime. Un arbre au hasard plus deux boucles qui égarent ; les
+  trésors dans les culs-de-sac ; le gardien (une hydre de manatite) au plus profond, derrière un seul cercle.
+- **Les salles** (`DungeonBuilder`) : de 19 à 37 blocs de large selon leur rôle, voûtées, piliers et lanternes
+  d'âme, estrades des cercles. Chacune a une ou deux ambiances tirées au hasard : ruinée (gravats, toiles,
+  ossements), envahie (mousse, racines, lianes lumineuses, fleurs de spores), cristalline (améthyste qui perce sol
+  et murs), inondée (bassins sous des stalactites qui gouttent). L'antre du gardien est inondé et cristallin. La
+  dimension a sa musique (abîmes), ses sons et ses cendres en suspens.
+- Mourir au donjon : on en est rejeté au portail, sans rien perdre. Les murs ne se cassent pas, la craie ne
+  relie pas ses cercles. Le gardien abattu (ou absent, en paisible) ouvre la sortie et son trésor.
+- **Rangs** (`DungeonRank`), lus dans la couleur du portail : Débutant (vert, 7 salles, ogre), Intermédiaire
+  (cyan, 9 salles, tréant), Avancé (violet, 11 salles, hydre), Saint (or, 13 salles, hydre). Plus haut : plus de
+  boucles et de cercles piégés, des bêtes plus nombreuses et plus fortes (vie ×1 à ×2,6, dégâts à moitié), un
+  gardien plus fort (l'ogre et le tréant, deux fois plus), des trésors plus riches (bâton de saint au rang Saint).
+  Dans le monde, le rang suit la distance au centre (1500, 3500, 6000 blocs ; un sur six d'un rang au-dessus) ;
+  une ruine sur quatre du continent démon garde un portail Avancé ou Saint.
+- **Cercles piégés** : rien ne les distingue, mais ils ne mènent qu'à l'entrée, sans retour (un lien à sens unique).
+  Ils sont dans les salles de combat profondes, jamais sur un passage. L'antre ressemble à son gardien : inondé et
+  cristallin pour l'hydre, envahi de mousse pour le tréant, en ruine pour l'ogre.
+- Plus tard : d'autres gardiens (des personnages du roman ?), des salles d'énigme.
+
 ### Moteur de mana (compat Create Fly, `compat/create`)
 - Create Fly (le portage Fabric de Create) n'est pas requis : sans lui, le moteur n'existe pas (bloc, recette et
   tag sous condition). Avec lui, le **moteur de mana** a la forme et le réglage du moteur créatif (±256 tr/min).
@@ -268,6 +295,8 @@
   - `SpellCreatorScreenTest` : captures de l'écran de création (mot écarté, soin, incantation incomplète,
     sort simple, combinaison suggérée, verrouillée puis permise) et bouton « Créer » actif seulement quand
     le serveur accepterait.
+  - `DungeonTest` : entrer, passer un cercle, mourir (rejeté sans perte, instance effacée du serveur et du disque),
+    recharge du portail, tour des salles, gardien abattu (sortie et trésor), donjon refermé joueur dedans, paisible.
   - `ManaMotorTest` (avec `-PmushokuCreate`) : moteur lié qui tourne et entraîne l'arbre, plus cher plus vite,
     double au loin, calé sans mana, relancé par une réserve, et le moteur d'un mage absent sur sa réserve.
   - `FusionCastTest` : une explosion d'eau mêlée de terre englue (l'eau seule non), une boule de terre mêlée

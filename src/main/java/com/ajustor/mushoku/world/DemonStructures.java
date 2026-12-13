@@ -340,9 +340,15 @@ public final class DemonStructures {
 					}
 				}
 			}
-			// Au centre, le cercle des anciens mages, encore actif.
-			set(level, c.above(), random.nextBoolean() ? MkBlocks.AMPLIFICATION_CIRCLE.defaultBlockState()
-					: MkBlocks.SEAL_CIRCLE.defaultBlockState());
+			// Au centre, le cercle des anciens mages, encore actif ; une fois sur quatre, un portail ancien de
+			// haut rang, vers un donjon.
+			if (random.nextInt(4) == 0) {
+				set(level, c.above(), com.ajustor.mushoku.dungeon.GateRuin.gate(random.nextInt(3) == 0
+						? com.ajustor.mushoku.dungeon.DungeonRank.SAINT : com.ajustor.mushoku.dungeon.DungeonRank.ADVANCED));
+			} else {
+				set(level, c.above(), random.nextBoolean() ? MkBlocks.AMPLIFICATION_CIRCLE.defaultBlockState()
+						: MkBlocks.SEAL_CIRCLE.defaultBlockState());
+			}
 			chest(level, c.offset(0, 1, -3), Direction.SOUTH, RUIN_LOOT, random);
 			// Parfois, une hydre de manatite garde encore les lieux, comme celle du labyrinthe de téléportation.
 			if (random.nextInt(HYDRA_CHANCE) == 0) {

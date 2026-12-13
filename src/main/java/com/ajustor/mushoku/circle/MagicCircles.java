@@ -135,6 +135,11 @@ public final class MagicCircles {
 	 * second se lie à lui (et lui à ce second). Les cercles peuvent être dans deux mondes différents.
 	 */
 	public static void link(ServerPlayer player, ItemStack chalk, MagicCircleBlockEntity circle) {
+		// Les cercles d'un donjon sont tracés une fois pour toutes : la craie n'y change rien.
+		if (com.ajustor.mushoku.dungeon.Dungeons.isDungeon(circle.getLevel()) && !player.isCreative()) {
+			player.sendOverlayMessage(Component.translatable("dungeon.mushoku.sealed_circle").withStyle(ChatFormatting.GRAY));
+			return;
+		}
 		GlobalPos here = GlobalPos.of(circle.getLevel().dimension(), circle.getBlockPos());
 		GlobalPos first = chalk.get(MkComponents.CIRCLE_LINK);
 		if (first == null || first.equals(here)) {
@@ -160,6 +165,21 @@ public final class MagicCircles {
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "circle");
 		if (!chalk.isEmpty() && !player.isCreative()) {
 			chalk.shrink(1);
+		}
+	}
+
+	/** Lie deux cercles de téléportation l'un à l'autre (les donjons tracent ainsi leurs passages). */
+	public static void pair(ServerLevel levelA, net.minecraft.core.BlockPos a, ServerLevel levelB, net.minecraft.core.BlockPos b) {
+		if (levelA.getBlockEntity(a) instanceof MagicCircleBlockEntity ca && levelB.getBlockEntity(b) instanceof MagicCircleBlockEntity cb) {
+			ca.link(GlobalPos.of(levelB.dimension(), b));
+			cb.link(GlobalPos.of(levelA.dimension(), a));
+		}
+	}
+
+	/** Un cercle qui mène à un autre sans que l'autre y ramène : les pièges des donjons. */
+	public static void oneWay(ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+		if (level.getBlockEntity(from) instanceof MagicCircleBlockEntity c) {
+			c.linkOneWay(GlobalPos.of(level.dimension(), to));
 		}
 	}
 
@@ -217,8 +237,8 @@ public final class MagicCircles {
 	private static void teleport(ServerLevel level, MagicCircleBlockEntity circle, ServerPlayer player) {
 		GlobalPos target = circle.link().orElseThrow();
 		MagicCircleBlockEntity other = at(level.getServer(), target);
-		if (other == null || other.type() != CircleType.TELEPORT
-				|| !other.link().map(l -> l.pos().equals(circle.getBlockPos()) && l.dimension() == level.dimension()).orElse(false)) {
+		if (other == null || other.type() != CircleType.TELEPORT || !circle.oneWay()
+				&& !other.link().map(l -> l.pos().equals(circle.getBlockPos()) && l.dimension() == level.dimension()).orElse(false)) {
 			circle.link(null);
 			player.sendOverlayMessage(Component.translatable("circle.mushoku.link_lost").withStyle(ChatFormatting.RED));
 			return;
@@ -229,6 +249,9 @@ public final class MagicCircles {
 		Fx.shockwave(level, center(circle).add(0, 0.2, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		level.playSound(null, circle.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 0.8f);
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "teleport");
+		if (circle.oneWay()) {
+			player.sendOverlayMessage(Component.translatable("dungeon.mushoku.trap").withStyle(ChatFormatting.RED));
+		}
 		player.teleport(new TeleportTransition(to, arrival, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 		Fx.shockwave(to, arrival.add(0, 0.1, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		to.playSound(null, other.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 1.1f);

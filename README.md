@@ -19,6 +19,8 @@ La magie de *Mushoku Tensei* dans Minecraft **26.3** (Fabric, Java 25).
   mots-clés (une puissance invoquée, une école, une forme). Le grimoire montre en direct ce que les
   esprits y entendent. Un mot de fusion (« mêle », « unis ») combine deux écoles d'attaque comme le fait
   Rudeus : boue, vapeur, magma, tempête de feu, foudre, tempête de sable.
+- **Donjons** : de rares portails anciens ouvrent des labyrinthes de téléportation aléatoires, créés pour le
+  groupe puis effacés ; le gardien attend au plus profond.
 - **Avec Create (Create Fly)** : le moteur de mana, réglé comme le moteur créatif, tourne au mana du mage qui
   s'y est lié (ou d'une réserve de mana posée contre lui) ; plus il tourne vite, plus il consomme.
 - **Des sorts spectaculaires**, d'autant plus que le rang est haut : cercles magiques qui se dessinent

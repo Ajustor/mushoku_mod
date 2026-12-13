@@ -23,6 +23,12 @@ public final class MkAttachments {
 			.syncWith(ByteBufCodecs.fromCodec(com.ajustor.mushoku.race.Race.CODEC), AttachmentSyncPredicate.all())
 			.buildAndRegister(Mushoku.id("race"));
 
+	/** Le portail par lequel le joueur est entré dans un donjon : on l'y ramène en sortant. */
+	public static final AttachmentType<net.minecraft.core.GlobalPos> DUNGEON_RETURN = AttachmentRegistry.<net.minecraft.core.GlobalPos>builder()
+			.persistent(net.minecraft.core.GlobalPos.CODEC)
+			.copyOnDeath()
+			.buildAndRegister(Mushoku.id("dungeon_return"));
+
 	/** L'œil démoniaque de prévoyance, offert par Kishirika : pour toujours, même après la mort. */
 	public static final AttachmentType<Boolean> DEMON_EYE = AttachmentRegistry.<Boolean>builder()
 			.persistent(com.mojang.serialization.Codec.BOOL)

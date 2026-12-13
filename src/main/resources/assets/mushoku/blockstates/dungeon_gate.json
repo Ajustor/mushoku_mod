@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "rank=0": {
+      "model": "mushoku:block/dungeon_gate_beginner"
+    },
+    "rank=1": {
+      "model": "mushoku:block/dungeon_gate_intermediate"
+    },
+    "rank=2": {
+      "model": "mushoku:block/dungeon_gate_advanced"
+    },
+    "rank=3": {
+      "model": "mushoku:block/dungeon_gate_saint"
+    }
+  }
+}

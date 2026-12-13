@@ -38,6 +38,11 @@ repositories {
 	mavenLocal {
 		content { includeGroup("com.ajustor.hearthborn") }
 	}
+	// Fantasy (Nucleoid) : les dimensions temporaires des donjons.
+	exclusiveContent {
+		forRepository { maven("https://maven.nucleoid.xyz/") { name = "Nucleoid" } }
+		filter { includeGroup("xyz.nucleoid") }
+	}
 	// Create Fly (le portage Fabric de Create), pris sur Modrinth : seulement lui, rien d'autre de ce dépôt.
 	exclusiveContent {
 		forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
@@ -55,6 +60,11 @@ dependencies {
 	val vosk = "com.alphacephei:vosk:${property("vosk_version")}"
 	"clientImplementation"(vosk) { exclude(group = "net.java.dev.jna") }
 	include(vosk)
+
+	// Fantasy : les donjons sont des dimensions créées puis effacées à la volée. Embarqué dans le jar du mod.
+	val fantasy = "xyz.nucleoid:fantasy:${property("fantasy_version")}"
+	implementation(fantasy)
+	include(fantasy)
 
 	// Mod Menu n'est pas requis : son entrée (client/config/ModMenuIntegration) n'est chargée que s'il est là.
 	"clientCompileOnly"("com.terraformersmc:modmenu:${property("modmenu_version")}")
