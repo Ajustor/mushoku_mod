@@ -783,5 +783,7 @@
   "dungeon.mushoku.rank.beginner": "Beginner",
   "dungeon.mushoku.rank.intermediate": "Intermediate",
   "dungeon.mushoku.rank.advanced": "Advanced",
-  "dungeon.mushoku.rank.saint": "Saint"
+  "dungeon.mushoku.rank.saint": "Saint",
+  "movement.mushoku.cushion_no_mana": "Not enough mana: the air cushion gives way.",
+  "dungeon.mushoku.take_portal": "Here the stone does not take you back: leave through a portal."
 }

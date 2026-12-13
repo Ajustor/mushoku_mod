@@ -76,6 +76,10 @@ public final class MushokuClient implements ClientModInitializer {
 		earthPillar = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.earth_pillar", InputConstants.KEY_H, category));
 
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
+		EntityRendererRegistry.register(MkEntities.DUNGEON_PORTAL, NoopRenderer::new);
+		com.ajustor.mushoku.client.portal.PortalRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.View.TYPE,
+				(payload, context) -> com.ajustor.mushoku.client.portal.PortalViews.receive(payload.entity(), payload.snapshot()));
 		for (NovelCharacter c : NovelCharacter.values()) {
 			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
 			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
@@ -111,6 +115,7 @@ public final class MushokuClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(MushokuClient::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			com.ajustor.mushoku.client.portal.PortalViews.clear();
 			ChantController.end();
 			ChantController.checkRelease(false, false);
 			VoiceRecognizer.stop();

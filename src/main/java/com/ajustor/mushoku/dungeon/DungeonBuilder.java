@@ -101,6 +101,14 @@ public final class DungeonBuilder {
 		return origin(room).above();
 	}
 
+	/** Le passage du retour, dans la salle d'entrée : on y arrive en marchant vers le nord, vers la pierre du centre. */
+	public static final Direction PORTAL_FACING = Direction.NORTH;
+
+	/** Le milieu du bas du passage, dans la salle d'entrée. */
+	public static Vec3 portalAnchor() {
+		return Vec3.atBottomCenterOf(origin(0).offset(0, 1, 4));
+	}
+
 	/** Là où mènent les cercles piégés : un cercle muet, dans un coin de la salle d'entrée. */
 	public static BlockPos landing() {
 		return origin(0).offset(-5, 1, -5);
@@ -255,6 +263,10 @@ public final class DungeonBuilder {
 			if (room.kind() == DungeonLayout.Kind.ENTRANCE) {
 				BlockPos l = landing();
 				keep(l.getX() - o.getX(), l.getZ() - o.getZ(), 2);
+				// Le passage du retour, et la vue qu'on a de lui.
+				keep(-2, 4, 2);
+				keep(2, 4, 2);
+				keep(0, 6, 2);
 			}
 		}
 

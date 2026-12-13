@@ -58,6 +58,16 @@ public enum DungeonRank {
 		return pack;
 	}
 
+	/** La couleur du rang : celle des runes du portail et de son passage. */
+	public int color() {
+		return switch (this) {
+			case BEGINNER -> 0x7FFFAA;
+			case INTERMEDIATE -> 0x7FE0FF;
+			case ADVANCED -> 0xC896FF;
+			case SAINT -> 0xFFD76E;
+		};
+	}
+
 	public String id() {
 		return name().toLowerCase();
 	}
