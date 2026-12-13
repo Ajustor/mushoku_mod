@@ -72,14 +72,16 @@ public class BeastsTest implements FabricClientGameTest {
 			server.runCommand("kill @e[type=!player]");
 			context.waitTicks(5);
 
-			// La meute : frapper un coyote, c'est les avoir tous sur le dos.
+			// La meute : frapper un coyote, c'est les avoir tous sur le dos. Le joueur arrive d'abord, pour que
+			// la meute apparaisse dans une zone déjà chargée (sinon l'appel ne trouve pas encore les autres).
+			server.runCommand("tp @a 102 -60 0");
+			server.runCommand("gamemode survival @a");
+			context.waitTicks(20);
 			server.runOnServer(s -> {
 				for (int i = 0; i < 4; i++) {
 					spawn(s, Beast.PAX_COYOTE, 100 + i * 2, 6, true);
 				}
 			});
-			server.runCommand("tp @a 102 -60 0");
-			server.runCommand("gamemode survival @a");
 			context.waitTicks(5);
 			server.runOnServer(s -> {
 				BeastEntity first = all(s, Beast.PAX_COYOTE).getFirst();
