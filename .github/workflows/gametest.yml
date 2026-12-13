@@ -1,6 +1,7 @@
 # Les scènes en jeu (./gradlew runClientGameTest) : le jeu tourne pour de vrai sous un écran virtuel,
 # chaque scène joue ses vérifications et prend ses captures. Lancées sur les pull requests qui touchent
-# au jeu, ou à la demande. Les captures sont publiées en artefact, même quand une scène échoue.
+# au jeu, ou à la demande. Les captures ne sont pas publiées (pas
+# d'artefact) : elles se regardent en lançant les tests en local.
 name: gametest
 on:
   pull_request:
@@ -35,10 +36,3 @@ jobs:
           # En 26.3, la fenêtre passe par SDL3, qui veut un tampon sRGB : ceux d'EGL (Mesa) en ont, pas ceux de GLX.
           SDL_VIDEO_FORCE_EGL: '1'
         run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
-      - name: upload the screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: gametest-screenshots-${{ github.sha }}
-          path: build/run/clientGameTest/screenshots
-          if-no-files-found: warn

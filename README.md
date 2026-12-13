@@ -100,9 +100,9 @@ doit avoir duré au moins la moitié de sa durée normale.
 
 ### CI (`.github/`)
 
-- `build` (pull requests, push sur `main`) : compilation, tests unitaires, jar en artefact.
+- `build` (pull requests, push sur `main`) : compilation et tests unitaires.
 - `gametest` (pull requests qui touchent `src/`, ou à la demande) : les scènes en jeu sous un écran
-  virtuel, captures en artefact.
+  virtuel.
 - `release` (tag `vX.Y.Z`, égal à `mod_version` sans `-dev`) : release GitHub avec le jar.
 - `contributors` : chaque commit doit être d'Ajustor (auteur et committer), sans co-auteur.
 - Hearthborn n'étant pas sur un Maven public, la CI le publie dans son Maven local depuis son dépôt, au tag

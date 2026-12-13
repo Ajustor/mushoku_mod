@@ -1,6 +1,6 @@
 # Build à chaque pull request et à chaque push sur main : compilation, tests unitaires (parseur
-# d'incantations, lecture des esprits, fiche des sorts, roue, traités), puis le jar en artefact. Les
-# scènes en jeu sont dans gametest.yml.
+# d'incantations, lecture des esprits, fiche des sorts, roue, traités), sans artefact (le jar
+# publié est celui des releases). Les scènes en jeu sont dans gametest.yml.
 name: build
 on:
   pull_request:
@@ -26,10 +26,3 @@ jobs:
       - uses: ./.github/actions/hearthborn
       - run: chmod +x ./gradlew
       - run: ./gradlew build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mushoku-${{ github.sha }}
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
-          if-no-files-found: error
