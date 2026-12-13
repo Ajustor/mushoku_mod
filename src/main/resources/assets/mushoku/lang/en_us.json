@@ -730,5 +730,7 @@
   "race.mushoku.dwarf_superd": "Dwarf-Superd",
   "race.mushoku.beastfolk_migurd": "Beastfolk-Migurd",
   "race.mushoku.beastfolk_superd": "Beastfolk-Superd",
-  "race.mushoku.migurd_superd": "Migurd-Superd"
+  "race.mushoku.migurd_superd": "Migurd-Superd",
+  "companion.mushoku.bond": "Bond with %s: %s/%s",
+  "companion.mushoku.not_yet": "Not yet... we need to travel and fight together more (bond %s/%s)."
 }

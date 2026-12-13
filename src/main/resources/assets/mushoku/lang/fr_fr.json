@@ -730,5 +730,7 @@
   "race.mushoku.dwarf_superd": "Nain-Superd",
   "race.mushoku.beastfolk_migurd": "Homme-bête-Migurd",
   "race.mushoku.beastfolk_superd": "Homme-bête-Superd",
-  "race.mushoku.migurd_superd": "Migurd-Superd"
+  "race.mushoku.migurd_superd": "Migurd-Superd",
+  "companion.mushoku.bond": "Lien avec %s : %s/%s",
+  "companion.mushoku.not_yet": "Pas encore... il faut voyager et combattre ensemble davantage (lien %s/%s)."
 }

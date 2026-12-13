@@ -44,6 +44,18 @@ au rang avancé, il porte le mage dans les airs tant que son mana tient (le mana
 
 Les **bâtons** (apprenti, mage, saint) et la **baguette** renforcent les sorts et en réduisent le coût.
 
+### Compagnons et Hearthborn
+
+Accroupi, clic droit sur un compagnon (Paul, Roxy, Ghislaine, Ruijerd, Eris, Sylphie, Aisha) : il vous
+suit. Le **lien** avec lui (0 à 100) grandit en voyageant côte à côte (un point par minute) et en
+combattant ensemble (deux points par ennemi vaincu) ; il s'affiche quand on lui dit d'attendre ou de suivre.
+
+Avec [Hearthborn](https://github.com/Ajustor/Hearthborn) 0.2 ou plus (facultatif), les compagnons
+adultes (pas Aisha ni Norn) acceptent, avec les objets de Hearthborn, de fréquenter celui qui les a
+recrutés à 30 de lien, de se fiancer à 60, de se marier et d'avoir un enfant à 80. Ils gardent leur
+apparence du roman ; leur race et leurs couleurs sont fixées dans leur génome, pour que leurs enfants
+leur ressemblent (un enfant de Roxy et d'un humain est à moitié migurd).
+
 ### La voix
 
 Dans le grimoire, « Voix : activée » télécharge une fois le petit modèle [Vosk](https://alphacephei.com/vosk)

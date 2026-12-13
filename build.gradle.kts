@@ -56,6 +56,11 @@ dependencies {
 
 	// Hearthborn n'est pas requis : son plugin (compat/hearthborn) n'est appelé que s'il est là.
 	compileOnly("com.ajustor.hearthborn:hearthborn:${property("hearthborn_version")}")
+	"gametestCompileOnly"("com.ajustor.hearthborn:hearthborn:${property("hearthborn_version")}")
+	// -PmushokuHearthborn : les tests en jeu se jouent avec Hearthborn installé (CompanionBondTest va plus loin).
+	if (project.hasProperty("mushokuHearthborn")) {
+		"gametestRuntimeOnly"("com.ajustor.hearthborn:hearthborn:${property("hearthborn_version")}")
+	}
 
 	testImplementation(platform("org.junit:junit-bom:5.13.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")

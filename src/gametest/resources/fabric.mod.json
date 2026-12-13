@@ -23,7 +23,8 @@
       "com.ajustor.mushoku.gametest.GuildTest",
       "com.ajustor.mushoku.gametest.DemonContinentTour",
       "com.ajustor.mushoku.gametest.CharacterFeatures",
-      "com.ajustor.mushoku.gametest.CharacterScreenshots"
+      "com.ajustor.mushoku.gametest.CharacterScreenshots",
+      "com.ajustor.mushoku.gametest.CompanionBondTest"
     ]
   },
   "depends": {
