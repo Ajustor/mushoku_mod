@@ -16,6 +16,7 @@
       "translate": "advancements.mushoku.demon_eye.description"
     },
     "frame": "challenge",
+    "hidden": true,
     "show_toast": true,
     "announce_to_chat": true
   },
