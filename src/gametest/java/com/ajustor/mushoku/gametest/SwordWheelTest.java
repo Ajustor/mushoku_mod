@@ -166,6 +166,26 @@ public class SwordWheelTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> player(s).getAttachedOrElse(MkAttachments.WHEEL, List.of()).size()) == Wheel.SLOTS,
 					"La roue vide du bout est restée");
 
+			// Le terrain : épargné, un cratère de terre ne creuse rien ; abîmé, il creuse.
+			server.runCommand("fill 20 -63 20 30 -58 30 minecraft:stone");
+			context.waitTicks(2);
+			server.runOnServer(s -> {
+				player(s).setAttached(MkAttachments.SPARE_TERRAIN, true);
+				com.ajustor.mushoku.world.Terrain.crater(s.overworld(), new net.minecraft.world.phys.Vec3(25.5, -58.5, 25.5), 3,
+						com.ajustor.mushoku.magic.Element.EARTH, player(s));
+			});
+			context.waitTicks(40);
+			check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(25, -59, 25))
+					.is(net.minecraft.world.level.block.Blocks.STONE)), "Le terrain épargné a été creusé");
+			server.runOnServer(s -> {
+				player(s).setAttached(MkAttachments.SPARE_TERRAIN, false);
+				com.ajustor.mushoku.world.Terrain.crater(s.overworld(), new net.minecraft.world.phys.Vec3(25.5, -58.5, 25.5), 3,
+						com.ajustor.mushoku.magic.Element.EARTH, player(s));
+			});
+			context.waitTicks(40);
+			check(server.computeOnServer(s -> !s.overworld().getBlockState(new net.minecraft.core.BlockPos(25, -59, 25))
+					.is(net.minecraft.world.level.block.Blocks.STONE)), "Le cratère n'a rien creusé");
+
 			// Tout survit à la mort.
 			server.runCommand("kill @a");
 			context.waitTicks(20);

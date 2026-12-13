@@ -71,6 +71,18 @@ public final class MkNetwork {
 		}
 	}
 
+	/** Le joueur choisit si ses sorts abîment le terrain ({@code spare} : ils l'épargnent). */
+	public record SpareTerrain(boolean spare) implements CustomPacketPayload {
+		public static final Type<SpareTerrain> TYPE = new Type<>(Mushoku.id("spare_terrain"));
+		public static final StreamCodec<FriendlyByteBuf, SpareTerrain> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, SpareTerrain::spare,
+				SpareTerrain::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Le joueur dresse un pilier de terre sous ses pieds (il faut maîtriser la terre). */
 	public record RaisePillar() implements CustomPacketPayload {
 		public static final Type<RaisePillar> TYPE = new Type<>(Mushoku.id("raise_pillar"));
@@ -352,6 +364,13 @@ public final class MkNetwork {
 		});
 		PayloadTypeRegistry.clientboundPlay().register(OpenRaceScreen.TYPE, OpenRaceScreen.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenGuild.TYPE, OpenGuild.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SpareTerrain.TYPE, SpareTerrain.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(SpareTerrain.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			player.setAttached(com.ajustor.mushoku.registry.MkAttachments.SPARE_TERRAIN, payload.spare());
+			player.sendOverlayMessage(Component.translatable(payload.spare() ? "terrain.mushoku.spared" : "terrain.mushoku.damaged")
+					.withStyle(payload.spare() ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GOLD));
+		});
 		PayloadTypeRegistry.serverboundPlay().register(GuildAction.TYPE, GuildAction.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(GuildAction.TYPE,
 				(payload, context) -> com.ajustor.mushoku.guild.Guild.act(context.player(), payload.action(), payload.quest()));

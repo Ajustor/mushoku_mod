@@ -82,6 +82,13 @@ public final class MkAttachments {
 	 * Le vol que le vent maîtrisé donne au joueur (et non le créatif ou un autre mod) : gardé, pour le
 	 * lui retirer à coup sûr s'il n'y a plus droit, même après un arrêt brutal du serveur.
 	 */
+	/** Vrai si le joueur épargne le terrain : ses sorts ne creusent ni ne brûlent plus rien pour de bon. */
+	public static final AttachmentType<Boolean> SPARE_TERRAIN = AttachmentRegistry.<Boolean>builder()
+			.persistent(com.mojang.serialization.Codec.BOOL)
+			.copyOnDeath()
+			.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly())
+			.buildAndRegister(Mushoku.id("spare_terrain"));
+
 	public static final AttachmentType<Boolean> WIND_FLIGHT = AttachmentRegistry.<Boolean>builder()
 			.persistent(com.mojang.serialization.Codec.BOOL)
 			.copyOnDeath()
