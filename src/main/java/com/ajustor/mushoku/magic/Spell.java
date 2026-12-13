@@ -11,9 +11,20 @@ import net.minecraft.network.chat.Component;
  * @param cooldown   ticks avant de pouvoir relancer ce sort
  * @param chantTicks durée d'une récitation à voix normale
  * @param customName nom donné par le joueur, ou {@code null} pour un sort du roman
+ * @param secondary  l'école mêlée à {@code element}, ou {@code null}
  */
 public record Spell(String id, Element element, SpellRank rank, SpellForm form, int power, float manaCost, int cooldown,
-		int chantTicks, String customName) {
+		int chantTicks, String customName, Element secondary) {
+	public Spell(String id, Element element, SpellRank rank, SpellForm form, int power, float manaCost, int cooldown,
+			int chantTicks, String customName) {
+		this(id, element, rank, form, power, manaCost, cooldown, chantTicks, customName, null);
+	}
+
+	/** La combinaison de deux écoles (un sort créé avec un mot de fusion), ou {@code null}. */
+	public Fusion fusion() {
+		return Fusion.of(element, secondary);
+	}
+
 	public boolean custom() {
 		return customName != null;
 	}

@@ -139,6 +139,24 @@ public final class SpellStats {
 		return num(ticks / 20.0);
 	}
 
+	/**
+	 * La fiche d'un sort combiné : celle de l'école principale, avec ce que la seconde ajoute (la foudre
+	 * et la vapeur frappent plus fort ; toutes laissent leur effet).
+	 */
+	public static Sheet sheet(Element element, SpellForm form, int power, Element secondary) {
+		Sheet base = sheet(element, form, power);
+		Fusion fusion = Fusion.of(element, secondary);
+		if (fusion == null || !IncantationParser.FUSION_FORMS.contains(form)) {
+			return base;
+		}
+		List<Component> details = new ArrayList<>();
+		details.add(Component.translatable("sheet.mushoku.detail.fusion", fusion.displayName().copy().withColor(fusion.color()),
+				fusion.description()));
+		details.addAll(base.details());
+		float value = Float.isNaN(base.value()) ? base.value() : base.value() * (1 + fusion.bonusFactor());
+		return new Sheet(base.effect(), value, base.valueLabel(), base.target(), details);
+	}
+
 	public static Sheet sheet(Element element, SpellForm form, int power) {
 		List<Component> details = new ArrayList<>();
 		return switch (form) {

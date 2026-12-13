@@ -181,7 +181,7 @@ public record MagicData(Race race, boolean raceChosen, float mana, float maxMana
 		List<CustomSpell> customs = new ArrayList<>(customSpells);
 		String id = "custom_" + nextCustomId;
 		customs.add(new CustomSpell(id, spell.name(), spell.incantation(), spell.element(), spell.form(), spell.power(),
-				spell.manaCost(), spell.words()));
+				spell.manaCost(), spell.words(), spell.secondary()));
 		return new MagicData(race, raceChosen, mana, maxMana, mastery, learned, customs, selected, silentAptitude,
 				nextCustomId + 1);
 	}
@@ -195,7 +195,7 @@ public record MagicData(Race race, boolean raceChosen, float mana, float maxMana
 		List<CustomSpell> customs = new ArrayList<>(customSpells);
 		String id = "custom_" + nextCustomId;
 		customs.add(new CustomSpell(id, parsed.name().isEmpty() ? name : parsed.name(), incantation, parsed.element(),
-				parsed.form(), parsed.power(), parsed.manaCost(), parsed.words()));
+				parsed.form(), parsed.power(), parsed.manaCost(), parsed.words(), java.util.Optional.ofNullable(parsed.secondary())));
 		return new MagicData(race, raceChosen, mana, maxMana, mastery, learned, customs, id, silentAptitude,
 				nextCustomId + 1);
 	}

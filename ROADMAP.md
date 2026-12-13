@@ -235,13 +235,30 @@
 - « Ce qu'il faut savoir » : places, traités, rang de l'école (`SpellCreation`, la même vérification que le
   serveur).
 
+### Combiner deux écoles, comme Rudeus (`magic/Fusion`)
+- Un mot de fusion (« mêle », « unis », « fusion », *fuse*, *mix*…) lie la seconde école d'attaque nommée à la
+  première : l'école la plus nommée garde la forme et les dégâts, l'autre ajoute son effet à chaque coup et
+  marque le terrain à l'impact. Sans mot de fusion, rien ne change (la seconde école est écartée, avec un
+  indice) : aucune incantation du roman n'en contient.
+- Les six paires : eau + terre = Boue (englue, bourbier), eau + feu = Vapeur (ébouillante, aveugle), feu +
+  terre = Magma (enflamme, sol en magma), feu + vent = Tempête de feu (brûle longtemps, projette), eau + vent
+  = Foudre (un éclair par cible, comme Cumulonimbus), terre + vent = Tempête de sable (aveugle, repousse).
+- Seules les formes qui frappent se combinent (boule, lance, pluie, explosion) ; un mur ou un bouclier garde
+  une école. Une combinaison coûte une fois et demie le mana, et demande le traité et le rang du sort dans
+  les deux écoles. Elle est gardée avec le sort (`CustomSpell.secondary`, absente des anciennes sauvegardes)
+  et passe par les parchemins.
+- À l'écran : les mots de fusion en violet, une ligne « Fusion » dans la lecture, la fiche aux deux couleurs.
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
 ### Tests
 - Vérification en jeu : `./gradlew runClientGameTest`.
   - `SpellCreatorScreenTest` : captures de l'écran de création (mot écarté, soin, incantation incomplète,
-    sort simple) et bouton « Créer » actif seulement quand le serveur accepterait.
+    sort simple, combinaison suggérée, verrouillée puis permise) et bouton « Créer » actif seulement quand
+    le serveur accepterait.
+  - `FusionCastTest` : une explosion d'eau mêlée de terre englue (l'eau seule non), une boule de terre mêlée
+    de vent aveugle.
   - `ElementalMovementTest` : pilier refusé puis dressé, chute amortie par le vent (et pas avant), vol
     accordé, payé, retiré sans mana et rendu avec le mana, créatif intact.
   - `StructuresTest` : les trois lieux, les sorts de rang Saint, l'écran des progrès.

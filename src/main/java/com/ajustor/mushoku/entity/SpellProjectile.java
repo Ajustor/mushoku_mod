@@ -1,5 +1,7 @@
 package com.ajustor.mushoku.entity;
 
+import com.ajustor.mushoku.magic.Fusion;
+
 import com.ajustor.mushoku.particle.MkParticles;
 import com.ajustor.mushoku.magic.Element;
 import com.ajustor.mushoku.magic.SpellEffects;
@@ -34,6 +36,9 @@ public class SpellProjectile extends ThrowableProjectile {
 			EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> POWER = SynchedEntityData.defineId(SpellProjectile.class,
 			EntityDataSerializers.FLOAT);
+	/** La combinaison qu'il porte (ordinal de {@link Fusion}), ou -1. */
+	private static final EntityDataAccessor<Integer> FUSION = SynchedEntityData.defineId(SpellProjectile.class,
+			EntityDataSerializers.INT);
 	/** Un projectile qui n'a rien touché se dissipe au bout de ce temps. */
 	private static final int LIFETIME = 100;
 
@@ -64,6 +69,7 @@ public class SpellProjectile extends ThrowableProjectile {
 		builder.define(ELEMENT, 0);
 		builder.define(FORM, 0);
 		builder.define(POWER, 1f);
+		builder.define(FUSION, -1);
 	}
 
 	public Element element() {
@@ -72,6 +78,17 @@ public class SpellProjectile extends ThrowableProjectile {
 
 	public SpellForm form() {
 		return SpellForm.values()[Mth.clamp(entityData.get(FORM), 0, SpellForm.values().length - 1)];
+	}
+
+	/** Le projectile porte une combinaison de deux écoles (rien si {@code fusion} est {@code null}). */
+	public SpellProjectile fuse(Fusion fusion) {
+		entityData.set(FUSION, fusion == null ? -1 : fusion.ordinal());
+		return this;
+	}
+
+	public Fusion fusion() {
+		int i = entityData.get(FUSION);
+		return i >= 0 && i < Fusion.values().length ? Fusion.values()[i] : null;
 	}
 
 	/** Fait de ce projectile un perceur : il traverse les créatures et creuse {@code depth} blocs de roche. */
@@ -153,6 +170,16 @@ public class SpellProjectile extends ThrowableProjectile {
 		}
 		if (random.nextInt(3) == 0) {
 			level().addParticle(SpellVisuals.accent(element), getX(), getY(), getZ(), 0, 0, 0);
+		}
+		Fusion fusion = fusion();
+		if (fusion != null) {
+			// La seconde école s'enroule autour de la première.
+			for (int i = 0; i < 3; i++) {
+				double a = tickCount * 0.9 + i * Mth.TWO_PI / 3;
+				double r = size * 2 + 0.15;
+				level().addParticle(fusion.trail(), getX() + Math.cos(a) * r, getY() + Math.sin(a) * r, getZ() + Math.sin(a) * r * 0.5,
+						-motion.x * 0.05, -motion.y * 0.05, -motion.z * 0.05);
+			}
 		}
 		if (form() == SpellForm.BALL && element == Element.WATER) {
 			// La boule d'eau ruisselle en vol : des gouttes s'en détachent et tombent.
@@ -236,6 +263,7 @@ public class SpellProjectile extends ThrowableProjectile {
 		output.putInt("form", entityData.get(FORM));
 		output.putFloat("power", power());
 		output.putFloat("damage", damage);
+		output.putInt("fusion", entityData.get(FUSION));
 	}
 
 	@Override
@@ -245,5 +273,6 @@ public class SpellProjectile extends ThrowableProjectile {
 		entityData.set(FORM, input.getIntOr("form", 0));
 		entityData.set(POWER, input.getFloatOr("power", 1f));
 		damage = input.getFloatOr("damage", 4f);
+		entityData.set(FUSION, input.getIntOr("fusion", -1));
 	}
 }

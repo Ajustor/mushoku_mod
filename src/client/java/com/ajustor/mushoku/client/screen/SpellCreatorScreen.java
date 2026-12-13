@@ -43,6 +43,7 @@ public class SpellCreatorScreen extends Screen {
 	private static final int INVOCATION_FG = 0xFFFFD35C, INVOCATION_BG = 0xFF4A3A12;
 	private static final int FORM_FG = 0xFF8CC8FF, FORM_BG = 0xFF1E2E40;
 	private static final int POWER_FG = 0xFFF0C060, POWER_BG = 0xFF3A2E10;
+	private static final int FUSION_FG = 0xFFE0A0FF, FUSION_BG = 0xFF3A1E48;
 	private static final int DROPPED_FG = 0xFF9A8AA8, DROPPED_BG = 0xFF2A2230;
 	private static final int PLAIN_FG = 0xFFE0E0E0;
 
@@ -214,6 +215,7 @@ public class SpellCreatorScreen extends Screen {
 			case ELEMENT -> new int[] {word.element().color(), darken(word.element().color())};
 			case FORM -> new int[] {FORM_FG, FORM_BG};
 			case AMPLIFIER, DIMINISHER -> new int[] {POWER_FG, POWER_BG};
+			case FUSION -> new int[] {FUSION_FG, FUSION_BG};
 			case NONE -> new int[] {PLAIN_FG, 0};
 		};
 	}
@@ -230,6 +232,7 @@ public class SpellCreatorScreen extends Screen {
 				{"create.mushoku.legend.school", Element.FIRE.color(), darken(Element.FIRE.color())},
 				{"create.mushoku.legend.form", FORM_FG, FORM_BG},
 				{"create.mushoku.legend.power", POWER_FG, POWER_BG},
+				{"create.mushoku.legend.fusion", FUSION_FG, FUSION_BG},
 				{"create.mushoku.legend.dropped", DROPPED_FG, DROPPED_BG}};
 		int x = left;
 		for (Object[] item : items) {
@@ -315,6 +318,14 @@ public class SpellCreatorScreen extends Screen {
 		} else {
 			rows.add(new Row(Mark.BAD, label("school"), Component.translatable("create.mushoku.error.no_element")));
 		}
+		// La combinaison : la seconde école, liée par un mot de fusion.
+		if (r.fusion() != null) {
+			var fusion = r.fusion();
+			rows.add(new Row(Mark.OK, label("fusion"), Component.translatable("create.mushoku.read.fusion",
+					fusion.displayName().copy().withColor(fusion.color()), r.element().displayName(),
+					r.secondary().displayName().copy().withColor(r.secondary().color()),
+					quoted(r.secondaryWords().stream().distinct().toList()), quoted(r.fusionWords()), fusion.description())));
+		}
 		// La forme.
 		if (r.form() != null) {
 			Component form = formName(r.form());
@@ -373,6 +384,12 @@ public class SpellCreatorScreen extends Screen {
 					note.element().displayName(), formName(note.form()));
 			case SHIELD_TO_WALL -> Component.translatable("create.mushoku.note.shield_to_wall", note.element().displayName());
 			case POWER_CLAMPED -> Component.translatable("create.mushoku.note.power_clamped", note.count());
+			case FUSION_HINT -> Component.translatable("create.mushoku.note.fusion_hint", quoted(note.words()),
+					note.element().displayName().copy().withColor(note.element().color()), reading.element().displayName(),
+					com.ajustor.mushoku.magic.Fusion.of(reading.element(), note.element()).displayName());
+			case FUSION_ALONE -> Component.translatable("create.mushoku.note.fusion_alone", quoted(note.words()));
+			case FUSION_FORM -> Component.translatable("create.mushoku.note.fusion_form", quoted(note.words()),
+					note.element().displayName().copy().withColor(note.element().color()), formName(note.form()));
 		};
 	}
 
@@ -396,11 +413,16 @@ public class SpellCreatorScreen extends Screen {
 		Element element = r.element();
 		SpellForm form = r.form();
 		int power = r.power();
-		SpellStats.Sheet sheet = SpellStats.sheet(element, form, power);
+		Element secondary = r.secondary();
+		SpellStats.Sheet sheet = SpellStats.sheet(element, form, power, secondary);
 		String spellName = IncantationParser.name(name.getValue(), incantation.getValue());
 		int words = Math.max(r.wordCount(), 1);
 		float cost = IncantationParser.cost(form, power, Math.clamp(r.wordCount(), IncantationParser.MIN_WORDS, IncantationParser.MAX_WORDS));
-		var spell = new CustomSpell("preview", spellName, "", element, form, power, cost, words).toSpell();
+		if (secondary != null) {
+			cost = Math.round(cost * IncantationParser.FUSION_COST);
+		}
+		var spell = new CustomSpell("preview", spellName, "", element, form, power, cost, words,
+				java.util.Optional.ofNullable(secondary)).toSpell();
 
 		// Ce que la fiche contient, mesuré d'abord pour dessiner son cadre.
 		Component badge = sheet.effect().displayName();
@@ -421,7 +443,7 @@ public class SpellCreatorScreen extends Screen {
 
 		graphics.fill(x, top, x + w, top + h, PANEL);
 		graphics.outline(x, top, w, h, element.color());
-		graphics.outline(x + 1, top + 1, w - 2, h - 2, element.color());
+		graphics.outline(x + 1, top + 1, w - 2, h - 2, secondary != null ? secondary.color() : element.color());
 		int y = top + 6;
 		// Nom et badge.
 		String shown = spellName.isEmpty() ? "…" : spellName;
@@ -430,8 +452,11 @@ public class SpellCreatorScreen extends Screen {
 		graphics.fill(x + w - 5 - badgeWidth, y - 2, x + w - 5, y + LINE, sheet.effect().color());
 		graphics.text(font, badge, x + w - 5 - badgeWidth + 4, y, 0xFFFFFFFF, false);
 		y += LINE + 2;
+		Component school = secondary != null
+				? Component.translatable("create.mushoku.sheet.fused_school", element.displayName(), secondary.displayName())
+				: element.displayName();
 		Component sub = element.attack()
-				? Component.translatable("create.mushoku.sheet.school", element.displayName(), formName(form), spell.rank().displayName())
+				? Component.translatable("create.mushoku.sheet.school", school, formName(form), spell.rank().displayName())
 				: Component.translatable("create.mushoku.sheet.school_support", element.displayName(), spell.rank().displayName());
 		graphics.text(font, font.plainSubstrByWidth(sub.getString(), w - 10), x + 5, y, MUTED, false);
 		y += LINE + 4;
@@ -486,7 +511,7 @@ public class SpellCreatorScreen extends Screen {
 		graphics.enableScissor(x, top, x + w, bottom);
 		graphics.text(font, Component.translatable("create.mushoku.requirements"), x, top, GOLD, false);
 		int y = top + LINE + 3;
-		List<SpellCreation.Check> checks = new ArrayList<>(SpellCreation.checks(minecraft.player, r.element(), r.power()));
+		List<SpellCreation.Check> checks = new ArrayList<>(SpellCreation.checks(minecraft.player, r.element(), r.power(), r.secondary()));
 		if (checks.stream().allMatch(SpellCreation.Check::ok)) {
 			checks = new ArrayList<>(List.of(new SpellCreation.Check(Component.translatable("create.mushoku.check.all_ok",
 					com.ajustor.mushoku.magic.MagicState.get(minecraft.player).customSpells().size(), com.ajustor.mushoku.magic.MagicData.MAX_CUSTOM_SPELLS), true)));

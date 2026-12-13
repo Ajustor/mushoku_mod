@@ -154,6 +154,9 @@ public class GrimoireScreen extends Screen {
 				graphics.fill(x0 - 2, y - 2, x0 + LIST_W, y + ROW - 2, spell.equals(shown) ? 0x60FFD35C : 0x30FFFFFF);
 			}
 			graphics.fill(x0, y + 2, x0 + 4, y + 6, spell.element().color());
+			if (spell.secondary() != null) {
+				graphics.fill(x0, y + 4, x0 + 4, y + 6, spell.secondary().color());
+			}
 			String name = font.plainSubstrByWidth(spell.displayName().getString(), LIST_W - 22);
 			graphics.text(font, name, x0 + 8, y, spell.id().equals(data.selected()) ? 0xFFFFD35C : INK, false);
 			if (data.mastery(spell.id()) >= MagicData.SILENT_THRESHOLD) {
@@ -168,7 +171,9 @@ public class GrimoireScreen extends Screen {
 	private void details(GuiGraphicsExtractor graphics, MagicData data, Spell spell, int x, int y) {
 		int w = 258;
 		graphics.text(font, spell.displayName().copy().withColor(spell.element().color()), x, y, 0xFFFFFFFF, false);
-		graphics.text(font, Component.translatable("grimoire.mushoku.school", spell.element().displayName(),
+		graphics.text(font, Component.translatable("grimoire.mushoku.school", spell.secondary() != null
+				? Component.translatable("create.mushoku.sheet.fused_school", spell.element().displayName(), spell.secondary().displayName())
+				: spell.element().displayName(),
 				spell.rank().displayName()), x, y + 11, DIM, false);
 		graphics.text(font, Component.translatable("grimoire.mushoku.cost", Math.round(spell.manaCost()),
 				String.format("%.1f", spell.cooldown() / 20f)), x, y + 21, 0xFF7FB2FF, false);

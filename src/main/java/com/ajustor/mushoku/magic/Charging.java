@@ -256,7 +256,8 @@ public final class Charging {
 		boolean lance = spell.form() == SpellForm.LANCE;
 		float power = spell.power() * multiplier;
 		float damage = SpellStats.projectileDamage(spell.element(), spell.form(), spell.power()) * multiplier;
-		SpellProjectile shot = new SpellProjectile(level, player, spell.element(), spell.form(), power * c, damage * c);
+		SpellProjectile shot = new SpellProjectile(level, player, spell.element(), spell.form(), power * c, damage * c)
+				.fuse(spell.fusion());
 		shot.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, (lance ? 3.2f : 1.6f) * speedUp(c), lance ? 0.2f : 0.8f);
 		level.addFreshEntity(shot);
 		if (spell.element() == Element.WIND) {
@@ -335,7 +336,8 @@ public final class Charging {
 				status(player, -1, 0, Element.WATER);
 				float c = charge[0];
 				float damage = SpellStats.projectileDamage(Element.WATER, SpellForm.BALL, spell.power()) * hold.multiplier;
-				SpellProjectile ball = new SpellProjectile(level, player, Element.WATER, SpellForm.BALL, power * c, damage * c);
+				SpellProjectile ball = new SpellProjectile(level, player, Element.WATER, SpellForm.BALL, power * c, damage * c)
+						.fuse(spell.fusion());
 				ball.setPos(at.x, at.y, at.z);
 				ball.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.6f * speedUp(c), 0.5f);
 				level.addFreshEntity(ball);
@@ -515,7 +517,8 @@ public final class Charging {
 			float size, List<Display.BlockDisplay> parts) {
 		float power = spell.power() * multiplier;
 		float damage = SpellStats.projectileDamage(Element.EARTH, SpellForm.LANCE, spell.power()) * multiplier;
-		SpellProjectile bullet = new SpellProjectile(level, player, Element.EARTH, SpellForm.LANCE, power * c, damage * c);
+		SpellProjectile bullet = new SpellProjectile(level, player, Element.EARTH, SpellForm.LANCE, power * c, damage * c)
+				.fuse(spell.fusion());
 		// Il s'enfonce dans la roche d'autant plus profond qu'il était chargé.
 		// Plus l'obus est dense, plus le tunnel qu'il arrache est large.
 		bullet.drill(6 + c * 4, Math.min(8f, 0.7f + size * 0.3f + 0.45f * (float) Math.sqrt(c)));

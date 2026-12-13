@@ -36,16 +36,25 @@ public final class SpellCreation {
 
 	/** Toutes les conditions, dans l'ordre où le serveur les vérifie. */
 	public static List<Check> checks(Player player, Element element, int power) {
+		return checks(player, element, power, null);
+	}
+
+	/** Pour un sort combiné, il faut connaître les deux écoles au rang du sort. */
+	public static List<Check> checks(Player player, Element element, int power, Element secondary) {
 		MagicData data = MagicState.get(player);
 		List<Check> checks = new ArrayList<>();
 		checks.add(new Check(Component.translatable("create.mushoku.check.room", data.customSpells().size(),
 				MagicData.MAX_CUSTOM_SPELLS), roomLeft(data)));
-		for (Theory theory : Theory.needed(element, power)) {
+		for (Theory theory : Theory.needed(element, power, secondary)) {
 			checks.add(new Check(Component.translatable("create.mushoku.check.theory", theory.title()),
 					Theory.knows(player, theory)));
 		}
 		checks.add(new Check(Component.translatable("create.mushoku.check.rank", neededRank(power).displayName(),
 				element.displayName()), skilled(player, data, element, power)));
+		if (secondary != null) {
+			checks.add(new Check(Component.translatable("create.mushoku.check.rank", neededRank(power).displayName(),
+					secondary.displayName()), skilled(player, data, secondary, power)));
+		}
 		return checks;
 	}
 
@@ -61,6 +70,10 @@ public final class SpellCreation {
 		}
 		if (!skilled(player, data, spell.element(), spell.power())) {
 			return Optional.of(Component.translatable("create.mushoku.error.not_skilled", spell.element().displayName(),
+					neededRank(spell.power()).displayName()));
+		}
+		if (spell.secondary() != null && !skilled(player, data, spell.secondary(), spell.power())) {
+			return Optional.of(Component.translatable("create.mushoku.error.not_skilled", spell.secondary().displayName(),
 					neededRank(spell.power()).displayName()));
 		}
 		return Optional.empty();

@@ -96,7 +96,7 @@ public final class SpellEffects {
 				if (spell.id().equals("mist")) {
 					mist(level, player, power);
 				} else {
-					rain(level, player, element, power, multiplier);
+					rain(level, player, element, power, multiplier, spell.fusion());
 				}
 			}
 			case BURST -> {
@@ -105,7 +105,7 @@ public final class SpellEffects {
 				} else if (spell.id().equals("frost_nova")) {
 					frostNova(level, player, power, multiplier);
 				} else {
-					burst(level, player, element, power, multiplier);
+					burst(level, player, element, power, multiplier, spell.fusion());
 				}
 			}
 			case MIRE -> mire(level, player, power, multiplier);
@@ -144,7 +144,10 @@ public final class SpellEffects {
 			// L'obus perceur ne laisse aucun répit : il traverse, quelle que soit la garde de la cible.
 			target.setInvulnerableTime(0);
 		}
-		hurt(level, shot, owner, target, damage, shot.element());
+		hurt(level, shot, owner, target, damage, shot.element(), shot.fusion());
+		if (shot.fusion() != null) {
+			shot.fusion().ground(level, shot.position(), shot.power(), owner);
+		}
 		if (shot.element() == Element.WATER && shot.form() == SpellForm.LANCE && target instanceof LivingEntity living) {
 			// La lance de glace gèle ce qu'elle touche.
 			living.setTicksFrozen(Math.max(living.getTicksFrozen(), 200));
@@ -217,6 +220,9 @@ public final class SpellEffects {
 		// Un perceur qui bute (roche trop dure, bord du monde) s'arrête là et éclate.
 		shot.drilled(Float.MAX_VALUE);
 		impact(level, hit.getLocation(), shot.element(), shot.power());
+		if (shot.fusion() != null) {
+			shot.fusion().ground(level, hit.getLocation(), shot.power(), shot.getOwner());
+		}
 		blast(level, shot, hit.getLocation(), null);
 	}
 
@@ -246,7 +252,7 @@ public final class SpellEffects {
 			if (falloff <= 0) {
 				return;
 			}
-			hurt(level, shot, owner, e, shot.damage() * 0.6f * falloff, shot.element());
+			hurt(level, shot, owner, e, shot.damage() * 0.6f * falloff, shot.element(), shot.fusion());
 			Vec3 away = e.position().subtract(at);
 			Vec3 push = away.lengthSqr() > 0.01 ? away.normalize().scale(0.6 + 1.4 * falloff) : Vec3.ZERO;
 			e.setDeltaMovement(e.getDeltaMovement().add(push.x, 0.3 + 0.5 * falloff, push.z));
@@ -989,8 +995,11 @@ public final class SpellEffects {
 	 * Une zone frappée longtemps : une cascade d'eau qui écrase, une pluie de feu, une grêle de pierres,
 	 * ou une tornade qui soulève tout.
 	 */
-	private static void rain(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier) {
+	private static void rain(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier, Fusion fusion) {
 		Vec3 center = targetPoint(player, 32);
+		if (fusion != null) {
+			fusion.ground(level, center, power, player);
+		}
 		double radius = SpellStats.rainRadius(power);
 		int duration = SpellStats.rainTicks(power);
 		float damage = SpellStats.rainDamage(power) * multiplier;
@@ -1047,7 +1056,7 @@ public final class SpellEffects {
 				level.playSound(null, center.x, center.y, center.z, element == Element.FIRE ? SoundEvents.FIRE_AMBIENT
 						: SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.PLAYERS, 1.5f, 0.8f);
 				forEachLiving(level, player, center, radius, 6, e -> {
-					hurt(level, player, player, e, damage, element);
+					hurt(level, player, player, e, damage, element, fusion);
 					if (element == Element.WATER) {
 						// La cascade plaque au sol.
 						e.setDeltaMovement(e.getDeltaMovement().add(0, -0.6, 0));
@@ -1236,9 +1245,13 @@ public final class SpellEffects {
 	 * chargent d'abord (la matière converge), puis éclatent : onde de choc, colonnes de flammes,
 	 * secousse.
 	 */
-	private static void burst(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier) {
+	private static void burst(ServerLevel level, ServerPlayer player, Element element, int power, float multiplier, Fusion fusion) {
 		boolean far = SpellStats.burstAtTarget(power);
 		Vec3 center = far ? targetPoint(player, 40) : player.position();
+		if (fusion != null && (far || fusion != Fusion.MUD && fusion != Fusion.MAGMA)) {
+			// La marque de la combinaison, mais pas de boue ni de magma sous les pieds du mage.
+			fusion.ground(level, center, power, player);
+		}
 		double radius = SpellStats.burstRadius(power);
 		float damage = SpellStats.burstDamage(power) * multiplier;
 		int charge = far ? 14 : 0;
@@ -1303,7 +1316,7 @@ public final class SpellEffects {
 			forEachLiving(level, player, center, radius, radius, e -> {
 				double d = e.position().distanceTo(center);
 				float falloff = (float) Math.max(0.3, 1 - d / radius);
-				hurt(level, player, player, e, damage * falloff, element);
+				hurt(level, player, player, e, damage * falloff, element, fusion);
 				Vec3 away = e.position().subtract(center).normalize().scale((element == Element.WIND ? 2.2 : 1.1) * falloff);
 				e.setDeltaMovement(e.getDeltaMovement().add(away.x, 0.4 + away.y * 0.5, away.z));
 				e.needsSync = true;
@@ -1454,6 +1467,11 @@ public final class SpellEffects {
 		if (random.nextFloat() < 0.2f) {
 			level.playSound(null, pos, SoundEvents.MUD_PLACE, SoundSource.BLOCKS, 0.7f, 0.6f + random.nextFloat() * 0.3f);
 		}
+	}
+
+	/** Du sol naturel, terre ou roche, que la magie peut changer un temps. */
+	static boolean naturalGround(BlockState state) {
+		return softGround(state) || naturalStone(state);
 	}
 
 	private static boolean naturalStone(BlockState state) {
@@ -1887,6 +1905,15 @@ public final class SpellEffects {
 	}
 
 	/** Blesse avec de la magie ; le feu enflamme, l'eau éteint, le vent repousse. */
+	/** Un coup d'un sort combiné : celui de l'école principale, puis l'effet de la combinaison. */
+	private static void hurt(ServerLevel level, Entity direct, Entity owner, Entity target, float damage, Element element,
+			Fusion fusion) {
+		hurt(level, direct, owner, target, damage, element);
+		if (fusion != null && target != owner && target instanceof LivingEntity living && living.isAlive()) {
+			fusion.hit(level, direct, owner, living, damage);
+		}
+	}
+
 	private static void hurt(ServerLevel level, Entity direct, Entity owner, Entity target, float damage, Element element) {
 		if (target == owner) {
 			return;

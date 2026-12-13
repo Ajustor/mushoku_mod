@@ -17,7 +17,8 @@ La magie de *Mushoku Tensei* dans Minecraft **26.3** (Fabric, Java 25).
   sorts.
 - **Créer ses propres sorts** : on écrit une incantation libre ; il suffit qu'elle contienne les bons
   mots-clés (une puissance invoquée, une école, une forme). Le grimoire montre en direct ce que les
-  esprits y entendent.
+  esprits y entendent. Un mot de fusion (« mêle », « unis ») combine deux écoles d'attaque comme le fait
+  Rudeus : boue, vapeur, magma, tempête de feu, foudre, tempête de sable.
 - **Des sorts spectaculaires**, d'autant plus que le rang est haut : cercles magiques qui se dessinent
   pendant l'incantation, cercle dans le ciel et tremblement de terre pour les sorts saints, ondes de
   choc, colonnes de feu, tornades, orage qui cherche les monstres.

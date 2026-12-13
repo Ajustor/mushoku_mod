@@ -42,6 +42,18 @@ public final class IncantationParser {
 	public static final Set<String> AMPLIFIERS = Set.of("grand", "grande", "grands", "grandes", "puissant", "puissante",
 			"immense", "colossal", "colossale", "terrible", "furieux", "furieuse", "supreme",
 			"great", "greater", "mighty", "vast", "huge", "furious");
+	/**
+	 * Les mots qui lient deux écoles d'attaque en un seul sort, comme le fait Rudeus (l'eau et la terre
+	 * deviennent boue). Sans l'un d'eux, la seconde école est écartée, comme avant.
+	 */
+	public static final Set<String> FUSIONS = Set.of("mele", "meles", "melee", "melees", "meler", "melange",
+			"melanger", "unis", "unir", "unie", "unies", "union", "fusion", "fusionne", "fusionner", "combine",
+			"combiner", "entrelace", "mix", "mixed", "mingle", "fuse", "fused", "merge", "merged", "blend", "blended",
+			"unite", "united", "combined");
+	/** Les formes qui portent une combinaison : celles qui frappent. Murs et boucliers n'en ont pas. */
+	public static final Set<SpellForm> FUSION_FORMS = Set.of(SpellForm.BALL, SpellForm.LANCE, SpellForm.RAIN, SpellForm.BURST);
+	/** Une combinaison coûte plus de mana : deux écoles tenues à la fois. */
+	public static final float FUSION_COST = 1.5f;
 	public static final Set<String> DIMINISHERS = Set.of("petit", "petite", "faible", "doux", "douce",
 			"small", "little", "gentle", "weak");
 
@@ -111,7 +123,7 @@ public final class IncantationParser {
 
 	/** Ce qu'un mot est pour les esprits. */
 	public enum Role {
-		NONE, INVOCATION, ELEMENT, FORM, AMPLIFIER, DIMINISHER
+		NONE, INVOCATION, ELEMENT, FORM, AMPLIFIER, DIMINISHER, FUSION
 	}
 
 	/**
@@ -132,7 +144,13 @@ public final class IncantationParser {
 		/** Un bouclier demandé à une école d'attaque : le sort devient un mur. */
 		SHIELD_TO_WALL,
 		/** Trop de mots de grandeur (ou de petitesse) : la puissance est bornée. */
-		POWER_CLAMPED
+		POWER_CLAMPED,
+		/** Deux écoles d'attaque sans mot de fusion : {@code element} est écartée, mais aurait pu se combiner. */
+		FUSION_HINT,
+		/** Un mot de fusion, mais rien à combiner : une seule école d'attaque, ou une école de soutien. */
+		FUSION_ALONE,
+		/** Un mot de fusion pour une forme qui ne combine pas ({@code form}) : {@code element} est écartée. */
+		FUSION_FORM
 	}
 
 	public record Note(NoteKind kind, List<String> words, Element element, SpellForm form, int count) {
@@ -143,8 +161,23 @@ public final class IncantationParser {
 	 * l'école retenue et ses voix, la forme, la puissance, et les mots écartés avec leur raison.
 	 * {@link #parse} s'en sert, et l'écran de création le montre tel quel.
 	 */
+	/** @param secondary l'école combinée à {@code element} par un mot de fusion, ou {@code null} */
 	public record Reading(List<Word> words, boolean invoked, Element element, Map<Element, Integer> votes, SpellForm form,
-			int power, int rawPower, List<Note> notes) {
+			int power, int rawPower, List<Note> notes, Element secondary) {
+		public Fusion fusion() {
+			return Fusion.of(element, secondary);
+		}
+
+		/** Les mots qui ont appelé l'école combinée. */
+		public List<String> secondaryWords() {
+			return words.stream().filter(w -> w.role() == Role.ELEMENT && w.kept() && w.element() == secondary && secondary != null)
+					.map(w -> w.token().word()).toList();
+		}
+
+		public List<String> fusionWords() {
+			return words.stream().filter(w -> w.role() == Role.FUSION).map(w -> w.token().word()).toList();
+		}
+
 		public int wordCount() {
 			return words.size();
 		}
@@ -173,14 +206,20 @@ public final class IncantationParser {
 		boolean invoked = false;
 		Map<Element, Integer> votes = new EnumMap<>(Element.class);
 		Element first = null;
+		List<Element> order = new ArrayList<>();
 		SpellForm named = null;
 		int power = 1;
+		boolean fused = false;
 		for (Token token : tokens) {
 			String word = token.word();
 			invoked |= INVOCATIONS.contains(word);
+			fused |= FUSIONS.contains(word);
 			Element element = elementOf(word);
 			if (element != null) {
 				votes.merge(element, 1, Integer::sum);
+				if (!order.contains(element)) {
+					order.add(element);
+				}
 				if (first == null) {
 					first = element;
 				}
@@ -208,6 +247,16 @@ public final class IncantationParser {
 		}
 		SpellForm form = chosen == null ? named : formFor(chosen, named);
 		boolean support = chosen != null && !chosen.attack();
+		// La seconde école d'attaque la plus nommée (à égalité, la première) : combinée s'il y a un mot de
+		// fusion et une forme qui frappe.
+		Element runnerUp = null;
+		for (Element element : order) {
+			if (element != chosen && element.attack() && (runnerUp == null || votes.get(element) > votes.get(runnerUp))) {
+				runnerUp = element;
+			}
+		}
+		boolean canFuse = chosen != null && chosen.attack() && runnerUp != null;
+		Element secondary = fused && canFuse && form != null && FUSION_FORMS.contains(form) ? runnerUp : null;
 
 		List<Word> words = new ArrayList<>();
 		Map<Element, List<String>> losers = new EnumMap<>(Element.class);
@@ -220,8 +269,10 @@ public final class IncantationParser {
 			SpellForm wordForm = formOf(word);
 			if (INVOCATIONS.contains(word)) {
 				words.add(new Word(token, Role.INVOCATION, null, null, true));
+			} else if (FUSIONS.contains(word)) {
+				words.add(new Word(token, Role.FUSION, null, null, secondary != null));
 			} else if (element != null) {
-				boolean kept = element == chosen;
+				boolean kept = element == chosen || element == secondary;
 				if (!kept) {
 					losers.computeIfAbsent(element, e -> new ArrayList<>()).add(word);
 				}
@@ -246,7 +297,21 @@ public final class IncantationParser {
 			}
 		}
 		List<Note> notes = new ArrayList<>();
-		losers.forEach((element, list) -> notes.add(new Note(NoteKind.LOSING_SCHOOL, List.copyOf(list), element, null, list.size())));
+		Element hinted = !fused && canFuse ? runnerUp : null;
+		Element wrongForm = fused && canFuse && secondary == null ? runnerUp : null;
+		losers.forEach((element, list) -> {
+			if (element == hinted) {
+				notes.add(new Note(NoteKind.FUSION_HINT, List.copyOf(list), element, null, list.size()));
+			} else if (element == wrongForm) {
+				notes.add(new Note(NoteKind.FUSION_FORM, List.copyOf(list), element, form, list.size()));
+			} else {
+				notes.add(new Note(NoteKind.LOSING_SCHOOL, List.copyOf(list), element, null, list.size()));
+			}
+		});
+		if (fused && !canFuse) {
+			notes.add(new Note(NoteKind.FUSION_ALONE, words.stream().filter(w -> w.role() == Role.FUSION)
+					.map(w -> w.token().word()).toList(), chosen, null, 0));
+		}
 		if (!supportForms.isEmpty()) {
 			notes.add(new Note(NoteKind.SUPPORT_FORM, List.copyOf(supportForms), chosen, form, 0));
 		}
@@ -260,7 +325,8 @@ public final class IncantationParser {
 		if (clamped != power) {
 			notes.add(new Note(NoteKind.POWER_CLAMPED, List.of(), null, null, clamped));
 		}
-		return new Reading(List.copyOf(words), invoked, chosen, Map.copyOf(votes), form, clamped, power, List.copyOf(notes));
+		return new Reading(List.copyOf(words), invoked, chosen, Map.copyOf(votes), form, clamped, power, List.copyOf(notes),
+				secondary);
 	}
 
 	private static Element elementOf(String word) {
@@ -307,8 +373,11 @@ public final class IncantationParser {
 		if (name.isEmpty()) {
 			return new Failure("create.mushoku.error.no_name");
 		}
-		return new Success(reading.element(), reading.form(), reading.power(), count, name,
-				cost(reading.form(), reading.power(), count));
+		float cost = cost(reading.form(), reading.power(), count);
+		if (reading.secondary() != null) {
+			cost = Math.round(cost * FUSION_COST);
+		}
+		return new Success(reading.element(), reading.form(), reading.power(), count, name, cost, reading.secondary());
 	}
 
 	/** Les écoles de soutien n'ont qu'une forme ; les écoles d'attaque ne peuvent pas soigner. */
@@ -354,8 +423,12 @@ public final class IncantationParser {
 	public sealed interface Result permits Success, Failure {
 	}
 
-	public record Success(Element element, SpellForm form, int power, int words, String name, float manaCost)
-			implements Result {
+	/** @param secondary l'école combinée, ou {@code null} */
+	public record Success(Element element, SpellForm form, int power, int words, String name, float manaCost,
+			Element secondary) implements Result {
+		public Success(Element element, SpellForm form, int power, int words, String name, float manaCost) {
+			this(element, form, power, words, name, manaCost, null);
+		}
 	}
 
 	public record Failure(String key, Object... args) implements Result {

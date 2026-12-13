@@ -96,7 +96,16 @@ public enum Theory {
 
 	/** Le premier traité qui manque au joueur pour composer ce sort, s'il en manque un. */
 	public static Optional<Theory> missing(Player player, IncantationParser.Success spell) {
-		return needed(spell.element(), spell.power()).stream().filter(t -> !knows(player, t)).findFirst();
+		return needed(spell.element(), spell.power(), spell.secondary()).stream().filter(t -> !knows(player, t)).findFirst();
+	}
+
+	/** Pour un sort combiné, il faut aussi le traité de la seconde école. */
+	public static List<Theory> needed(Element element, int power, Element secondary) {
+		List<Theory> needed = needed(element, power);
+		if (secondary != null && !needed.contains(of(secondary))) {
+			needed.add(needed.indexOf(of(element)) + 1, of(secondary));
+		}
+		return needed;
 	}
 
 	/** Les traités qu'il faut avoir lus pour composer un sort de cette école et de cette puissance. */
