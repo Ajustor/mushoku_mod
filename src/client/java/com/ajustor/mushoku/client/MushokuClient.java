@@ -48,6 +48,7 @@ import java.util.List;
  */
 public final class MushokuClient implements ClientModInitializer {
 	private static KeyMapping grimoire;
+	private static KeyMapping spareTerrain;
 	private static KeyMapping chant;
 	private static KeyMapping silent;
 	private static KeyMapping nextSpell;
@@ -57,6 +58,17 @@ public final class MushokuClient implements ClientModInitializer {
 	private static KeyMapping earthPillar;
 	/** Le serveur a demandé le choix de la race : on l'ouvre dès que le monde est chargé. */
 	private static boolean pendingRaceScreen;
+
+	/** Les sorts du joueur abîment-ils le terrain ? On bascule. */
+	public static void toggleTerrain(Minecraft mc) {
+		if (mc.player != null) {
+			ClientPlayNetworking.send(new MkNetwork.SpareTerrain(!spareTerrain(mc)));
+		}
+	}
+
+	public static boolean spareTerrain(Minecraft mc) {
+		return mc.player != null && Boolean.TRUE.equals(mc.player.getAttached(com.ajustor.mushoku.registry.MkAttachments.SPARE_TERRAIN));
+	}
 
 	@Override
 	public void onInitializeClient() {
@@ -74,12 +86,16 @@ public final class MushokuClient implements ClientModInitializer {
 		wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.wheel", InputConstants.KEY_Z, category));
 		technique = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.technique", InputConstants.KEY_R, category));
 		earthPillar = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.earth_pillar", InputConstants.KEY_H, category));
+		// Épargner le terrain ou non : sans touche par défaut (le grimoire a aussi son bouton).
+		spareTerrain = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mushoku.spare_terrain", InputConstants.UNKNOWN.getValue(), category));
 
 		EntityRendererRegistry.register(MkEntities.SPELL_PROJECTILE, NoopRenderer::new);
 		EntityRendererRegistry.register(MkEntities.DUNGEON_PORTAL, NoopRenderer::new);
 		com.ajustor.mushoku.client.portal.PortalRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.View.TYPE,
 				(payload, context) -> com.ajustor.mushoku.client.portal.PortalViews.receive(payload.entity(), payload.snapshot()));
+		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.Crossing.TYPE,
+				(payload, context) -> com.ajustor.mushoku.client.portal.PortalTransition.announce(payload.color()));
 		for (NovelCharacter c : NovelCharacter.values()) {
 			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
 			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
@@ -111,9 +127,11 @@ public final class MushokuClient implements ClientModInitializer {
 		}
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("magic"), MagicHud::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("flash"), ScreenFlash::extract);
+		HudElementRegistry.addLast(Mushoku.id("portal_transition"), com.ajustor.mushoku.client.portal.PortalTransition::extract);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, Mushoku.id("charge"), ChargeHud::extract);
 
 		ClientTickEvents.END_CLIENT_TICK.register(MushokuClient::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(com.ajustor.mushoku.client.portal.PortalTransition::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			com.ajustor.mushoku.client.portal.PortalViews.clear();
 			ChantController.end();
@@ -232,6 +250,9 @@ public final class MushokuClient implements ClientModInitializer {
 			if (mc.gui.screen() == null) {
 				ClientPlayNetworking.send(new MkNetwork.UseTechnique());
 			}
+		}
+		while (spareTerrain.consumeClick()) {
+			toggleTerrain(mc);
 		}
 		while (earthPillar.consumeClick()) {
 			if (mc.gui.screen() == null) {

@@ -787,5 +787,11 @@
   "movement.mushoku.cushion_no_mana": "Plus assez de mana : le coussin d'air cède.",
   "dungeon.mushoku.take_portal": "Ici, la pierre ne ramène pas : ressortez par un passage.",
   "wheel.mushoku.page": "Roue %s / %s",
-  "wheel.mushoku.hint.arrange": "1-8 : choisir · Molette : autre roue · Clic droit tenu : déplacer"
+  "wheel.mushoku.hint.arrange": "1-8 : choisir · Molette : autre roue · Clic droit tenu : déplacer",
+  "key.mushoku.spare_terrain": "Épargner le terrain (basculer)",
+  "terrain.mushoku.spared": "Vos sorts épargnent le terrain",
+  "terrain.mushoku.damaged": "Vos sorts abîment le terrain",
+  "terrain.mushoku.button.spared": "Terrain : épargné",
+  "terrain.mushoku.button.damaged": "Terrain : abîmé",
+  "terrain.mushoku.hint": "Vos sorts creusent-ils des cratères et mettent-ils le feu ? Les effets passagers (glace, eau, piliers, bourbier) restent."
 }

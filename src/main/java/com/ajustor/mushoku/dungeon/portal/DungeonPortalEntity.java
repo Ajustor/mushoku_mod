@@ -97,8 +97,21 @@ public class DungeonPortalEntity extends Entity {
 		}
 	}
 
+	/** Le joueur franchit un passage : son client attend l'autre côté sans écran de chargement, dans la lueur du passage. */
+	public record Crossing(int color) implements CustomPacketPayload {
+		public static final Type<Crossing> TYPE = new Type<>(Mushoku.id("portal_crossing"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Crossing> CODEC = StreamCodec.composite(ByteBufCodecs.INT, Crossing::color,
+				Crossing::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(View.TYPE, View.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Crossing.TYPE, Crossing.CODEC);
 		EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
 			if (entity instanceof DungeonPortalEntity portal && portal.snapshot != null) {
 				ServerPlayNetworking.send(player, new View(portal.getId(), portal.snapshot));
@@ -215,6 +228,14 @@ public class DungeonPortalEntity extends Entity {
 			discard();
 			return;
 		}
+		if (tickCount % 100 == 1) {
+			// L'autre côté reste chargé tant que le passage est ouvert : on le franchit sans attendre.
+			ServerLevel other = level.getServer().getLevel(target);
+			if (other != null) {
+				other.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+						net.minecraft.world.level.ChunkPos.containing(net.minecraft.core.BlockPos.containing(dest())), 3);
+			}
+		}
 		cooldown.replaceAll((id, t) -> t - 1);
 		cooldown.values().removeIf(t -> t <= 0);
 		Vec3 f = Vec3.atLowerCornerOf(facing().getUnitVec3i());
@@ -282,6 +303,7 @@ public class DungeonPortalEntity extends Entity {
 			other.cooldown.put(player.getUUID(), 20);
 			other.side.put(player.getUUID(), 1.0);
 		}
+		ServerPlayNetworking.send(player, new Crossing(rank().color()));
 		player.teleport(new TeleportTransition(to, at, motion, yaw, player.getXRot(), TeleportTransition.DO_NOTHING));
 		to.playSound(null, net.minecraft.core.BlockPos.containing(at), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);
 		if (entering) {

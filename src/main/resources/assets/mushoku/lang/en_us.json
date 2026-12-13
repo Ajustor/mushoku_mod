@@ -787,5 +787,11 @@
   "movement.mushoku.cushion_no_mana": "Not enough mana: the air cushion gives way.",
   "dungeon.mushoku.take_portal": "Here the stone does not take you back: leave through a portal.",
   "wheel.mushoku.page": "Wheel %s / %s",
-  "wheel.mushoku.hint.arrange": "1-8: choose · Scroll: other wheel · Hold right-click: move"
+  "wheel.mushoku.hint.arrange": "1-8: choose · Scroll: other wheel · Hold right-click: move",
+  "key.mushoku.spare_terrain": "Spare the terrain (toggle)",
+  "terrain.mushoku.spared": "Your spells spare the terrain",
+  "terrain.mushoku.damaged": "Your spells damage the terrain",
+  "terrain.mushoku.button.spared": "Terrain: spared",
+  "terrain.mushoku.button.damaged": "Terrain: damaged",
+  "terrain.mushoku.hint": "Do your spells dig craters and start fires? Passing effects (ice, water, pillars, quagmire) remain."
 }

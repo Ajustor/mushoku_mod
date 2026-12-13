@@ -91,6 +91,14 @@ public class GrimoireScreen extends Screen {
 		}).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("scroll.mushoku.transcribe_hint",
 				(int) com.ajustor.mushoku.magic.Transcription.MIN_MASTERY)))
 				.bounds(left() + 400 - 64 - 4 - 72, top() - 2, 72, 16).build());
+		// Les sorts abîment-ils le terrain ? Le bouton montre le choix et le bascule.
+		Button terrain = addRenderableWidget(Button.builder(terrainLabel(com.ajustor.mushoku.client.MushokuClient.spareTerrain(minecraft)), b -> {
+			boolean spare = !com.ajustor.mushoku.client.MushokuClient.spareTerrain(minecraft);
+			ClientPlayNetworking.send(new MkNetwork.SpareTerrain(spare));
+			b.setMessage(terrainLabel(spare));
+		}).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("terrain.mushoku.hint")))
+				.bounds(left() + 400 - 64 - 4 - 72 - 4 - 92, top() - 2, 92, 16).build());
+		terrain.active = minecraft.player != null;
 		addRenderableWidget(Button.builder(Component.translatable("wheel.mushoku.button"),
 				b -> minecraft.gui.setScreen(new com.ajustor.mushoku.client.wheel.WheelConfigScreen(this)))
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("wheel.mushoku.config")))
@@ -227,5 +235,9 @@ public class GrimoireScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	private static Component terrainLabel(boolean spare) {
+		return Component.translatable(spare ? "terrain.mushoku.button.spared" : "terrain.mushoku.button.damaged");
 	}
 }

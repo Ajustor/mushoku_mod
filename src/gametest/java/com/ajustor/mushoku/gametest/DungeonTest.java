@@ -104,7 +104,15 @@ public class DungeonTest implements FabricClientGameTest {
 			Vec3 at = p.position().add(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(0.3));
 			player(s).teleportTo(at.x, at.y, at.z);
 		});
-		context.waitTicks(10);
+		// Pas d'écran de chargement : la lueur du passage en tient lieu, le temps que l'autre côté arrive.
+		for (int k = 0; k < 10; k++) {
+			context.waitTick();
+			check(!context.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen),
+					"Un écran de chargement est apparu en franchissant le passage");
+			if (shots && k == 1) {
+				context.takeScreenshot("portal_crossing");
+			}
+		}
 		if (shots) {
 			// Retourné, dans la salle d'entrée : le passage du retour montre le dehors.
 			server.runOnServer(s -> {
