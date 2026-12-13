@@ -249,6 +249,17 @@
   et passe par les parchemins.
 - À l'écran : les mots de fusion en violet, une ligne « Fusion » dans la lecture, la fiche aux deux couleurs.
 
+### Moteur de mana (compat Create Fly, `compat/create`)
+- Create Fly (le portage Fabric de Create) n'est pas requis : sans lui, le moteur n'existe pas (bloc, recette et
+  tag sous condition). Avec lui, le **moteur de mana** a la forme et le réglage du moteur créatif (±256 tr/min).
+- Accroupi + clic droit : le mage s'y lie et choisit l'école qui l'anime, parmi celles qu'il maîtrise. Du vent à
+  la terre, de plus en plus fort (capacité 8, 16, 32, 64 par tr/min) et de plus en plus gourmand (×0,5 à ×1,5).
+- Le coût suit la vitesse choisie : vitesse / 32 mana par seconde, fois l'école ; double si le mage est à plus de
+  16 blocs ou dans une autre dimension (`machine/ManaMotorRules`). Sans mana, il cale ; il repart avec 15 de côté.
+- La **réserve de mana** (cristal, sans Create) : on y verse son mana au clic droit (25 à la fois, 1000 au plus).
+  Posée contre le moteur, elle prend le relais quand le mage est à court ou n'est pas en ligne.
+- Les lunettes d'ingénieur montrent l'école, le mage, le coût et la source du mana.
+
 ### Interface
 - Les textes du mod s'écrivent sans ombre (`client/Ui`).
 
@@ -257,6 +268,8 @@
   - `SpellCreatorScreenTest` : captures de l'écran de création (mot écarté, soin, incantation incomplète,
     sort simple, combinaison suggérée, verrouillée puis permise) et bouton « Créer » actif seulement quand
     le serveur accepterait.
+  - `ManaMotorTest` (avec `-PmushokuCreate`) : moteur lié qui tourne et entraîne l'arbre, plus cher plus vite,
+    double au loin, calé sans mana, relancé par une réserve, et le moteur d'un mage absent sur sa réserve.
   - `FusionCastTest` : une explosion d'eau mêlée de terre englue (l'eau seule non), une boule de terre mêlée
     de vent aveugle.
   - `ElementalMovementTest` : pilier refusé puis dressé, chute amortie par le vent (et pas avant), vol

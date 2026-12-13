@@ -49,6 +49,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.guild.Guild.register();
 		com.ajustor.mushoku.story.StoryQuests.register();
 		MkItems.register();
+		com.ajustor.mushoku.compat.create.CreateCompat.register();
 		MkLoot.register();
 		MkNetwork.register();
 		Mana.register();

@@ -21,6 +21,7 @@
       "com.ajustor.mushoku.gametest.TheoryTest",
       "com.ajustor.mushoku.gametest.SpellCreatorScreenTest",
       "com.ajustor.mushoku.gametest.FusionCastTest",
+      "com.ajustor.mushoku.gametest.ManaMotorTest",
       "com.ajustor.mushoku.gametest.GuildTest",
       "com.ajustor.mushoku.gametest.DemonContinentTour",
       "com.ajustor.mushoku.gametest.CharacterFeatures",

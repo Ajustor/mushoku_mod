@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "CGC",
+    "ACA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "mushoku:magic_crystal",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "mushoku:mana_reserve",
+    "count": 1
+  }
+}

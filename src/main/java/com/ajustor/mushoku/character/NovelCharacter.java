@@ -37,7 +37,7 @@ public enum NovelCharacter {
 	AISHA(b("aisha", 0.8f, 24, 2, MAGE).roles(COMPANION, VILLAGER).weapon(() -> MkItems.GRADUATION_WAND)
 			.combat(Spells.STONE_BULLET, Spells.WATER_BALL)),
 	// ---- Les maîtres et compagnons ----
-	ROXY(b("roxy", 0.88f, 40, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.ROXY_STAFF)
+	ROXY(b("roxy", 0.8f, 40, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.ROXY_STAFF)
 			.curriculum(Spells.WATER_BALL, Spells.WATERFALL, Spells.ICE_LANCE, Spells.MIST, Spells.FROST_NOVA, Spells.CUMULONIMBUS)
 			.combat(Spells.WATER_BALL, Spells.ICE_LANCE)),
 	GHISLAINE(b("ghislaine", 1.08f, 70, 11, WARRIOR).roles(COMPANION).weapon(() -> Items.DIAMOND_SWORD)

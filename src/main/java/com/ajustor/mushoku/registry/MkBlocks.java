@@ -52,6 +52,15 @@ public final class MkBlocks {
 	public static final Block SEAL_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.SEAL);
 	public static final Block TELEPORT_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.TELEPORT);
 
+	/** La réserve de mana : un cristal où l'on verse son mana pour les machines (voir le moteur de mana, compat Create). */
+	public static final Block MANA_RESERVE = register("mana_reserve", com.ajustor.mushoku.block.ManaReserveBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5f).sound(SoundType.AMETHYST)
+					.noOcclusion().lightLevel(state -> 3 + state.getValue(com.ajustor.mushoku.block.ManaReserveBlock.FILL) * 3));
+	public static final net.minecraft.world.level.block.entity.BlockEntityType<com.ajustor.mushoku.block.ManaReserveBlockEntity> MANA_RESERVE_ENTITY =
+			Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mushoku.id("mana_reserve"),
+					new net.minecraft.world.level.block.entity.BlockEntityType<>(com.ajustor.mushoku.block.ManaReserveBlockEntity::new,
+							java.util.Set.of(MANA_RESERVE)));
+
 	public static final ResourceKey<PlacedFeature> ORE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,
 			Mushoku.id("ore_magic_crystal"));
 	public static final ResourceKey<PlacedFeature> ORE_DEEP_PLACED = ResourceKey.create(Registries.PLACED_FEATURE,
