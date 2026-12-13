@@ -80,6 +80,9 @@ public final class MushokuClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(CharacterModels.layer(c), () -> CharacterModels.create(c));
 			EntityRendererRegistry.register(MkCharacters.type(c), context -> new CharacterRenderer(context, c));
 		}
+		if (com.ajustor.mushoku.compat.create.CreateCompat.loaded()) {
+			com.ajustor.mushoku.client.compat.create.CreateClient.register();
+		}
 		if (com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded()) {
 			com.ajustor.mushoku.client.compat.HearthbornClientCompat.register(() -> pendingRaceScreen);
 		}

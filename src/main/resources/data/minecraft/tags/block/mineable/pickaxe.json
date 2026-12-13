@@ -1,6 +1,11 @@
 {
   "values": [
     "mushoku:magic_crystal_ore",
-    "mushoku:deepslate_magic_crystal_ore"
+    "mushoku:deepslate_magic_crystal_ore",
+    "mushoku:mana_reserve",
+    {
+      "id": "mushoku:mana_motor",
+      "required": false
+    }
   ]
 }

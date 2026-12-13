@@ -1,0 +1,9 @@
+{
+  "parent": "create:block/creative_motor/item",
+  "textures": {
+    "5": "mushoku:block/mana_motor_casing",
+    "6": "mushoku:block/mana_motor",
+    "particle": "mushoku:block/mana_motor_casing",
+    "7": "mushoku:block/mana_motor"
+  }
+}

@@ -752,5 +752,21 @@
   "fusion.mushoku.sandstorm": "Sandstorm",
   "fusion.mushoku.sandstorm.desc": "torn-up sand blinds and pushes back.",
   "companion.mushoku.bond": "Bond with %s: %s/%s",
-  "companion.mushoku.not_yet": "Not yet... we need to travel and fight together more (bond %s/%s)."
+  "companion.mushoku.not_yet": "Not yet... we need to travel and fight together more (bond %s/%s).",
+  "block.mushoku.mana_reserve": "Mana Reserve",
+  "block.mushoku.mana_reserve.content": "Mana reserve: %s / %s",
+  "block.mushoku.mana_motor": "Mana Motor",
+  "block.mushoku.mana_motor.speed": "Rotation speed",
+  "block.mushoku.mana_motor.choose": "Mana Motor: choose the school that drives it",
+  "block.mushoku.mana_motor.hint": "The faster it spins, the more it costs. From afar, it costs double.",
+  "block.mushoku.mana_motor.school": "%s: up to %s stress, %s mana/s at full speed",
+  "block.mushoku.mana_motor.not_mastered": "You must master %s (a spell of that school at 50 mastery).",
+  "block.mushoku.mana_motor.taken": "This motor is bound to %s.",
+  "block.mushoku.mana_motor.bound": "Motor bound: %s drives it.",
+  "block.mushoku.mana_motor.unbound": "No mage bound: sneak + right-click to bind it.",
+  "block.mushoku.mana_motor.status.mage": "%s, by %s: %s mana/s",
+  "block.mushoku.mana_motor.status.far": "%s, by %s from afar (double cost): %s mana/s",
+  "block.mushoku.mana_motor.status.reserve": "%s, from the reserve: %s mana/s",
+  "block.mushoku.mana_motor.status.stalled": "%s (%s): out of mana, the motor stalls.",
+  "block.mushoku.mana_motor.status.idle": "%s (%s): speed set to zero, idle."
 }

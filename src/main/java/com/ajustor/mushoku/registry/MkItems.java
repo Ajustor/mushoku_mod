@@ -69,6 +69,9 @@ public final class MkItems {
 			p -> new net.minecraft.world.item.BlockItem(MkBlocks.TELEPORT_CIRCLE, p),
 			new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.RARE));
 
+	public static final Item MANA_RESERVE = register("mana_reserve",
+			p -> new net.minecraft.world.item.BlockItem(MkBlocks.MANA_RESERVE, p), new Item.Properties().useBlockDescriptionPrefix());
+
 	public static final Item GUILD_BOARD = register("guild_board",
 			p -> new net.minecraft.world.item.BlockItem(MkBlocks.GUILD_BOARD, p), new Item.Properties().useBlockDescriptionPrefix());
 	public static final Item GOBLIN_TOTEM = register("goblin_totem",
@@ -137,6 +140,10 @@ public final class MkItems {
 					output.accept(AMPLIFICATION_CIRCLE);
 					output.accept(SEAL_CIRCLE);
 					output.accept(TELEPORT_CIRCLE);
+					output.accept(MANA_RESERVE);
+					if (com.ajustor.mushoku.compat.create.CreateCompat.loaded()) {
+						output.accept(com.ajustor.mushoku.compat.create.CreateContent.MANA_MOTOR_ITEM);
+					}
 					output.accept(ADVENTURER_CARD);
 					MkCharacters.eggs().values().forEach(output::accept);
 					MkBeasts.eggs().values().forEach(output::accept);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "fill=0": {
+      "model": "mushoku:block/mana_reserve"
+    },
+    "fill=1": {
+      "model": "mushoku:block/mana_reserve"
+    },
+    "fill=2": {
+      "model": "mushoku:block/mana_reserve"
+    },
+    "fill=3": {
+      "model": "mushoku:block/mana_reserve"
+    },
+    "fill=4": {
+      "model": "mushoku:block/mana_reserve"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "create"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SAS",
+    " C "
+  ],
+  "key": {
+    "C": "mushoku:magic_crystal",
+    "S": "create:shaft",
+    "A": "create:andesite_casing"
+  },
+  "result": {
+    "id": "mushoku:mana_motor",
+    "count": 1
+  }
+}

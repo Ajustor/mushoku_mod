@@ -38,6 +38,11 @@ repositories {
 	mavenLocal {
 		content { includeGroup("com.ajustor.hearthborn") }
 	}
+	// Create Fly (le portage Fabric de Create), pris sur Modrinth : seulement lui, rien d'autre de ce dépôt.
+	exclusiveContent {
+		forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
+		filter { includeGroup("maven.modrinth") }
+	}
 }
 
 dependencies {
@@ -60,6 +65,16 @@ dependencies {
 	// -PmushokuHearthborn : les tests en jeu se jouent avec Hearthborn installé (CompanionBondTest va plus loin).
 	if (project.hasProperty("mushokuHearthborn")) {
 		"gametestRuntimeOnly"("com.ajustor.hearthborn:hearthborn:${property("hearthborn_version")}")
+	}
+
+	// Create Fly n'est pas requis : le moteur de mana (compat/create) n'est enregistré que s'il est là.
+	val create = "maven.modrinth:create-fly:${property("create_fly_version")}"
+	compileOnly(create)
+	"clientCompileOnly"(create)
+	"gametestCompileOnly"(create)
+	// -PmushokuCreate : les tests en jeu se jouent avec Create installé (ManaMotorTest va plus loin).
+	if (project.hasProperty("mushokuCreate")) {
+		"gametestRuntimeOnly"(create)
 	}
 
 	testImplementation(platform("org.junit:junit-bom:5.13.4"))

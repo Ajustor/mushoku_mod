@@ -752,5 +752,21 @@
   "fusion.mushoku.sandstorm": "Tempête de sable",
   "fusion.mushoku.sandstorm.desc": "le sable arraché aveugle et repousse.",
   "companion.mushoku.bond": "Lien avec %s : %s/%s",
-  "companion.mushoku.not_yet": "Pas encore... il faut voyager et combattre ensemble davantage (lien %s/%s)."
+  "companion.mushoku.not_yet": "Pas encore... il faut voyager et combattre ensemble davantage (lien %s/%s).",
+  "block.mushoku.mana_reserve": "Réserve de mana",
+  "block.mushoku.mana_reserve.content": "Réserve de mana : %s / %s",
+  "block.mushoku.mana_motor": "Moteur de mana",
+  "block.mushoku.mana_motor.speed": "Vitesse de rotation",
+  "block.mushoku.mana_motor.choose": "Moteur de mana : choisir l'école qui l'anime",
+  "block.mushoku.mana_motor.hint": "Plus il tourne vite, plus il consomme. Au loin, il coûte le double.",
+  "block.mushoku.mana_motor.school": "%s : jusqu'à %s de contrainte, %s mana/s à fond",
+  "block.mushoku.mana_motor.not_mastered": "Il faut maîtriser %s (un sort de l'école à 50 de maîtrise).",
+  "block.mushoku.mana_motor.taken": "Ce moteur est lié à %s.",
+  "block.mushoku.mana_motor.bound": "Moteur lié : %s l'anime.",
+  "block.mushoku.mana_motor.unbound": "Moteur sans mage : accroupi + clic droit pour s'y lier.",
+  "block.mushoku.mana_motor.status.mage": "%s, par %s : %s mana/s",
+  "block.mushoku.mana_motor.status.far": "%s, par %s au loin (prix double) : %s mana/s",
+  "block.mushoku.mana_motor.status.reserve": "%s, sur la réserve : %s mana/s",
+  "block.mushoku.mana_motor.status.stalled": "%s (%s) : plus de mana, le moteur cale.",
+  "block.mushoku.mana_motor.status.idle": "%s (%s) : vitesse nulle, au repos."
 }
