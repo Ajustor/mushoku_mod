@@ -34,6 +34,8 @@ public class MagicCircleBlockEntity extends BlockEntity {
 	private float power;
 	private String sealedBy = "";
 	private GlobalPos link;
+	/** Un cercle à sens unique (piège de donjon) : il mène à un cercle qui ne le connaît pas. */
+	private boolean oneWay;
 
 	/** Depuis combien de ticks chaque joueur se tient au centre (téléportation). */
 	final Map<UUID, Integer> standing = new HashMap<>();
@@ -93,6 +95,17 @@ public class MagicCircleBlockEntity extends BlockEntity {
 
 	void link(GlobalPos to) {
 		this.link = to;
+		this.oneWay = false;
+		changed();
+	}
+
+	public boolean oneWay() {
+		return oneWay;
+	}
+
+	void linkOneWay(GlobalPos to) {
+		this.link = to;
+		this.oneWay = true;
 		changed();
 	}
 
@@ -122,6 +135,7 @@ public class MagicCircleBlockEntity extends BlockEntity {
 		output.putFloat("power", power);
 		output.putString("sealed_by", sealedBy);
 		output.storeNullable("link", GlobalPos.CODEC, link);
+		output.putBoolean("one_way", oneWay);
 	}
 
 	@Override
@@ -132,6 +146,7 @@ public class MagicCircleBlockEntity extends BlockEntity {
 		power = input.getFloatOr("power", 0);
 		sealedBy = input.getStringOr("sealed_by", "");
 		link = input.read("link", GlobalPos.CODEC).orElse(null);
+		oneWay = input.getBooleanOr("one_way", false);
 	}
 
 	@Override

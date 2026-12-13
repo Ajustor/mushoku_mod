@@ -265,7 +265,16 @@
   dimension a sa musique (abîmes), ses sons et ses cendres en suspens.
 - Mourir au donjon : on en est rejeté au portail, sans rien perdre. Les murs ne se cassent pas, la craie ne
   relie pas ses cercles. Le gardien abattu (ou absent, en paisible) ouvre la sortie et son trésor.
-- Plus tard : les rangs de donjon (de Débutant à Saint), plus de gardiens, des pièges.
+- **Rangs** (`DungeonRank`), lus dans la couleur du portail : Débutant (vert, 7 salles, ogre), Intermédiaire
+  (cyan, 9 salles, tréant), Avancé (violet, 11 salles, hydre), Saint (or, 13 salles, hydre). Plus haut : plus de
+  boucles et de cercles piégés, des bêtes plus nombreuses et plus fortes (vie ×1 à ×2,6, dégâts à moitié), un
+  gardien plus fort (l'ogre et le tréant, deux fois plus), des trésors plus riches (bâton de saint au rang Saint).
+  Dans le monde, le rang suit la distance au centre (1500, 3500, 6000 blocs ; un sur six d'un rang au-dessus) ;
+  une ruine sur quatre du continent démon garde un portail Avancé ou Saint.
+- **Cercles piégés** : rien ne les distingue, mais ils ne mènent qu'à l'entrée, sans retour (un lien à sens unique).
+  Ils sont dans les salles de combat profondes, jamais sur un passage. L'antre ressemble à son gardien : inondé et
+  cristallin pour l'hydre, envahi de mousse pour le tréant, en ruine pour l'ogre.
+- Plus tard : d'autres gardiens (des personnages du roman ?), des salles d'énigme.
 
 ### Moteur de mana (compat Create Fly, `compat/create`)
 - Create Fly (le portage Fabric de Create) n'est pas requis : sans lui, le moteur n'existe pas (bloc, recette et

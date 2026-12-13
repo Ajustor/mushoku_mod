@@ -2,6 +2,7 @@ package com.ajustor.mushoku.gametest;
 
 import com.ajustor.mushoku.dungeon.DungeonBuilder;
 import com.ajustor.mushoku.dungeon.DungeonLayout;
+import com.ajustor.mushoku.dungeon.DungeonRank;
 import com.ajustor.mushoku.dungeon.Dungeons;
 import com.ajustor.mushoku.registry.MkAttachments;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -59,9 +60,14 @@ public class DungeonTest implements FabricClientGameTest {
 			context.waitForScreen(com.ajustor.mushoku.client.screen.RaceScreen.class);
 			context.setScreen(() -> null);
 			context.waitTicks(10);
-			server.runCommand("setblock 0 -60 4 mushoku:dungeon_gate");
+			server.runCommand("setblock 0 -60 4 mushoku:dungeon_gate[rank=3]");
+			// Les portails des quatre rangs, côte à côte.
+			for (int r = 0; r < 4; r++) {
+				server.runCommand("setblock " + (r * 2 - 3) + " -60 8 mushoku:dungeon_gate[rank=" + r + "]");
+			}
 			server.runOnServer(s -> player(s).getInventory().add(new ItemStack(Items.DIAMOND, 3)));
-			context.waitTicks(5);
+			context.waitTicks(10);
+			context.takeScreenshot("dungeon_gates");
 
 			// Le portail ouvre une instance, bâtie.
 			server.runOnServer(s -> Dungeons.use(player(s), GATE));
@@ -85,6 +91,26 @@ public class DungeonTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> inDungeon(s) && Math.abs(player(s).getX()) > DungeonBuilder.SPACING / 2.0),
 					"Le cercle n'a pas mené à une autre salle");
 			context.takeScreenshot("dungeon_room");
+
+			// Le rang du portail fait le donjon ; un cercle piégé ramène à l'entrée, sans retour.
+			check(server.computeOnServer(s -> Dungeons.instance(player(s).level()).layout().rank() == DungeonRank.SAINT
+					&& Dungeons.instance(player(s).level()).layout().rooms().size() == DungeonRank.SAINT.rooms()), "Le rang n'a pas fait le donjon");
+			boolean trapped = server.computeOnServer(s -> {
+				DungeonLayout layout = Dungeons.instance(player(s).level()).layout();
+				if (layout.traps().isEmpty()) {
+					return false;
+				}
+				DungeonLayout.Trap trap = layout.traps().getFirst();
+				BlockPos circle = DungeonBuilder.circle(layout, trap.room(), trap.slot());
+				player(s).teleportTo(circle.getX() + 0.5, circle.getY(), circle.getZ() + 0.5);
+				return true;
+			});
+			if (trapped) {
+				context.waitTicks(70);
+				check(server.computeOnServer(s -> inDungeon(s) && player(s).blockPosition().closerThan(DungeonBuilder.landing(), 2)),
+						"Le cercle piégé n'a pas ramené à l'entrée");
+				context.takeScreenshot("dungeon_trap");
+			}
 
 			// Mourir : rejeté dehors, au portail, sans rien perdre ; l'instance vide s'efface.
 			server.runOnServer(s -> player(s).hurtServer(player(s).level(), player(s).damageSources().generic(), 1000));

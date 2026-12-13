@@ -34,6 +34,10 @@ public record GateRuin() implements Feature {
 		BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.SURFACE_STRUCTURES, PLACED);
 	}
 
+	public static BlockState gate(DungeonRank rank) {
+		return MkBlocks.DUNGEON_GATE.defaultBlockState().setValue(DungeonGateBlock.RANK, rank.ordinal());
+	}
+
 	@Override
 	public MapCodec<? extends Feature> codec() {
 		return CODEC;
@@ -73,7 +77,12 @@ public record GateRuin() implements Feature {
 				}
 			}
 		}
-		level.setBlock(c.above(), MkBlocks.DUNGEON_GATE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		// Le rang suit la distance au centre du monde ; un portail sur six est d'un rang au-dessus.
+		DungeonRank rank = DungeonRank.byDistance(Math.sqrt((double) c.getX() * c.getX() + (double) c.getZ() * c.getZ()));
+		if (random.nextInt(6) == 0) {
+			rank = DungeonRank.of(rank.ordinal() + 1);
+		}
+		level.setBlock(c.above(), gate(rank), Block.UPDATE_CLIENTS);
 		return true;
 	}
 }

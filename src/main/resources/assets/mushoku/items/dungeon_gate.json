@@ -1,6 +1,41 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mushoku:block/dungeon_gate"
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "rank",
+    "cases": [
+      {
+        "when": "0",
+        "model": {
+          "type": "minecraft:model",
+          "model": "mushoku:block/dungeon_gate_beginner"
+        }
+      },
+      {
+        "when": "1",
+        "model": {
+          "type": "minecraft:model",
+          "model": "mushoku:block/dungeon_gate_intermediate"
+        }
+      },
+      {
+        "when": "2",
+        "model": {
+          "type": "minecraft:model",
+          "model": "mushoku:block/dungeon_gate_advanced"
+        }
+      },
+      {
+        "when": "3",
+        "model": {
+          "type": "minecraft:model",
+          "model": "mushoku:block/dungeon_gate_saint"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mushoku:block/dungeon_gate_beginner"
+    }
   }
 }

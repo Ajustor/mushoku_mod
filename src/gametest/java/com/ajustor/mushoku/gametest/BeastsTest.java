@@ -77,18 +77,18 @@ public class BeastsTest implements FabricClientGameTest {
 			server.runCommand("tp @a 102 -60 0");
 			server.runCommand("gamemode survival @a");
 			context.waitTicks(20);
-			server.runOnServer(s -> {
+			// On ne frappe et ne compte que cette meute : un coyote sauvage apparu au loin n'entendrait pas l'appel.
+			List<BeastEntity> pack = server.computeOnServer(s -> {
+				List<BeastEntity> spawned = new java.util.ArrayList<>();
 				for (int i = 0; i < 4; i++) {
-					spawn(s, Beast.PAX_COYOTE, 100 + i * 2, 6, true);
+					spawned.add(spawn(s, Beast.PAX_COYOTE, 100 + i * 2, 6, true));
 				}
+				return spawned;
 			});
 			context.waitTicks(5);
-			server.runOnServer(s -> {
-				BeastEntity first = all(s, Beast.PAX_COYOTE).getFirst();
-				first.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 1);
-			});
+			server.runOnServer(s -> pack.getFirst().hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(player(s)), 1));
 			context.waitTicks(10);
-			check(server.computeOnServer(s -> all(s, Beast.PAX_COYOTE).stream().filter(c -> c.getTarget() == player(s)).count()) >= 3,
+			check(server.computeOnServer(s -> pack.stream().filter(c -> c.isAlive() && c.getTarget() == player(s)).count()) >= 3,
 					"La meute n'a pas répondu à l'appel");
 			server.runCommand("kill @e[type=mushoku:pax_coyote]");
 			server.runCommand("effect give @a resistance 60 4 true");

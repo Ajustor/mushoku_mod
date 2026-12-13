@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "mushoku:block/dungeon_gate_top",
-    "side": "mushoku:block/dungeon_gate"
-  }
-}

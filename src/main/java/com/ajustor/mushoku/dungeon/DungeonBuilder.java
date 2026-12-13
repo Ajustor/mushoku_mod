@@ -48,11 +48,17 @@ public final class DungeonBuilder {
 	public static final int SPACING = 96;
 	public static final int FLOOR_Y = 64;
 
-	public static final ResourceKey<LootTable> TREASURE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Mushoku.id("chests/dungeon_treasure"));
-	public static final ResourceKey<LootTable> GUARDIAN_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Mushoku.id("chests/dungeon_guardian"));
+	/** Le trésor d'une salle, selon le rang du donjon. */
+	public static ResourceKey<LootTable> treasureLoot(DungeonRank rank) {
+		return ResourceKey.create(Registries.LOOT_TABLE, Mushoku.id("chests/dungeon_treasure_" + rank.id()));
+	}
 
-	private static final Beast[] PACK = {Beast.PAX_COYOTE, Beast.ACID_WOLF, Beast.GOBLIN, Beast.GOBLIN_ARCHER, Beast.HOBGOBLIN,
-			Beast.ROCK_TURTLE};
+	/** Le trésor du gardien, selon le rang du donjon. */
+	public static ResourceKey<LootTable> guardianLoot(DungeonRank rank) {
+		return ResourceKey.create(Registries.LOOT_TABLE, Mushoku.id("chests/dungeon_guardian_" + rank.id()));
+	}
+
+	private static final net.minecraft.resources.Identifier RANK_BONUS = Mushoku.id("dungeon_rank");
 
 	/** L'ambiance d'une salle. */
 	enum Mood {
@@ -95,6 +101,11 @@ public final class DungeonBuilder {
 		return origin(room).above();
 	}
 
+	/** Là où mènent les cercles piégés : un cercle muet, dans un coin de la salle d'entrée. */
+	public static BlockPos landing() {
+		return origin(0).offset(-5, 1, -5);
+	}
+
 	/** Le cercle de la place {@code slot} de la salle {@code room} : au milieu d'un mur, à trois pas de lui. */
 	public static BlockPos circle(DungeonLayout layout, int room, int slot) {
 		int d = half(layout.rooms().get(room).kind()) - 4;
@@ -122,27 +133,37 @@ public final class DungeonBuilder {
 			level.setBlock(b, MkBlocks.TELEPORT_CIRCLE.defaultBlockState(), Block.UPDATE_ALL);
 			MagicCircles.pair(level, a, level, b);
 		}
+		if (!layout.traps().isEmpty()) {
+			level.setBlock(landing(), MkBlocks.TELEPORT_CIRCLE.defaultBlockState(), Block.UPDATE_ALL);
+		}
+		for (DungeonLayout.Trap trap : layout.traps()) {
+			BlockPos at = circle(layout, trap.room(), trap.slot());
+			level.setBlock(at, MkBlocks.TELEPORT_CIRCLE.defaultBlockState(), Block.UPDATE_ALL);
+			MagicCircles.oneWay(level, at, landing());
+		}
+		DungeonRank rank = layout.rank();
 		UUID guardian = null;
 		for (DungeonLayout.Room room : layout.rooms()) {
 			BlockPos o = origin(room.index());
 			int reach = half(room.kind()) - 6;
 			switch (room.kind()) {
 				case ENTRANCE -> level.setBlock(exitGate(room.index()), MkBlocks.DUNGEON_GATE.defaultBlockState(), Block.UPDATE_ALL);
-				case TREASURE -> chest(level, o.above(2), TREASURE_LOOT, random);
+				case TREASURE -> chest(level, o.above(2), treasureLoot(rank), random);
 				case COMBAT -> {
-					int count = 3 + random.nextInt(2) + Math.min(room.depth(), 3);
+					int count = 2 + rank.ordinal() + random.nextInt(2) + Math.min(room.depth(), 2);
 					for (int k = 0, tries = 0; k < count && tries < 40; tries++) {
 						BlockPos at = o.offset(random.nextInt(2 * reach + 1) - reach, 1, random.nextInt(2 * reach + 1) - reach);
 						if (level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
 								&& level.getBlockState(at.below()).isSolid()) {
-							spawn(level, PACK[random.nextInt(PACK.length)], at);
+							spawn(level, rank.pack()[random.nextInt(rank.pack().length)], at, rank.strength());
 							k++;
 						}
 					}
 				}
 				case GUARDIAN -> {
-					Entity hydra = spawn(level, Beast.MANATITE_HYDRA, o.above());
-					guardian = hydra == null ? null : hydra.getUUID();
+					// Le gardien est plus fort que les bêtes de son rang.
+					Entity boss = spawn(level, rank.guardian(), o.above(), rank.strength() * (rank.guardian() == Beast.MANATITE_HYDRA ? 1f : 2f));
+					guardian = boss == null ? null : boss.getUUID();
 				}
 			}
 		}
@@ -157,12 +178,25 @@ public final class DungeonBuilder {
 		}
 	}
 
-	private static Entity spawn(ServerLevel level, Beast beast, BlockPos pos) {
+	private static Entity spawn(ServerLevel level, Beast beast, BlockPos pos, float strength) {
 		// En paisible, le jeu refuse de créer les monstres : la salle reste vide.
 		Entity e = MkBeasts.type(beast).create(level, EntitySpawnReason.STRUCTURE);
 		if (e instanceof Mob mob) {
 			mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
 			mob.setPersistenceRequired();
+			if (strength > 1) {
+				var health = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+				if (health != null) {
+					health.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(RANK_BONUS, strength - 1,
+							net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+				}
+				var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+				if (attack != null) {
+					attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(RANK_BONUS, (strength - 1) / 2,
+							net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+				}
+				mob.setHealth(mob.getMaxHealth());
+			}
 			level.addFreshEntityWithPassengers(mob);
 			return mob;
 		}
@@ -193,9 +227,18 @@ public final class DungeonBuilder {
 			this.height = height(room.kind());
 			Mood[] all = Mood.values();
 			if (room.kind() == DungeonLayout.Kind.GUARDIAN) {
-				moods.add(Mood.FLOODED);
-				moods.add(Mood.CRYSTAL);
+				// L'antre ressemble à son gardien : l'hydre dans l'eau et les cristaux, le tréant sous la mousse,
+				// l'ogre parmi les ruines.
 				moods.add(Mood.RUINED);
+				switch (layout.rank().guardian()) {
+					case MANATITE_HYDRA -> {
+						moods.add(Mood.FLOODED);
+						moods.add(Mood.CRYSTAL);
+					}
+					case TREANT -> moods.add(Mood.OVERGROWN);
+					default -> {
+					}
+				}
 			} else {
 				moods.add(all[random.nextInt(all.length)]);
 				// Une fois sur trois, une seconde ambiance s'y mêle.
@@ -208,6 +251,10 @@ public final class DungeonBuilder {
 			for (int slot = 0; slot < DungeonLayout.SLOTS; slot++) {
 				BlockPos c = circle(layout, room.index(), slot);
 				keep(c.getX() - o.getX(), c.getZ() - o.getZ(), 2);
+			}
+			if (room.kind() == DungeonLayout.Kind.ENTRANCE) {
+				BlockPos l = landing();
+				keep(l.getX() - o.getX(), l.getZ() - o.getZ(), 2);
 			}
 		}
 

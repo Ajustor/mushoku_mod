@@ -166,7 +166,8 @@ public final class Dungeons {
 					.withStyle(ChatFormatting.GRAY));
 			return;
 		}
-		Instance instance = create(level.getServer(), gate, level.getRandom().nextLong());
+		DungeonRank rank = DungeonRank.of(level.getBlockState(pos).getOptionalValue(DungeonGateBlock.RANK).orElse(0));
+		Instance instance = create(level.getServer(), gate, level.getRandom().nextLong(), rank);
 		List<ServerPlayer> group = new ArrayList<>(level.getEntitiesOfClass(ServerPlayer.class,
 				new net.minecraft.world.phys.AABB(pos).inflate(GROUP_RADIUS), p -> p.isAlive() && !p.isSpectator()));
 		if (!group.contains(player)) {
@@ -178,7 +179,7 @@ public final class Dungeons {
 	}
 
 	/** Ouvre une instance neuve pour ce portail, et la bâtit. */
-	public static Instance create(MinecraftServer server, GlobalPos gate, long seed) {
+	public static Instance create(MinecraftServer server, GlobalPos gate, long seed, DungeonRank rank) {
 		RuntimeLevelConfig config = new RuntimeLevelConfig()
 				.setDimensionType(TYPE)
 				.setGenerator(new VoidChunkGenerator(server, Biomes.THE_VOID))
@@ -186,7 +187,7 @@ public final class Dungeons {
 				.setMirrorOverworldGameRules(true)
 				.setMirrorOverworldDifficulty(true);
 		RuntimeLevelHandle handle = Fantasy.get(server).openTemporaryLevel(config);
-		DungeonLayout layout = DungeonLayout.generate(seed);
+		DungeonLayout layout = DungeonLayout.generate(seed, rank);
 		Instance instance = new Instance(handle, gate, layout);
 		INSTANCES.put(handle.getRegistryKey(), instance);
 		BY_GATE.put(gate, handle.getRegistryKey());
@@ -203,7 +204,8 @@ public final class Dungeons {
 		Vec3 arrival = DungeonBuilder.arrival();
 		player.teleport(new TeleportTransition(to, arrival, Vec3.ZERO, 180, 0, TeleportTransition.DO_NOTHING));
 		to.playSound(null, BlockPos.containing(arrival), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 0.6f);
-		player.sendSystemMessage(Component.translatable("dungeon.mushoku.entered").withStyle(ChatFormatting.DARK_AQUA));
+		player.sendSystemMessage(Component.translatable("dungeon.mushoku.entered",
+				Component.translatable("dungeon.mushoku.rank." + instance.layout.rank().id())).withStyle(ChatFormatting.DARK_AQUA));
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "dungeon");
 	}
 
@@ -251,7 +253,7 @@ public final class Dungeons {
 		int room = instance.layout.guardian().index();
 		BlockPos exit = DungeonBuilder.exitGate(room);
 		level.setBlock(exit, MkBlocks.DUNGEON_GATE.defaultBlockState(), Block.UPDATE_ALL);
-		DungeonBuilder.chest(level, exit.offset(0, 0, 3), DungeonBuilder.GUARDIAN_LOOT, level.getRandom());
+		DungeonBuilder.chest(level, exit.offset(0, 0, 3), DungeonBuilder.guardianLoot(instance.layout.rank()), level.getRandom());
 		level.playSound(null, exit, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
 		for (ServerPlayer player : level.players()) {
 			player.sendSystemMessage(Component.translatable("dungeon.mushoku.cleared").withStyle(ChatFormatting.GOLD));

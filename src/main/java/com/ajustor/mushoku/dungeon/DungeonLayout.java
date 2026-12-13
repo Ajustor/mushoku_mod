@@ -15,7 +15,7 @@ import java.util.Set;
  * <p>
  * Pur calcul : même graine, même plan.
  */
-public record DungeonLayout(List<Room> rooms, List<Link> links) {
+public record DungeonLayout(DungeonRank rank, List<Room> rooms, List<Link> links, List<Trap> traps) {
 	public enum Kind {
 		ENTRANCE, COMBAT, TREASURE, GUARDIAN
 	}
@@ -28,18 +28,25 @@ public record DungeonLayout(List<Room> rooms, List<Link> links) {
 	public record Link(int a, int slotA, int b, int slotB) {
 	}
 
-	public static final int ROOMS = 9;
+	/**
+	 * Un cercle piégé, à la place {@code slot} de la salle {@code room} : rien ne le distingue des autres,
+	 * mais il ne mène qu'à l'entrée, et sans retour.
+	 */
+	public record Trap(int room, int slot) {
+	}
+
 	/** Quatre places de cercle par salle, une contre chaque mur. */
 	public static final int SLOTS = 4;
-	private static final int LOOPS = 2;
 	private static final int TREASURES = 2;
 
-	public static DungeonLayout generate(long seed) {
+	public static DungeonLayout generate(long seed, DungeonRank rank) {
 		Random random = new Random(seed);
-		int[] degree = new int[ROOMS];
+		final int count = rank.rooms();
+		final int loopCount = rank.loops();
+		int[] degree = new int[count];
 		List<Link> links = new ArrayList<>();
 		// Un arbre au hasard : chaque salle s'accroche à une salle déjà posée qui a encore une place libre.
-		for (int i = 1; i < ROOMS; i++) {
+		for (int i = 1; i < count; i++) {
 			List<Integer> open = new ArrayList<>();
 			for (int j = 0; j < i; j++) {
 				if (degree[j] < SLOTS - 1) {
@@ -49,32 +56,40 @@ public record DungeonLayout(List<Room> rooms, List<Link> links) {
 			int parent = open.get(random.nextInt(open.size()));
 			links.add(new Link(parent, degree[parent]++, i, degree[i]++));
 		}
-		int[] depth = depths(links);
+		int[] depth = depths(links, count);
 		// Le gardien : la salle la plus profonde. Il n'y a qu'un cercle pour l'atteindre.
 		int guardian = 0;
-		for (int i = 0; i < ROOMS; i++) {
+		for (int i = 0; i < count; i++) {
 			if (degree[i] == 1 && depth[i] >= depth[guardian]) {
 				guardian = i;
 			}
 		}
-		// Quelques boucles pour égarer, jamais vers le gardien ni l'entrée.
-		for (int tries = 0, added = 0; tries < 20 && added < LOOPS; tries++) {
-			int a = 1 + random.nextInt(ROOMS - 1);
-			int b = 1 + random.nextInt(ROOMS - 1);
+		// Quelques boucles pour égarer, jamais vers le gardien ni l'entrée, et jamais un raccourci vers lui.
+		for (int tries = 0, added = 0; tries < 20 && added < loopCount; tries++) {
+			int a = 1 + random.nextInt(count - 1);
+			int b = 1 + random.nextInt(count - 1);
 			if (a == b || a == guardian || b == guardian || degree[a] >= SLOTS || degree[b] >= SLOTS || linked(links, a, b)) {
 				continue;
 			}
-			links.add(new Link(a, degree[a]++, b, degree[b]++));
+			Link loop = new Link(a, degree[a], b, degree[b]);
+			links.add(loop);
+			// Une boucle ne doit pas raccourcir le chemin du gardien.
+			if (depths(links, count)[guardian] < depth[guardian]) {
+				links.remove(links.size() - 1);
+				continue;
+			}
+			degree[a]++;
+			degree[b]++;
 			added++;
 		}
-		depth = depths(links);
-		Kind[] kinds = new Kind[ROOMS];
+		depth = depths(links, count);
+		Kind[] kinds = new Kind[count];
 		java.util.Arrays.fill(kinds, Kind.COMBAT);
 		kinds[0] = Kind.ENTRANCE;
 		kinds[guardian] = Kind.GUARDIAN;
 		// Les trésors dans les culs-de-sac : il faut s'y égarer pour les trouver.
 		List<Integer> deadEnds = new ArrayList<>();
-		for (int i = 1; i < ROOMS; i++) {
+		for (int i = 1; i < count; i++) {
 			if (i != guardian && degree[i] == 1) {
 				deadEnds.add(i);
 			}
@@ -83,19 +98,32 @@ public record DungeonLayout(List<Room> rooms, List<Link> links) {
 		for (int k = 0; k < Math.min(TREASURES, deadEnds.size()); k++) {
 			kinds[deadEnds.get(k)] = Kind.TREASURE;
 		}
+		// Les pièges : une place libre, dans une salle de combat déjà profonde.
+		List<Trap> traps = new ArrayList<>();
+		List<Integer> deep = new ArrayList<>();
+		for (int i = 1; i < count; i++) {
+			if (kinds[i] == Kind.COMBAT && depth[i] >= 2 && degree[i] < SLOTS) {
+				deep.add(i);
+			}
+		}
+		java.util.Collections.shuffle(deep, random);
+		for (int k = 0; k < Math.min(rank.traps(), deep.size()); k++) {
+			int room = deep.get(k);
+			traps.add(new Trap(room, degree[room]++));
+		}
 		List<Room> rooms = new ArrayList<>();
-		for (int i = 0; i < ROOMS; i++) {
+		for (int i = 0; i < count; i++) {
 			rooms.add(new Room(i, kinds[i], depth[i]));
 		}
-		return new DungeonLayout(List.copyOf(rooms), List.copyOf(links));
+		return new DungeonLayout(rank, List.copyOf(rooms), List.copyOf(links), List.copyOf(traps));
 	}
 
 	private static boolean linked(List<Link> links, int a, int b) {
 		return links.stream().anyMatch(l -> l.a() == a && l.b() == b || l.a() == b && l.b() == a);
 	}
 
-	private static int[] depths(List<Link> links) {
-		int[] depth = new int[ROOMS];
+	private static int[] depths(List<Link> links, int count) {
+		int[] depth = new int[count];
 		java.util.Arrays.fill(depth, -1);
 		depth[0] = 0;
 		ArrayDeque<Integer> queue = new ArrayDeque<>(List.of(0));

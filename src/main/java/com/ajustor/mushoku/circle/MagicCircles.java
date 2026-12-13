@@ -176,6 +176,13 @@ public final class MagicCircles {
 		}
 	}
 
+	/** Un cercle qui mène à un autre sans que l'autre y ramène : les pièges des donjons. */
+	public static void oneWay(ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+		if (level.getBlockEntity(from) instanceof MagicCircleBlockEntity c) {
+			c.linkOneWay(GlobalPos.of(level.dimension(), to));
+		}
+	}
+
 	/** Le cercle à cette position, s'il existe encore (le tronçon est chargé au besoin). */
 	private static MagicCircleBlockEntity at(net.minecraft.server.MinecraftServer server, GlobalPos pos) {
 		ServerLevel level = server.getLevel(pos.dimension());
@@ -230,8 +237,8 @@ public final class MagicCircles {
 	private static void teleport(ServerLevel level, MagicCircleBlockEntity circle, ServerPlayer player) {
 		GlobalPos target = circle.link().orElseThrow();
 		MagicCircleBlockEntity other = at(level.getServer(), target);
-		if (other == null || other.type() != CircleType.TELEPORT
-				|| !other.link().map(l -> l.pos().equals(circle.getBlockPos()) && l.dimension() == level.dimension()).orElse(false)) {
+		if (other == null || other.type() != CircleType.TELEPORT || !circle.oneWay()
+				&& !other.link().map(l -> l.pos().equals(circle.getBlockPos()) && l.dimension() == level.dimension()).orElse(false)) {
 			circle.link(null);
 			player.sendOverlayMessage(Component.translatable("circle.mushoku.link_lost").withStyle(ChatFormatting.RED));
 			return;
@@ -242,6 +249,9 @@ public final class MagicCircles {
 		Fx.shockwave(level, center(circle).add(0, 0.2, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		level.playSound(null, circle.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 0.8f);
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "teleport");
+		if (circle.oneWay()) {
+			player.sendOverlayMessage(Component.translatable("dungeon.mushoku.trap").withStyle(ChatFormatting.RED));
+		}
 		player.teleport(new TeleportTransition(to, arrival, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 		Fx.shockwave(to, arrival.add(0, 0.1, 0), CircleType.RADIUS, CircleType.TELEPORT.color(), 14);
 		to.playSound(null, other.getBlockPos(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 1.1f);
