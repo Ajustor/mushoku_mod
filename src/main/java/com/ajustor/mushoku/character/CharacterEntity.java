@@ -92,6 +92,14 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 	private static final double BOSS_BAR_RANGE = 32;
 
 	private UUID owner;
+	/** Le lien avec celui qui l'a recruté (0 à {@link #MAX_BOND}) : il grandit en voyageant et en combattant ensemble. */
+	private int bond;
+	public static final int MAX_BOND = 100;
+	/** Une minute de voyage côte à côte : un point de lien. */
+	private static final int BOND_TICKS = 1200;
+	/** Un ennemi vaincu ensemble : deux points. */
+	private static final int BOND_PER_KILL = 2;
+	private static final double BOND_RANGE = 24;
 	private int spellIndex;
 	/** La barre de vie d'un boss (null pour les autres). */
 	private ServerBossEvent bossBar;
@@ -188,6 +196,11 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		if (hand != InteractionHand.MAIN_HAND) {
 			return InteractionResult.PASS;
 		}
+		// Les objets de Hearthborn (bouquet, bague...) parlent d'eux-mêmes : on ne répond pas à leur place.
+		if (com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.isHearthbornItem(player.getItemInHand(hand))
+				&& character().is(NovelCharacter.Role.COMPANION)) {
+			return InteractionResult.PASS;
+		}
 		if (!(player instanceof ServerPlayer sp)) {
 			return InteractionResult.SUCCESS;
 		}
@@ -228,7 +241,9 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 	private void companion(ServerPlayer player, NovelCharacter c) {
 		if (owner == null) {
 			owner = player.getUUID();
+			bond = 0;
 			entityData.set(WAITING, false);
+			com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.recruited(this);
 			say(player, c.key("recruit"));
 			level().playSound(null, blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.6f, 1.4f);
 		} else if (owner.equals(player.getUUID())) {
@@ -236,6 +251,7 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			entityData.set(WAITING, wait);
 			getNavigation().stop();
 			say(player, c.key(wait ? "wait" : "follow"));
+			player.sendOverlayMessage(Component.translatable("companion.mushoku.bond", getDisplayName(), bond, MAX_BOND));
 		} else {
 			say(player, c.key("taken"));
 		}
@@ -419,6 +435,28 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 
 	private void say(ServerPlayer player, Component line) {
 		player.sendSystemMessage(Component.translatable("character.mushoku.says", getDisplayName(), line));
+	}
+
+	/** Le lien avec son maître, de 0 à {@link #MAX_BOND} (0 sans maître). */
+	public int bond() {
+		return owner == null ? 0 : bond;
+	}
+
+	public void addBond(int amount) {
+		bond = Math.clamp(bond + amount, 0, MAX_BOND);
+	}
+
+	/** Son maître est là, à portée : le voyage et les combats comptent. */
+	private boolean withOwner() {
+		return owner().filter(p -> p.isAlive() && p.distanceToSqr(this) < BOND_RANGE * BOND_RANGE).isPresent();
+	}
+
+	@Override
+	public boolean killedEntity(ServerLevel level, LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+		if (entity instanceof net.minecraft.world.entity.monster.Enemy && withOwner()) {
+			addBond(BOND_PER_KILL);
+		}
+		return super.killedEntity(level, entity, source);
 	}
 
 	public boolean hasOwner() {
@@ -643,6 +681,9 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		if (!level().isClientSide() && getMainHandItem().isEmpty() && character().weapon() != null) {
 			equip();
 		}
+		if (owner != null && !level().isClientSide() && tickCount % BOND_TICKS == 0 && !entityData.get(WAITING) && withOwner()) {
+			addBond(1);
+		}
 	}
 
 	@Override
@@ -650,6 +691,7 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		super.addAdditionalSaveData(output);
 		output.storeNullable("Owner", UUIDUtil.CODEC, owner);
 		output.putBoolean("Waiting", entityData.get(WAITING));
+		output.putInt("Bond", bond);
 		output.putBoolean("Enraged", enraged);
 		output.putBoolean("Revived", revived);
 		output.putLong("RestockDay", restockDay);
@@ -662,6 +704,7 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		super.readAdditionalSaveData(input);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 		entityData.set(WAITING, input.getBooleanOr("Waiting", false));
+		bond = input.getIntOr("Bond", 0);
 		enraged = input.getBooleanOr("Enraged", false);
 		revived = input.getBooleanOr("Revived", false);
 		restockDay = input.getLongOr("RestockDay", -1);
