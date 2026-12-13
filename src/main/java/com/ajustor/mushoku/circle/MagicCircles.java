@@ -135,6 +135,11 @@ public final class MagicCircles {
 	 * second se lie à lui (et lui à ce second). Les cercles peuvent être dans deux mondes différents.
 	 */
 	public static void link(ServerPlayer player, ItemStack chalk, MagicCircleBlockEntity circle) {
+		// Les cercles d'un donjon sont tracés une fois pour toutes : la craie n'y change rien.
+		if (com.ajustor.mushoku.dungeon.Dungeons.isDungeon(circle.getLevel()) && !player.isCreative()) {
+			player.sendOverlayMessage(Component.translatable("dungeon.mushoku.sealed_circle").withStyle(ChatFormatting.GRAY));
+			return;
+		}
 		GlobalPos here = GlobalPos.of(circle.getLevel().dimension(), circle.getBlockPos());
 		GlobalPos first = chalk.get(MkComponents.CIRCLE_LINK);
 		if (first == null || first.equals(here)) {
@@ -160,6 +165,14 @@ public final class MagicCircles {
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "circle");
 		if (!chalk.isEmpty() && !player.isCreative()) {
 			chalk.shrink(1);
+		}
+	}
+
+	/** Lie deux cercles de téléportation l'un à l'autre (les donjons tracent ainsi leurs passages). */
+	public static void pair(ServerLevel levelA, net.minecraft.core.BlockPos a, ServerLevel levelB, net.minecraft.core.BlockPos b) {
+		if (levelA.getBlockEntity(a) instanceof MagicCircleBlockEntity ca && levelB.getBlockEntity(b) instanceof MagicCircleBlockEntity cb) {
+			ca.link(GlobalPos.of(levelB.dimension(), b));
+			cb.link(GlobalPos.of(levelA.dimension(), a));
 		}
 	}
 

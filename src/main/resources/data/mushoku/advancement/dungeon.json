@@ -1,0 +1,27 @@
+{
+  "parent": "mushoku:teleport",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mushoku:dungeon_gate"
+    },
+    "title": {
+      "translate": "advancements.mushoku.dungeon.title"
+    },
+    "description": {
+      "translate": "advancements.mushoku.dungeon.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

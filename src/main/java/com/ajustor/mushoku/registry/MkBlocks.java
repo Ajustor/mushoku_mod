@@ -52,6 +52,11 @@ public final class MkBlocks {
 	public static final Block SEAL_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.SEAL);
 	public static final Block TELEPORT_CIRCLE = circle(com.ajustor.mushoku.circle.CircleType.TELEPORT);
 
+	/** Le portail ancien : il ouvre un donjon (voir {@link com.ajustor.mushoku.dungeon.Dungeons}). Il ne se casse pas. */
+	public static final Block DUNGEON_GATE = register("dungeon_gate", com.ajustor.mushoku.dungeon.DungeonGateBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE_BRICKS)
+					.lightLevel(state -> 7));
+
 	/** La réserve de mana : un cristal où l'on verse son mana pour les machines (voir le moteur de mana, compat Create). */
 	public static final Block MANA_RESERVE = register("mana_reserve", com.ajustor.mushoku.block.ManaReserveBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5f).sound(SoundType.AMETHYST)

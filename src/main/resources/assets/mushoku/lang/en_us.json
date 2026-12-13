@@ -768,5 +768,15 @@
   "block.mushoku.mana_motor.status.far": "%s, by %s from afar (double cost): %s mana/s",
   "block.mushoku.mana_motor.status.reserve": "%s, from the reserve: %s mana/s",
   "block.mushoku.mana_motor.status.stalled": "%s (%s): out of mana, the motor stalls.",
-  "block.mushoku.mana_motor.status.idle": "%s (%s): speed set to zero, idle."
+  "block.mushoku.mana_motor.status.idle": "%s (%s): speed set to zero, idle.",
+  "block.mushoku.dungeon_gate": "Ancient Gate",
+  "dungeon.mushoku.entered": "The circle awakens: you are inside a teleportation labyrinth. Every circle leads elsewhere; the guardian waits at the deepest point.",
+  "dungeon.mushoku.defeated": "Defeated, you are cast out of the dungeon.",
+  "dungeon.mushoku.cleared": "The guardian has fallen: the exit is open, and its treasure with it.",
+  "dungeon.mushoku.recharging": "The gate's circle is dark. It will rekindle in %s min.",
+  "dungeon.mushoku.sealed_circle": "This circle is carved into the dungeon's stone: chalk cannot change it.",
+  "advancements.mushoku.dungeon.title": "Beyond the Gate",
+  "advancements.mushoku.dungeon.description": "Enter a dungeon through an ancient gate",
+  "advancements.mushoku.dungeon_cleared.title": "Labyrinth Guardian",
+  "advancements.mushoku.dungeon_cleared.description": "Slay the guardian of a dungeon"
 }

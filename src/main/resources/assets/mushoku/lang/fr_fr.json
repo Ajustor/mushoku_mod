@@ -768,5 +768,15 @@
   "block.mushoku.mana_motor.status.far": "%s, par %s au loin (prix double) : %s mana/s",
   "block.mushoku.mana_motor.status.reserve": "%s, sur la réserve : %s mana/s",
   "block.mushoku.mana_motor.status.stalled": "%s (%s) : plus de mana, le moteur cale.",
-  "block.mushoku.mana_motor.status.idle": "%s (%s) : vitesse nulle, au repos."
+  "block.mushoku.mana_motor.status.idle": "%s (%s) : vitesse nulle, au repos.",
+  "block.mushoku.dungeon_gate": "Portail ancien",
+  "dungeon.mushoku.entered": "Le cercle s'éveille : te voilà dans un labyrinthe de téléportation. Chaque cercle mène ailleurs ; le gardien attend au plus profond.",
+  "dungeon.mushoku.defeated": "Vaincu, tu es rejeté hors du donjon.",
+  "dungeon.mushoku.cleared": "Le gardien est tombé : la sortie s'est ouverte, et son trésor avec.",
+  "dungeon.mushoku.recharging": "Le cercle du portail est éteint. Il se rallumera dans %s min.",
+  "dungeon.mushoku.sealed_circle": "Ce cercle est gravé dans la pierre du donjon : la craie n'y peut rien.",
+  "advancements.mushoku.dungeon.title": "Au-delà du portail",
+  "advancements.mushoku.dungeon.description": "Entrez dans un donjon par un portail ancien",
+  "advancements.mushoku.dungeon_cleared.title": "Gardien du labyrinthe",
+  "advancements.mushoku.dungeon_cleared.description": "Abattez le gardien d'un donjon"
 }

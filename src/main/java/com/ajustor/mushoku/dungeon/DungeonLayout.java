@@ -1,0 +1,129 @@
+package com.ajustor.mushoku.dungeon;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Le plan d'un donjon, tiré d'une graine : des salles closes, sans couloir, reliées par des cercles de
+ * téléportation comme le labyrinthe de téléportation du roman. On ne voit pas où mène un cercle avant d'y
+ * entrer ; certaines salles sont des culs-de-sac, quelques boucles égarent, et le gardien attend au plus
+ * profond, derrière un seul cercle.
+ * <p>
+ * Pur calcul : même graine, même plan.
+ */
+public record DungeonLayout(List<Room> rooms, List<Link> links) {
+	public enum Kind {
+		ENTRANCE, COMBAT, TREASURE, GUARDIAN
+	}
+
+	/** Une salle, sa nature et sa profondeur (le nombre de cercles depuis l'entrée, par le plus court chemin). */
+	public record Room(int index, Kind kind, int depth) {
+	}
+
+	/** Deux cercles jumeaux : celui de la place {@code slotA} de la salle {@code a}, et celui de {@code slotB} dans {@code b}. */
+	public record Link(int a, int slotA, int b, int slotB) {
+	}
+
+	public static final int ROOMS = 9;
+	/** Quatre places de cercle par salle, une contre chaque mur. */
+	public static final int SLOTS = 4;
+	private static final int LOOPS = 2;
+	private static final int TREASURES = 2;
+
+	public static DungeonLayout generate(long seed) {
+		Random random = new Random(seed);
+		int[] degree = new int[ROOMS];
+		List<Link> links = new ArrayList<>();
+		// Un arbre au hasard : chaque salle s'accroche à une salle déjà posée qui a encore une place libre.
+		for (int i = 1; i < ROOMS; i++) {
+			List<Integer> open = new ArrayList<>();
+			for (int j = 0; j < i; j++) {
+				if (degree[j] < SLOTS - 1) {
+					open.add(j);
+				}
+			}
+			int parent = open.get(random.nextInt(open.size()));
+			links.add(new Link(parent, degree[parent]++, i, degree[i]++));
+		}
+		int[] depth = depths(links);
+		// Le gardien : la salle la plus profonde. Il n'y a qu'un cercle pour l'atteindre.
+		int guardian = 0;
+		for (int i = 0; i < ROOMS; i++) {
+			if (degree[i] == 1 && depth[i] >= depth[guardian]) {
+				guardian = i;
+			}
+		}
+		// Quelques boucles pour égarer, jamais vers le gardien ni l'entrée.
+		for (int tries = 0, added = 0; tries < 20 && added < LOOPS; tries++) {
+			int a = 1 + random.nextInt(ROOMS - 1);
+			int b = 1 + random.nextInt(ROOMS - 1);
+			if (a == b || a == guardian || b == guardian || degree[a] >= SLOTS || degree[b] >= SLOTS || linked(links, a, b)) {
+				continue;
+			}
+			links.add(new Link(a, degree[a]++, b, degree[b]++));
+			added++;
+		}
+		depth = depths(links);
+		Kind[] kinds = new Kind[ROOMS];
+		java.util.Arrays.fill(kinds, Kind.COMBAT);
+		kinds[0] = Kind.ENTRANCE;
+		kinds[guardian] = Kind.GUARDIAN;
+		// Les trésors dans les culs-de-sac : il faut s'y égarer pour les trouver.
+		List<Integer> deadEnds = new ArrayList<>();
+		for (int i = 1; i < ROOMS; i++) {
+			if (i != guardian && degree[i] == 1) {
+				deadEnds.add(i);
+			}
+		}
+		java.util.Collections.shuffle(deadEnds, random);
+		for (int k = 0; k < Math.min(TREASURES, deadEnds.size()); k++) {
+			kinds[deadEnds.get(k)] = Kind.TREASURE;
+		}
+		List<Room> rooms = new ArrayList<>();
+		for (int i = 0; i < ROOMS; i++) {
+			rooms.add(new Room(i, kinds[i], depth[i]));
+		}
+		return new DungeonLayout(List.copyOf(rooms), List.copyOf(links));
+	}
+
+	private static boolean linked(List<Link> links, int a, int b) {
+		return links.stream().anyMatch(l -> l.a() == a && l.b() == b || l.a() == b && l.b() == a);
+	}
+
+	private static int[] depths(List<Link> links) {
+		int[] depth = new int[ROOMS];
+		java.util.Arrays.fill(depth, -1);
+		depth[0] = 0;
+		ArrayDeque<Integer> queue = new ArrayDeque<>(List.of(0));
+		while (!queue.isEmpty()) {
+			int room = queue.poll();
+			for (Link l : links) {
+				int next = l.a() == room ? l.b() : l.b() == room ? l.a() : -1;
+				if (next >= 0 && depth[next] < 0) {
+					depth[next] = depth[room] + 1;
+					queue.add(next);
+				}
+			}
+		}
+		return depth;
+	}
+
+	public Room guardian() {
+		return rooms.stream().filter(r -> r.kind() == Kind.GUARDIAN).findFirst().orElseThrow();
+	}
+
+	/** Les salles qu'on peut atteindre depuis l'entrée. */
+	public Set<Integer> reachable() {
+		Set<Integer> seen = new HashSet<>();
+		for (Room r : rooms) {
+			if (r.depth() >= 0) {
+				seen.add(r.index());
+			}
+		}
+		return seen;
+	}
+}
