@@ -145,6 +145,27 @@ public class SwordWheelTest implements FabricClientGameTest {
 			check(wheel.get(0).equals("sword:sword_of_light") && wheel.get(1).equals(Spells.FIREBALL.id()), "Roue mal rangée : " + wheel);
 			check(wheel.get(2).isEmpty(), "Le serveur a gardé un sort inconnu : " + wheel);
 
+			// Plusieurs roues : une seconde, avec la Boule de feu en case 2 ; vidée, elle n'est plus gardée.
+			context.runOnClient(mc -> {
+				List<String> slots = new java.util.ArrayList<>(Wheel.slots(mc.player));
+				slots = Wheel.swap(slots, 1, Wheel.SLOTS + 1);
+				Wheel.save(slots);
+			});
+			context.waitTicks(10);
+			List<String> two = server.computeOnServer(s -> player(s).getAttachedOrElse(MkAttachments.WHEEL, List.of()));
+			check(two.size() == 2 * Wheel.SLOTS && two.get(Wheel.SLOTS + 1).equals(Spells.FIREBALL.id()) && two.get(1).isEmpty(),
+					"La seconde roue n'est pas gardée : " + two);
+			context.runOnClient(mc -> Wheel.show(1));
+			context.setScreen(() -> new SpellWheelScreen(new KeyMapping("key.mushoku.test", 0, KeyMapping.Category.MISC)));
+			context.waitTicks(5);
+			check(context.computeOnClient(mc -> ((SpellWheelScreen) mc.gui.screen()).wheel()) == 1, "La roue ne s'est pas rouverte sur la seconde");
+			context.takeScreenshot("wheel_second");
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> Wheel.save(Wheel.swap(Wheel.slots(mc.player), 1, Wheel.SLOTS + 1)));
+			context.waitTicks(10);
+			check(server.computeOnServer(s -> player(s).getAttachedOrElse(MkAttachments.WHEEL, List.of()).size()) == Wheel.SLOTS,
+					"La roue vide du bout est restée");
+
 			// Tout survit à la mort.
 			server.runCommand("kill @a");
 			context.waitTicks(20);

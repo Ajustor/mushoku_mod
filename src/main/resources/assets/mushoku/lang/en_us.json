@@ -785,5 +785,7 @@
   "dungeon.mushoku.rank.advanced": "Advanced",
   "dungeon.mushoku.rank.saint": "Saint",
   "movement.mushoku.cushion_no_mana": "Not enough mana: the air cushion gives way.",
-  "dungeon.mushoku.take_portal": "Here the stone does not take you back: leave through a portal."
+  "dungeon.mushoku.take_portal": "Here the stone does not take you back: leave through a portal.",
+  "wheel.mushoku.page": "Wheel %s / %s",
+  "wheel.mushoku.hint.arrange": "1-8: choose · Scroll: other wheel · Hold right-click: move"
 }
