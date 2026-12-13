@@ -11,7 +11,9 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -27,6 +29,14 @@ abstract class LevelRendererMixin {
 	@Shadow
 	private void executeClassicTransparency(ChunkSectionsToRender chunks, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass) {
 		throw new AssertionError();
+	}
+
+	/** Avant le monde, on dessine ce qu'on voit à travers le passage le plus proche (voir {@link com.ajustor.mushoku.client.portal.PortalViews}). */
+	@Inject(method = "render", at = @At("HEAD"))
+	private void mushoku$portalView(com.mojang.blaze3d.resource.GraphicsResourceAllocator allocator, boolean outline,
+			net.minecraft.client.renderer.state.level.CameraRenderState camera, com.mojang.renderpearl.api.buffers.GpuBufferSlice fog,
+			org.joml.Vector4f fogColor, boolean sky, boolean depth, CallbackInfo ci) {
+		com.ajustor.mushoku.client.portal.PortalViews.render(camera);
 	}
 
 	@Redirect(method = "lambda$addMainPass$0", at = @At(value = "INVOKE",

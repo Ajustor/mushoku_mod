@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -30,7 +32,6 @@ import xyz.nucleoid.fantasy.RuntimeLevelConfig;
 import xyz.nucleoid.fantasy.RuntimeLevelHandle;
 import xyz.nucleoid.fantasy.util.VoidChunkGenerator;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +45,8 @@ import java.util.UUID;
  */
 public final class Dungeons {
 	public static final ResourceKey<DimensionType> TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, Mushoku.id("dungeon"));
-	/** Les joueurs à cette distance du portail entrent avec celui qui le touche. */
-	public static final int GROUP_RADIUS = 8;
-	/** Une instance vide depuis ce temps (en ticks) est effacée : les joueurs déconnectés n'y reviennent pas. */
-	public static final int EMPTY_TIMEOUT = 60 * 20;
+	/** Une instance vide depuis ce temps (en ticks) est effacée, et son passage avec. */
+	public static final int EMPTY_TIMEOUT = 5 * 60 * 20;
 	/** Le temps qu'un portail met à se recharger après que son donjon s'est refermé. */
 	public static final int RECHARGE = 5 * 60 * 20;
 
@@ -57,6 +56,8 @@ public final class Dungeons {
 		final GlobalPos gate;
 		final DungeonLayout layout;
 		UUID guardian;
+		/** Le passage ouvert devant la pierre. */
+		UUID portal;
 		boolean cleared;
 		int empty;
 
@@ -87,6 +88,8 @@ public final class Dungeons {
 	private static final Map<ResourceKey<Level>, Instance> INSTANCES = new HashMap<>();
 	private static final Map<GlobalPos, ResourceKey<Level>> BY_GATE = new HashMap<>();
 	private static final Map<GlobalPos, Long> RECHARGING = new HashMap<>();
+	/** Les portails qui se chargent : leur donjon n'est pas encore bâti. */
+	private static final java.util.Set<GlobalPos> OPENING = new java.util.HashSet<>();
 
 	private Dungeons() {
 	}
@@ -143,6 +146,7 @@ public final class Dungeons {
 			INSTANCES.clear();
 			BY_GATE.clear();
 			RECHARGING.clear();
+			OPENING.clear();
 		});
 	}
 
@@ -150,13 +154,13 @@ public final class Dungeons {
 	public static void use(ServerPlayer player, BlockPos pos) {
 		ServerLevel level = player.level();
 		if (isDungeon(level)) {
-			leave(player);
+			// Dans le donjon, la pierre ne ramène plus : on ressort par un passage.
+			player.sendOverlayMessage(Component.translatable("dungeon.mushoku.take_portal").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		GlobalPos gate = GlobalPos.of(level.dimension(), pos);
-		Instance open = instanceOf(gate);
-		if (open != null) {
-			enter(player, gate, open);
+		if (instanceOf(gate) != null || OPENING.contains(gate)) {
+			// Le passage est déjà ouvert (ou s'ouvre) devant la pierre : on y entre en marchant.
 			return;
 		}
 		long now = level.getServer().overworld().getGameTime();
@@ -167,15 +171,52 @@ public final class Dungeons {
 			return;
 		}
 		DungeonRank rank = DungeonRank.of(level.getBlockState(pos).getOptionalValue(DungeonGateBlock.RANK).orElse(0));
-		Instance instance = create(level.getServer(), gate, level.getRandom().nextLong(), rank);
-		List<ServerPlayer> group = new ArrayList<>(level.getEntitiesOfClass(ServerPlayer.class,
-				new net.minecraft.world.phys.AABB(pos).inflate(GROUP_RADIUS), p -> p.isAlive() && !p.isSpectator()));
-		if (!group.contains(player)) {
-			group.add(player);
+		openPortal(level, gate, rank, player.position(), level.getRandom().nextLong());
+	}
+
+	/**
+	 * Fait se lever un passage devant la pierre, du côté de {@code from} : une petite boule de magie se
+	 * concentre pendant que le donjon se bâtit, puis s'élargit d'un coup.
+	 */
+	public static DungeonPortalEntity openPortal(ServerLevel level, GlobalPos gate, DungeonRank rank, Vec3 from, long seed) {
+		Vec3 stone = Vec3.atBottomCenterOf(gate.pos());
+		Direction facing = Direction.getApproximateNearest(stone.x - from.x, 0, stone.z - from.z);
+		if (facing.getAxis().isVertical()) {
+			facing = Direction.NORTH;
 		}
-		for (ServerPlayer member : group) {
-			enter(member, gate, instance);
-		}
+		// Le passage se dresse à un pas et demi de la pierre, face à celui qui l'a touchée ; on le franchit en marchant vers elle.
+		Vec3 at = stone.subtract(Vec3.atLowerCornerOf(facing.getUnitVec3i()).scale(1.6));
+		DungeonPortalEntity portal = new DungeonPortalEntity(com.ajustor.mushoku.registry.MkEntities.DUNGEON_PORTAL, level);
+		portal.snapTo(at.x, at.y, at.z, 0, 0);
+		Vec3 dest = DungeonBuilder.portalAnchor();
+		Direction destFacing = DungeonBuilder.PORTAL_FACING;
+		portal.link(null, dest, facing, destFacing, rank);
+		Direction outFacing = facing.getOpposite();
+		OPENING.add(gate);
+		Instance[] made = new Instance[1];
+		DungeonPortalEntity[] back = new DungeonPortalEntity[1];
+		portal.charge(() -> {
+			OPENING.remove(gate);
+			Instance instance = create(level.getServer(), gate, seed, rank);
+			made[0] = instance;
+			instance.portal = portal.getUUID();
+			portal.target(instance.level().dimension());
+			// Le passage du retour, dans la salle d'entrée : on le franchit en revenant sur ses pas.
+			DungeonPortalEntity ret = new DungeonPortalEntity(com.ajustor.mushoku.registry.MkEntities.DUNGEON_PORTAL, instance.level());
+			ret.snapTo(dest.x, dest.y, dest.z, 0, 0);
+			ret.link(level.dimension(), at, destFacing.getOpposite(), outFacing, rank);
+			ret.open();
+			instance.level().addFreshEntity(ret);
+			back[0] = ret;
+		}, () -> {
+			if (made[0] == null) {
+				return;
+			}
+			portal.show(DungeonPortalEntity.captureFor(made[0].level(), dest, destFacing, 2 * DungeonBuilder.half(DungeonLayout.Kind.ENTRANCE), 0x07050C));
+			back[0].show(DungeonPortalEntity.captureFor(level, at, outFacing, 18, 0x8CB4FF));
+		});
+		level.addFreshEntity(portal);
+		return portal;
 	}
 
 	/** Ouvre une instance neuve pour ce portail, et la bâtit. */
@@ -196,17 +237,48 @@ public final class Dungeons {
 		return instance;
 	}
 
-	private static void enter(ServerPlayer player, GlobalPos gate, Instance instance) {
-		if (player.getAttached(MkAttachments.DUNGEON_RETURN) == null) {
-			player.setAttached(MkAttachments.DUNGEON_RETURN, gate);
+	/** Le joueur vient de franchir le passage d'un portail ancien : le voilà dans le donjon. */
+	public static void entered(ServerPlayer player, DungeonPortalEntity portal) {
+		Instance instance = INSTANCES.get(player.level().dimension());
+		if (instance == null) {
+			return;
 		}
-		ServerLevel to = instance.level();
-		Vec3 arrival = DungeonBuilder.arrival();
-		player.teleport(new TeleportTransition(to, arrival, Vec3.ZERO, 180, 0, TeleportTransition.DO_NOTHING));
-		to.playSound(null, BlockPos.containing(arrival), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1f, 0.6f);
+		if (player.getAttached(MkAttachments.DUNGEON_RETURN) == null) {
+			player.setAttached(MkAttachments.DUNGEON_RETURN, instance.gate);
+		}
+		instance.empty = 0;
 		player.sendSystemMessage(Component.translatable("dungeon.mushoku.entered",
 				Component.translatable("dungeon.mushoku.rank." + instance.layout.rank().id())).withStyle(ChatFormatting.DARK_AQUA));
 		com.ajustor.mushoku.registry.MkAdvancements.award(player, "dungeon");
+	}
+
+	/** Le joueur est ressorti par un passage. Un donjon vaincu qu'on laisse vide se referme ; sinon, il attend un temps. */
+	public static void leftThroughPortal(ServerPlayer player, Level from) {
+		player.removeAttached(MkAttachments.DUNGEON_RETURN);
+		Instance instance = INSTANCES.get(from.dimension());
+		if (instance != null && instance.cleared && instance.level().players().isEmpty()) {
+			close(instance);
+		}
+	}
+
+	/** Le gardien vaincu, un passage se lève devant la pierre de sa salle : il ramène dehors, près du portail ancien. */
+	private static void exitPortal(Instance instance, BlockPos stone) {
+		ServerLevel level = instance.level();
+		ServerLevel outside = level.getServer().getLevel(instance.gate.dimension());
+		if (outside == null) {
+			return;
+		}
+		// On le franchit en marchant vers la pierre (vers le sud) ; dehors, on s'éloigne du portail ancien.
+		Direction facing = Direction.SOUTH;
+		Vec3 at = Vec3.atBottomCenterOf(stone).subtract(0, 0, 1.6);
+		Direction outFacing = Direction.SOUTH;
+		Vec3 dest = Vec3.atBottomCenterOf(instance.gate.pos()).add(0, 0, 1.6);
+		DungeonPortalEntity portal = new DungeonPortalEntity(com.ajustor.mushoku.registry.MkEntities.DUNGEON_PORTAL, level);
+		portal.snapTo(at.x, at.y, at.z, 0, 0);
+		portal.link(outside.dimension(), dest, facing, outFacing, instance.layout.rank());
+		portal.charge(() -> {
+		}, () -> portal.show(DungeonPortalEntity.captureFor(outside, dest, outFacing, 18, 0x8CB4FF)));
+		level.addFreshEntity(portal);
 	}
 
 	/** Ramène le joueur à son portail ; un donjon qu'on laisse vide se referme. */
@@ -241,6 +313,10 @@ public final class Dungeons {
 			leave(player);
 		}
 		MinecraftServer server = instance.level().getServer();
+		ServerLevel gateLevel = server.getLevel(instance.gate.dimension());
+		if (gateLevel != null && instance.portal != null && gateLevel.getEntity(instance.portal) instanceof DungeonPortalEntity portal) {
+			portal.discard();
+		}
 		RECHARGING.put(instance.gate, server.overworld().getGameTime() + RECHARGE);
 		instance.handle.delete();
 		LOGGER.info("Donjon refermé : {}", key.identifier());
@@ -255,6 +331,7 @@ public final class Dungeons {
 		level.setBlock(exit, MkBlocks.DUNGEON_GATE.defaultBlockState(), Block.UPDATE_ALL);
 		DungeonBuilder.chest(level, exit.offset(0, 0, 3), DungeonBuilder.guardianLoot(instance.layout.rank()), level.getRandom());
 		level.playSound(null, exit, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+		exitPortal(instance, exit);
 		for (ServerPlayer player : level.players()) {
 			player.sendSystemMessage(Component.translatable("dungeon.mushoku.cleared").withStyle(ChatFormatting.GOLD));
 			com.ajustor.mushoku.registry.MkAdvancements.award(player, "dungeon_cleared");
@@ -268,7 +345,10 @@ public final class Dungeons {
 		for (Instance instance : List.copyOf(INSTANCES.values())) {
 			// Un gardien absent (en paisible, il n'apparaît même pas) ou disparu sans mourir ouvre aussi la sortie :
 			// ses salles restent chargées, il n'a donc pas pu s'éloigner.
-			if (!instance.cleared && (instance.guardian == null || instance.level().getEntity(instance.guardian) == null)) {
+			// Le gardien manquant ne compte que si sa salle est chargée : sinon, il n'est pas encore là, pas vaincu.
+			BlockPos lair = DungeonBuilder.origin(instance.layout.guardian().index());
+			if (!instance.cleared && (instance.guardian == null || instance.level().areEntitiesActuallyLoadedAndTicking(net.minecraft.world.level.ChunkPos.containing(lair))
+					&& instance.level().getEntity(instance.guardian) == null)) {
 				victory(instance);
 			}
 			if (instance.level().players().isEmpty()) {

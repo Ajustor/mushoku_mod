@@ -18,6 +18,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity;
 
 import java.nio.file.Files;
 
@@ -49,6 +52,72 @@ public class DungeonTest implements FabricClientGameTest {
 				&& p.getAttached(MkAttachments.DUNGEON_RETURN) == null;
 	}
 
+	/** Le passage levé devant la pierre, s'il y en a un. */
+	private static DungeonPortalEntity portal(MinecraftServer s) {
+		return s.overworld().getEntitiesOfClass(DungeonPortalEntity.class, new AABB(GATE).inflate(4)).stream().findFirst().orElse(null);
+	}
+
+	/** Touche la pierre, attend que le passage s'ouvre, et le franchit en marchant. */
+	private static void enter(ClientGameTestContext context, TestSingleplayerContext world, boolean shots) {
+		var server = world.getServer();
+		server.runOnServer(s -> Dungeons.use(player(s), GATE));
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> portal(s) != null && portal(s).state() == DungeonPortalEntity.CHARGING),
+				"La pierre n'a pas levé de passage");
+		if (shots) {
+			context.takeScreenshot("portal_charging");
+		}
+		context.waitTicks(DungeonPortalEntity.CHARGE_TICKS - 25 + 3);
+		if (shots) {
+			context.takeScreenshot("portal_opening");
+		}
+		context.waitTicks(20);
+		check(server.computeOnServer(s -> portal(s).state() == DungeonPortalEntity.OPEN), "Le passage ne s'est pas ouvert");
+		if (shots) {
+			// De face, à quelques pas, puis de biais : on voit le donjon au travers.
+			server.runOnServer(s -> {
+				DungeonPortalEntity p = portal(s);
+				Vec3 at = p.position().subtract(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(4.5));
+				player(s).teleportTo(s.overworld(), at.x, at.y, at.z, java.util.Set.of(), p.facing().toYRot(), 5, false);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("portal_view");
+			server.runOnServer(s -> {
+				DungeonPortalEntity p = portal(s);
+				Vec3 f = Vec3.atLowerCornerOf(p.facing().getUnitVec3i());
+				Vec3 l = Vec3.atLowerCornerOf(p.facing().getCounterClockWise().getUnitVec3i());
+				Vec3 at = p.position().subtract(f.scale(3)).add(l.scale(2.5));
+				player(s).teleportTo(s.overworld(), at.x, at.y, at.z, java.util.Set.of(), p.facing().toYRot() + 35, 0, false);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("portal_view_side");
+		}
+		// On marche au travers.
+		server.runOnServer(s -> {
+			DungeonPortalEntity p = portal(s);
+			Vec3 at = p.position().subtract(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(1.2));
+			player(s).teleportTo(s.overworld(), at.x, at.y, at.z, java.util.Set.of(), p.facing().toYRot(), 0, false);
+		});
+		context.waitTicks(3);
+		server.runOnServer(s -> {
+			DungeonPortalEntity p = portal(s);
+			Vec3 at = p.position().add(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(0.3));
+			player(s).teleportTo(at.x, at.y, at.z);
+		});
+		context.waitTicks(10);
+		if (shots) {
+			// Retourné, dans la salle d'entrée : le passage du retour montre le dehors.
+			server.runOnServer(s -> {
+				Vec3 a = DungeonBuilder.portalAnchor();
+				Vec3 f = Vec3.atLowerCornerOf(DungeonBuilder.PORTAL_FACING.getUnitVec3i());
+				Vec3 at = a.add(f.scale(4.5));
+				player(s).teleportTo(player(s).level(), at.x, at.y, at.z, java.util.Set.of(), DungeonBuilder.PORTAL_FACING.getOpposite().toYRot(), 5, false);
+			});
+			context.waitTicks(15);
+			context.takeScreenshot("portal_return_view");
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -70,8 +139,7 @@ public class DungeonTest implements FabricClientGameTest {
 			context.takeScreenshot("dungeon_gates");
 
 			// Le portail ouvre une instance, bâtie.
-			server.runOnServer(s -> Dungeons.use(player(s), GATE));
-			context.waitTicks(40);
+			enter(context, world, true);
 			check(server.computeOnServer(DungeonTest::inDungeon), "Le portail n'a pas mené au donjon");
 			check(server.computeOnServer(s -> Dungeons.open() == 1), "Pas d'instance ouverte");
 			ResourceKey<Level> first = server.computeOnServer(s -> player(s).level().dimension());
@@ -125,13 +193,12 @@ public class DungeonTest implements FabricClientGameTest {
 			// Le portail se recharge.
 			server.runOnServer(s -> Dungeons.use(player(s), GATE));
 			context.waitTicks(10);
-			check(server.computeOnServer(s -> !inDungeon(s)), "Le portail s'est rouvert sans se recharger");
+			check(server.computeOnServer(s -> portal(s) == null), "Le portail s'est rouvert sans se recharger");
 
 			// Vaincre le gardien : la sortie et le trésor apparaissent ; sortir referme l'instance.
 			server.runCommand("gamemode creative @a");
 			server.runCommand("difficulty normal");
-			server.runOnServer(s -> Dungeons.use(player(s), GATE));
-			context.waitTicks(20);
+			enter(context, world, false);
 			check(server.computeOnServer(DungeonTest::inDungeon), "Le second donjon ne s'est pas ouvert");
 			// Un tour des salles, depuis un coin, pour voir leurs décors.
 			String dim = server.computeOnServer(s -> player(s).level().dimension().identifier().toString());
@@ -150,7 +217,11 @@ public class DungeonTest implements FabricClientGameTest {
 			BlockPos exit = DungeonBuilder.exitGate(guardianRoom);
 			server.runOnServer(s -> player(s).teleportTo(exit.getX() + 0.5, exit.getY(), exit.getZ() + 5.5));
 			context.waitTicks(20);
-			check(server.computeOnServer(s -> !Dungeons.instance(player(s).level()).cleared()), "Le gardien n'est pas là");
+			String guardianState = server.computeOnServer(s -> {
+				var instance = Dungeons.instance(player(s).level());
+				return "cleared=" + instance.cleared() + " uuid=" + instance.guardian() + " difficulty=" + instance.level().getDifficulty();
+			});
+			check(guardianState.startsWith("cleared=false"), "Le gardien n'est pas là : " + guardianState);
 			context.takeScreenshot("dungeon_guardian");
 			server.runOnServer(s -> {
 				var instance = Dungeons.instance(player(s).level());
@@ -161,13 +232,35 @@ public class DungeonTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> player(s).level().getBlockState(exit).is(com.ajustor.mushoku.registry.MkBlocks.DUNGEON_GATE)
 					&& player(s).level().getBlockState(exit.offset(0, 0, 3)).is(Blocks.CHEST)), "Pas de sortie ni de trésor");
 			context.takeScreenshot("dungeon_cleared");
+			// La pierre ne ramène pas : on ressort par le passage levé devant elle.
 			server.runOnServer(s -> Dungeons.use(player(s), exit));
+			context.waitTicks(5);
+			check(server.computeOnServer(DungeonTest::inDungeon), "La pierre du donjon a ramené dehors");
+			context.waitTicks(DungeonPortalEntity.CHARGE_TICKS + 20);
+			server.runOnServer(s -> {
+				DungeonPortalEntity p = player(s).level().getEntitiesOfClass(DungeonPortalEntity.class, new AABB(exit).inflate(4)).getFirst();
+				Vec3 f = Vec3.atLowerCornerOf(p.facing().getUnitVec3i());
+				Vec3 at = p.position().subtract(f.scale(4.5));
+				player(s).teleportTo(player(s).level(), at.x, at.y, at.z, java.util.Set.of(), p.facing().toYRot(), 5, false);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("portal_exit_view");
+			server.runOnServer(s -> {
+				DungeonPortalEntity p = player(s).level().getEntitiesOfClass(DungeonPortalEntity.class, new AABB(exit).inflate(4)).getFirst();
+				Vec3 at = p.position().subtract(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(1.2));
+				player(s).teleportTo(at.x, at.y, at.z);
+			});
+			context.waitTicks(3);
+			server.runOnServer(s -> {
+				DungeonPortalEntity p = player(s).level().getEntitiesOfClass(DungeonPortalEntity.class, new AABB(exit).inflate(4)).getFirst();
+				Vec3 at = p.position().add(Vec3.atLowerCornerOf(p.facing().getUnitVec3i()).scale(0.3));
+				player(s).teleportTo(at.x, at.y, at.z);
+			});
 			context.waitTicks(20);
 			check(server.computeOnServer(s -> atGate(s) && Dungeons.open() == 0), "La sortie n'a pas ramené au portail");
 
 			// Un donjon refermé avec un joueur dedans le rend à son portail.
-			server.runOnServer(s -> Dungeons.use(player(s), GATE));
-			context.waitTicks(20);
+			enter(context, world, false);
 			check(server.computeOnServer(DungeonTest::inDungeon), "Le troisième donjon ne s'est pas ouvert");
 			server.runOnServer(s -> Dungeons.close(Dungeons.instanceOf(GlobalPos.of(Level.OVERWORLD, GATE))));
 			context.waitTicks(20);
@@ -175,8 +268,7 @@ public class DungeonTest implements FabricClientGameTest {
 
 			// En paisible, le gardien s'en va : la sortie s'ouvre d'elle-même.
 			server.runCommand("difficulty peaceful");
-			server.runOnServer(s -> Dungeons.use(player(s), GATE));
-			context.waitTicks(20);
+			enter(context, world, false);
 			server.runOnServer(s -> {
 				BlockPos room = DungeonBuilder.exitGate(Dungeons.instance(player(s).level()).layout().guardian().index());
 				player(s).teleportTo(room.getX() + 0.5, room.getY(), room.getZ() + 5.5);

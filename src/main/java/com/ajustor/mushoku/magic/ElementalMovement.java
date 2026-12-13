@@ -38,6 +38,10 @@ import java.util.UUID;
 public final class ElementalMovement {
 	/** Bits de {@link MkAttachments#MOVEMENT_ARTS} : ce que le joueur a déjà été prévenu de savoir faire. */
 	private static final int PILLAR = 1, FEATHER_FALL = 2, FLIGHT = 4;
+	/** Le mana que coûte le coussin d'air, par point de dégât de chute évité. */
+	public static final float CUSHION_MANA_PER_DAMAGE = 2f;
+	/** Vrai pendant que le coussin, à court de mana, laisse passer le reste de la chute. */
+	private static final ThreadLocal<Boolean> CUSHIONING = ThreadLocal.withInitial(() -> false);
 
 	/** Toutes les combien de ticks on revoit le vol (droit, coût). */
 	private static final int PERIOD = 10;
@@ -129,13 +133,34 @@ public final class ElementalMovement {
 				}
 			}
 		});
-		// Le vent amortit la chute : un coussin d'air sous le mage, juste avant le sol.
+		// Le vent amortit la chute : un coussin d'air sous le mage, juste avant le sol. Il coûte du mana, à la
+		// mesure de la chute ; s'il en manque, le coussin n'amortit qu'une part et le reste fait mal.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if (!(entity instanceof ServerPlayer player) || !source.is(DamageTypeTags.IS_FALL)
+			if (CUSHIONING.get() || !(entity instanceof ServerPlayer player) || !source.is(DamageTypeTags.IS_FALL)
 					|| !canFeatherFall(MagicState.get(player))) {
 				return true;
 			}
+			MagicData data = MagicState.get(player);
+			float cost = amount * CUSHION_MANA_PER_DAMAGE;
+			float paid = Math.min(cost, data.mana());
+			if (paid <= 0) {
+				player.sendOverlayMessage(Component.translatable("movement.mushoku.cushion_no_mana").withColor(0xFF8A8A));
+				return true;
+			}
+			MagicState.set(player, data.withMana(data.mana() - paid));
 			cushion(player.level(), player.position());
+			if (paid >= cost) {
+				return false;
+			}
+			// Pas assez de mana : le coussin cède, le reste de la chute fait mal.
+			player.sendOverlayMessage(Component.translatable("movement.mushoku.cushion_no_mana").withColor(0xFF8A8A));
+			float left = amount * (1 - paid / cost);
+			CUSHIONING.set(true);
+			try {
+				player.hurtServer(player.level(), source, left);
+			} finally {
+				CUSHIONING.set(false);
+			}
 			return false;
 		});
 	}

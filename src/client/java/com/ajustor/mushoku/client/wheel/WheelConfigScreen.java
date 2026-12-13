@@ -1,7 +1,5 @@
 package com.ajustor.mushoku.client.wheel;
 
-import com.ajustor.mushoku.network.MkNetwork;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,8 +11,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Ranger la roue de choix rapide : on choisit une case de la roue à gauche, puis un sort ou une technique
- * dans la liste à droite pour l'y mettre. Clic droit sur une case pour la vider. « Terminé » enregistre.
+ * Ranger les roues de choix rapide : on choisit une case de la roue à gauche, puis un sort ou une technique
+ * dans la liste à droite pour l'y mettre. Clic droit sur une case pour la vider. La molette sur la roue (ou
+ * les flèches) passe d'une roue à l'autre ; après la dernière, une roue vide. « Terminé » enregistre.
  */
 public class WheelConfigScreen extends Screen {
 	private static final int RADIUS = 72;
@@ -30,6 +29,7 @@ public class WheelConfigScreen extends Screen {
 	private List<Wheel.Entry> available = List.of();
 	private int selected;
 	private int scroll;
+	private int wheel;
 
 	public WheelConfigScreen(Screen parent) {
 		super(Component.translatable("wheel.mushoku.config"));
@@ -67,17 +67,20 @@ public class WheelConfigScreen extends Screen {
 	@Override
 	protected void init() {
 		if (slots == null) {
-			// On part de ce que montre la roue, valeurs par défaut comprises.
-			slots = new ArrayList<>();
-			for (Optional<Wheel.Entry> e : Wheel.entries(minecraft.player)) {
-				slots.add(e.map(Wheel.Entry::id).orElse(""));
-			}
+			// On part de ce que montrent les roues, valeurs par défaut comprises.
+			slots = new ArrayList<>(Wheel.filled(minecraft.player));
+			wheel = Math.clamp(Wheel.shown(), 0, wheelCount() - 1);
 		}
 		available = Wheel.available(minecraft.player);
 		int bottom = top() + PANEL_H - 24;
 		addRenderableWidget(Button.builder(Component.translatable("wheel.mushoku.clear"), b -> {
-			slots.replaceAll(s -> "");
-		}).bounds(left() + 8, bottom, 90, 20).build());
+			for (int i = 0; i < Wheel.SLOTS; i++) {
+				set(i, "");
+			}
+		}).bounds(left() + 8, bottom, 62, 20).build());
+		// Sous la roue : passer à une autre.
+		addRenderableWidget(Button.builder(Component.literal("<"), b -> turn(-1)).bounds(wheelX() - 50, bottom, 20, 20).build());
+		addRenderableWidget(Button.builder(Component.literal(">"), b -> turn(1)).bounds(wheelX() + 30, bottom, 20, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
 				.bounds(left() + PANEL_W - 98, bottom, 90, 20).build());
 	}
@@ -88,12 +91,35 @@ public class WheelConfigScreen extends Screen {
 	}
 
 	public void assign(int slot, String id) {
-		slots.set(slot, id);
+		set(slot, id);
+	}
+
+	/** Les roues qu'on peut parcourir : celles rangées, et une vide au bout. */
+	private int wheelCount() {
+		return Math.min(Wheel.wheels(slots) + 1, Wheel.WHEELS);
+	}
+
+	private void turn(int delta) {
+		wheel = Math.clamp(wheel + delta, 0, wheelCount() - 1);
+	}
+
+	private String get(int place) {
+		int at = wheel * Wheel.SLOTS + place;
+		return at < slots.size() ? slots.get(at) : "";
+	}
+
+	private void set(int place, String id) {
+		int at = wheel * Wheel.SLOTS + place;
+		while (slots.size() <= at) {
+			slots.add("");
+		}
+		slots.set(at, id);
 	}
 
 	@Override
 	public void onClose() {
-		ClientPlayNetworking.send(new MkNetwork.SetWheel(List.copyOf(slots)));
+		Wheel.save(slots);
+		Wheel.show(wheel);
 		minecraft.gui.setScreen(parent);
 	}
 
@@ -107,10 +133,12 @@ public class WheelConfigScreen extends Screen {
 
 		// La roue.
 		int cx = wheelX(), cy = wheelY();
+		com.ajustor.mushoku.client.Ui.centered(graphics, font, Component.translatable("wheel.mushoku.page", wheel + 1, wheelCount()),
+				cx, top() + PANEL_H - 18, 0xFFE8DCC0);
 		for (int i = 0; i < Wheel.SLOTS; i++) {
 			double[] c = Wheel.slotCenter(i, Wheel.SLOTS, RADIUS);
 			int x = cx + (int) c[0] - BOX_W / 2, y = cy + (int) c[1] - BOX_H / 2;
-			Optional<Wheel.Entry> entry = Wheel.resolve(minecraft.player, slots.get(i));
+			Optional<Wheel.Entry> entry = Wheel.resolve(minecraft.player, get(i));
 			boolean sel = i == selected;
 			boolean over = mouseX >= x && mouseX < x + BOX_W && mouseY >= y && mouseY < y + BOX_H;
 			graphics.fill(x, y, x + BOX_W, y + BOX_H, sel ? 0xE0403420 : over ? 0xD0282018 : 0xC0141018);
@@ -137,7 +165,8 @@ public class WheelConfigScreen extends Screen {
 				graphics.fill(lx - 2, y - 1, lx + LIST_W, y + ROW - 1, 0x30FFFFFF);
 			}
 			graphics.fill(lx, y + 2, lx + 4, y + 6, e.color());
-			boolean placed = slots.contains(e.id());
+			boolean placed = slots.subList(Math.min(slots.size(), wheel * Wheel.SLOTS), Math.min(slots.size(), (wheel + 1) * Wheel.SLOTS))
+					.contains(e.id());
 			String name = font.plainSubstrByWidth(e.name().getString(), LIST_W - 22);
 			graphics.text(font, name, lx + 8, y, placed ? 0xFFFFD35C : 0xFFE8DCC0, false);
 			if (e.technique()) {
@@ -156,7 +185,7 @@ public class WheelConfigScreen extends Screen {
 			int x = cx + (int) c[0] - BOX_W / 2, y = cy + (int) c[1] - BOX_H / 2;
 			if (mx >= x && mx < x + BOX_W && my >= y && my < y + BOX_H) {
 				if (event.button() == 1) {
-					slots.set(i, "");
+					set(i, "");
 				}
 				selected = i;
 				return true;
@@ -167,9 +196,13 @@ public class WheelConfigScreen extends Screen {
 			int i = (int) ((my - ly) / ROW) + scroll;
 			if (i >= 0 && i < available.size()) {
 				String id = available.get(i).id();
-				// Une même chose n'occupe qu'une case : on la déplace.
-				slots.replaceAll(s -> s.equals(id) ? "" : s);
-				slots.set(selected, id);
+				// Une même chose n'occupe qu'une case d'une roue : on la déplace.
+				for (int k = 0; k < Wheel.SLOTS; k++) {
+					if (get(k).equals(id)) {
+						set(k, "");
+					}
+				}
+				set(selected, id);
 				selected = (selected + 1) % Wheel.SLOTS;
 				return true;
 			}
@@ -179,6 +212,13 @@ public class WheelConfigScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (x < listX() - 8) {
+			// Sur la roue : on passe à une autre.
+			if (scrollY != 0) {
+				turn(scrollY < 0 ? 1 : -1);
+			}
+			return true;
+		}
 		scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, available.size() - rows()));
 		return true;
 	}

@@ -84,10 +84,13 @@ public final class MkNetwork {
 
 	/** Les cases de la roue de choix rapide, telles que le joueur les a rangées. */
 	public record SetWheel(java.util.List<String> slots) implements CustomPacketPayload {
+		/** Les cases d'une roue ; on en range plusieurs à la suite, jusqu'à {@link #WHEELS}. */
 		public static final int SLOTS = 8;
+		public static final int WHEELS = 8;
+		public static final int MAX = SLOTS * WHEELS;
 		public static final Type<SetWheel> TYPE = new Type<>(Mushoku.id("set_wheel"));
 		public static final StreamCodec<FriendlyByteBuf, SetWheel> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(72).apply(ByteBufCodecs.list(SLOTS)), SetWheel::slots, SetWheel::new);
+				ByteBufCodecs.stringUtf8(72).apply(ByteBufCodecs.list(MAX)), SetWheel::slots, SetWheel::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -332,13 +335,18 @@ public final class MkNetwork {
 			MagicData data = MagicState.get(player);
 			com.ajustor.mushoku.sword.SwordData sword = com.ajustor.mushoku.sword.SwordArts.get(player);
 			java.util.List<String> slots = new java.util.ArrayList<>();
-			for (int i = 0; i < SetWheel.SLOTS; i++) {
+			// Des roues entières ; les roues vides du bout ne sont pas gardées (il en reste au moins une).
+			int size = Math.clamp((payload.slots().size() + SetWheel.SLOTS - 1) / SetWheel.SLOTS * SetWheel.SLOTS, SetWheel.SLOTS, SetWheel.MAX);
+			for (int i = 0; i < size; i++) {
 				String id = i < payload.slots().size() ? payload.slots().get(i) : "";
 				boolean known = id.startsWith(com.ajustor.mushoku.sword.Technique.WHEEL_PREFIX)
 						? com.ajustor.mushoku.sword.Technique.byId(id.substring(com.ajustor.mushoku.sword.Technique.WHEEL_PREFIX.length()))
 								.filter(sword::knows).isPresent()
 						: data.spell(id).isPresent();
 				slots.add(known ? id : "");
+			}
+			while (slots.size() > SetWheel.SLOTS && slots.subList(slots.size() - SetWheel.SLOTS, slots.size()).stream().allMatch(String::isEmpty)) {
+				slots.subList(slots.size() - SetWheel.SLOTS, slots.size()).clear();
 			}
 			player.setAttached(com.ajustor.mushoku.registry.MkAttachments.WHEEL, java.util.List.copyOf(slots));
 		});

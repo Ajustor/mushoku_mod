@@ -19,6 +19,7 @@
       "translate": "advancements.mushoku.demon_continent.description"
     },
     "frame": "goal",
+    "hidden": true,
     "show_toast": true,
     "announce_to_chat": true
   },

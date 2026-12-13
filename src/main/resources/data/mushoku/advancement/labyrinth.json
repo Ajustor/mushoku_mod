@@ -16,6 +16,7 @@
       "translate": "advancements.mushoku.labyrinth.description"
     },
     "frame": "challenge",
+    "hidden": true,
     "show_toast": true,
     "announce_to_chat": true
   },

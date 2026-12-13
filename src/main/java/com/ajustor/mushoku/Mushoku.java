@@ -43,6 +43,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.world.GoblinCamp.register();
 		com.ajustor.mushoku.dungeon.GateRuin.register();
 		com.ajustor.mushoku.dungeon.Dungeons.register();
+		com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.register();
 		MkEntities.register();
 		com.ajustor.mushoku.registry.MkCharacters.register();
 		com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.registerCompanions();
