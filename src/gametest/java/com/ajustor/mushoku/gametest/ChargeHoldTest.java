@@ -46,16 +46,17 @@ public class ChargeHoldTest implements FabricClientGameTest {
 				Casting.cast(player(s), "water_ball", false, false);
 			});
 			context.waitTicks(15);
+			server.runOnServer(s -> MagicState.update(player(s), d -> d.withMana(20)));
 			float before = server.computeOnServer(s -> MagicState.get(player(s)).mana());
-			// Tenu sans rien verser : le sort reste prêt, et le mana revient.
+			// Tenu sans rien verser : le sort reste prêt, sans coûter de mana, mais rien ne revient non plus.
 			context.waitTicks(60);
 			float held = server.computeOnServer(s -> MagicState.get(player(s)).mana());
-			check(held >= before, "Garder le sort prêt coûte du mana : " + before + " → " + held);
+			check(held == before, "Le mana bouge pendant qu'on tient le sort : " + before + " → " + held);
 			check(context.computeOnClient(mc -> ChargeHud.charge()) < 1.05f, "La charge monte sans qu'on verse de mana");
 			check(server.computeOnServer(s -> Casting.channel(player(s)).held()), "Le sort prêt s'est éteint");
 
 			// Accroupi : on verse le mana, la charge monte d'un palier en trois secondes. Concentré sur le sort, le
-			// mage ne se repose pas : la récupération reste normale, et ne couvre pas ce qu'il verse.
+			// mage ne récupère rien : seul ce qu'il verse compte.
 			server.runOnServer(s -> MagicState.update(player(s), d -> d.withMaxMana(100).withMana(50)));
 			context.getInput().holdKey(options -> options.keyShift);
 			context.waitTicks(60);
@@ -63,8 +64,8 @@ public class ChargeHoldTest implements FabricClientGameTest {
 			float poured = server.computeOnServer(s -> MagicState.get(player(s)).mana());
 			context.getInput().releaseKey(options -> options.keyShift);
 			check(charge > 1.7f && charge < 2.3f, "Charge après trois secondes accroupi : " + charge);
-			// 50 − 8 versés + 2 %/s × 100 × 3 s = 48 ; avec le bonus de repos, on serait à 54.
-			check(poured < 50, "Le repos rembourse ce qu'on verse dans le sort : " + poured);
+			// 50 − 8 versés = 42 ; avec la récupération normale on serait à 48, avec le bonus de repos à 54.
+			check(poured < 44, "Le repos rembourse ce qu'on verse dans le sort : " + poured);
 			context.takeScreenshot("charge_held");
 			server.runOnServer(s -> Casting.stopChant(player(s)));
 			context.waitTicks(20);
