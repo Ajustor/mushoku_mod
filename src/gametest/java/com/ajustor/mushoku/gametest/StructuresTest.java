@@ -56,8 +56,11 @@ public class StructuresTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runCommand("place feature mushoku:demon_ruin 200 -60 0");
 			context.waitTicks(20);
-			check(server.computeOnServer(s -> s.overworld().getBlockState(new BlockPos(200, -60, 0)).getBlock() instanceof MagicCircleBlock),
-					"Pas de cercle au centre des ruines");
+			// Au centre : le cercle des anciens mages, ou (une fois sur quatre) un portail ancien vers un donjon.
+			check(server.computeOnServer(s -> {
+				var center = s.overworld().getBlockState(new BlockPos(200, -60, 0));
+				return center.getBlock() instanceof MagicCircleBlock || center.is(com.ajustor.mushoku.registry.MkBlocks.DUNGEON_GATE);
+			}), "Ni cercle ni portail au centre des ruines");
 			context.takeScreenshot("place_demon_ruin");
 
 			// Les nouveaux sorts de haut rang : Flash Over embrase la cible, Violent Storm et la perturbation partent.
