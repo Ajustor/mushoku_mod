@@ -94,6 +94,8 @@ public final class MushokuClient implements ClientModInitializer {
 		com.ajustor.mushoku.client.portal.PortalRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.View.TYPE,
 				(payload, context) -> com.ajustor.mushoku.client.portal.PortalViews.receive(payload.entity(), payload.snapshot()));
+		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.RemoteChunks.Chunk.TYPE,
+				(payload, context) -> com.ajustor.mushoku.client.portal.RemoteLevels.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(com.ajustor.mushoku.dungeon.portal.DungeonPortalEntity.Crossing.TYPE,
 				(payload, context) -> com.ajustor.mushoku.client.portal.PortalTransition.announce(payload.color()));
 		for (NovelCharacter c : NovelCharacter.values()) {
@@ -134,6 +136,7 @@ public final class MushokuClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(com.ajustor.mushoku.client.portal.PortalTransition::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			com.ajustor.mushoku.client.portal.PortalViews.clear();
+			com.ajustor.mushoku.client.portal.RemoteLevels.clear();
 			ChantController.end();
 			ChantController.checkRelease(false, false);
 			VoiceRecognizer.stop();

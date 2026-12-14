@@ -36,6 +36,11 @@ public final class Terrain {
 	 * Un cratère de rayon {@code radius} centré sur {@code center}, creusé par la magie de {@code owner}.
 	 * Il s'ouvre depuis le centre, couche après couche, comme une onde qui souffle le sol.
 	 */
+	/** Les donjons sont inaltérables : aucun sort n'en abîme les murs. */
+	public static boolean protectedLevel(ServerLevel level) {
+		return com.ajustor.mushoku.dungeon.Dungeons.isDungeon(level);
+	}
+
 	/** Le mage a choisi d'épargner le terrain : ses sorts ne laissent aucun dégât durable. */
 	public static boolean spared(Entity owner) {
 		return owner instanceof net.minecraft.world.entity.player.Player player
@@ -43,7 +48,7 @@ public final class Terrain {
 	}
 
 	public static void crater(ServerLevel level, Vec3 center, double radius, Element element, Entity owner) {
-		if (element != Element.FIRE && element != Element.EARTH || radius < 0.6 || spared(owner)) {
+		if (element != Element.FIRE && element != Element.EARTH || radius < 0.6 || spared(owner) || protectedLevel(level)) {
 			return;
 		}
 		double r0 = Math.min(MAX_RADIUS, radius);
@@ -120,7 +125,7 @@ public final class Terrain {
 	public static int sweep(ServerLevel level, Vec3 start, Vec3 end, double radius, Entity owner) {
 		Vec3 travel = end.subtract(start);
 		double length = travel.length();
-		if (length < 1e-6 || spared(owner)) {
+		if (length < 1e-6 || spared(owner) || protectedLevel(level)) {
 			return 0;
 		}
 		Vec3 axis = travel.scale(1 / length);
@@ -155,7 +160,7 @@ public final class Terrain {
 
 	/** Un bloc léché par les flammes : il se calcine, et le feu prend sur la face touchée. */
 	public static void scorch(ServerLevel level, BlockPos pos, Direction face, Entity owner) {
-		if (spared(owner)) {
+		if (spared(owner) || protectedLevel(level)) {
 			return;
 		}
 		BlockState state = level.getBlockState(pos);

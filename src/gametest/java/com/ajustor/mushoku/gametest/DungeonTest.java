@@ -92,6 +92,16 @@ public class DungeonTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("portal_view_side");
 		}
+		// Le client a déjà l'autre côté, tel qu'il est au serveur.
+		if (shots) {
+			ResourceKey<Level> there = server.computeOnServer(s -> Dungeons.instanceOf(GlobalPos.of(Level.OVERWORLD, GATE)).level().dimension());
+			String serverBlock = server.computeOnServer(s -> s.getLevel(there).getBlockState(DungeonBuilder.origin(0)).toString());
+			String clientBlock = context.computeOnClient(mc -> {
+				var remote = com.ajustor.mushoku.client.portal.RemoteLevels.get(there);
+				return remote == null ? "absent" : remote.getBlockState(DungeonBuilder.origin(0)).toString();
+			});
+			check(serverBlock.equals(clientBlock), "Le client n'a pas l'autre côté : " + clientBlock + " au lieu de " + serverBlock);
+		}
 		// On marche au travers.
 		server.runOnServer(s -> {
 			DungeonPortalEntity p = portal(s);
@@ -109,8 +119,12 @@ public class DungeonTest implements FabricClientGameTest {
 			context.waitTick();
 			check(!context.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen),
 					"Un écran de chargement est apparu en franchissant le passage");
-			if (shots && k == 1) {
-				context.takeScreenshot("portal_crossing");
+			if (shots && k < 4) {
+				context.takeScreenshot("portal_crossing_" + k);
+			}
+			if (k == 2) {
+				check(context.computeOnClient(mc -> mc.getConnection().hasClientLoaded() && mc.gui.screen() == null),
+						"Le joueur attend encore l'autre côté");
 			}
 		}
 		if (shots) {
@@ -155,6 +169,14 @@ public class DungeonTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> player(s).level().getBlockState(DungeonBuilder.exitGate(0)).is(
 					com.ajustor.mushoku.registry.MkBlocks.DUNGEON_GATE)), "Pas de portail de sortie à l'entrée");
 			context.takeScreenshot("dungeon_entrance");
+
+			// Les murs du donjon sont inaltérables : un cratère de terre n'y creuse rien.
+			String floor = server.computeOnServer(s -> player(s).level().getBlockState(DungeonBuilder.origin(0).east(3)).toString());
+			server.runOnServer(s -> com.ajustor.mushoku.world.Terrain.crater(player(s).level(),
+					net.minecraft.world.phys.Vec3.atCenterOf(DungeonBuilder.origin(0).east(3)), 3, com.ajustor.mushoku.magic.Element.EARTH, player(s)));
+			context.waitTicks(30);
+			check(server.computeOnServer(s -> player(s).level().getBlockState(DungeonBuilder.origin(0).east(3)).toString()).equals(floor),
+					"Un sort a abîmé le donjon");
 
 			// Un cercle de l'entrée mène à une autre salle.
 			server.runOnServer(s -> {

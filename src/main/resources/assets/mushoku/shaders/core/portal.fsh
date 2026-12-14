@@ -15,7 +15,7 @@ layout(location = 1) in vec2 shapeCoord;
 
 layout(location = 0) out vec4 fragColor;
 
-#if MODE == 0
+#if MODE == 0 || MODE == 3
 uniform sampler2D Sampler0;
 #endif
 
@@ -45,7 +45,10 @@ void main() {
     float r = length(c);
     float angle = atan(c.y, c.x) / TAU;
 
-#if MODE == 2
+#if MODE == 3
+    // La couverture plein écran, juste après la bascule : la copie de l'autre côté, telle quelle.
+    fragColor = vec4(texture(Sampler0, gl_FragCoord.xy / ScreenSize).rgb, 1.0);
+#elif MODE == 2
     // La boule : un cœur blanc, un halo coloré, des volutes qui s'enroulent vers le centre.
     float swirl = noise(vec3(angle * 8.0 + r * 4.0 - time * 3.0, r * 6.0, time));
     float core = exp(-r * r * 14.0);
