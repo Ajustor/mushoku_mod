@@ -10,6 +10,8 @@ import com.ajustor.mushoku.magic.SpellForm;
 import com.ajustor.mushoku.particle.MkParticles;
 import com.ajustor.mushoku.world.BlockFx;
 import com.ajustor.mushoku.registry.MkItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -58,6 +60,8 @@ import net.minecraft.tags.DamageTypeTags;
 import com.ajustor.mushoku.magic.DemonEye;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -100,6 +104,22 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 	/** Un ennemi vaincu ensemble : deux points. */
 	private static final int BOND_PER_KILL = 2;
 	private static final double BOND_RANGE = 24;
+	/** Une discussion par jour avec son maître : deux points. */
+	private static final int BOND_PER_TALK = 2;
+	/** Un cadeau : deux points, cinq pour celui qu'il préfère ; trois cadeaux par jour au plus. */
+	private static final int BOND_PER_GIFT = 2;
+	private static final int BOND_PER_FAVORITE = 5;
+	private static final int GIFTS_PER_DAY = 3;
+	/** Le jour de la dernière discussion, celui des derniers cadeaux, et combien ce jour-là. */
+	private long talkDay = -1;
+	private long giftDay = -1;
+	private int giftsToday;
+	/** Sa maison : le lit où il rentre dormir la nuit quand on l'a laissé attendre (null sans maison). */
+	private GlobalPos home;
+	/** Au-delà, il ne rentre pas : on l'a laissé attendre trop loin de chez lui. */
+	private static final double HOME_RANGE = 96;
+	/** Créé avec les autres buts (appelés par le constructeur de Mob, avant les champs). */
+	private GoHomeGoal goHome;
 	private int spellIndex;
 	/** La barre de vie d'un boss (null pour les autres). */
 	private ServerBossEvent bossBar;
@@ -157,6 +177,8 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 	protected void registerGoals() {
 		NovelCharacter c = character();
 		goalSelector.addGoal(0, new FloatGoal(this));
+		goHome = new GoHomeGoal();
+		goalSelector.addGoal(1, goHome);
 		if (c == null || c.style() == NovelCharacter.Style.MAGE) {
 			goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0, 30, 50, 14f));
 		} else {
@@ -213,8 +235,20 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		// n'est qu'une réplique, et le personnage enseigne ou commerce ensuite comme d'habitude.
 		boolean spoke = false;
 		if (!player.isShiftKeyDown()) {
+			if (isSleeping()) {
+				sp.sendOverlayMessage(Component.translatable("companion.mushoku.asleep", getDisplayName()));
+				return InteractionResult.SUCCESS;
+			}
 			if (com.ajustor.mushoku.story.StoryQuests.turnIn(sp, this, c)) {
 				return InteractionResult.SUCCESS;
+			}
+			if (isOwnedBy(sp)) {
+				ItemStack held = player.getItemInHand(hand);
+				if (Gifts.giftable(c, held)) {
+					receiveGift(sp, c, held);
+					return InteractionResult.SUCCESS;
+				}
+				chat(sp);
 			}
 			spoke = com.ajustor.mushoku.story.StoryQuests.talk(sp, this, c);
 		}
@@ -254,6 +288,39 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			player.sendOverlayMessage(Component.translatable("companion.mushoku.bond", getDisplayName(), bond, MAX_BOND));
 		} else {
 			say(player, c.key("taken"));
+		}
+	}
+
+	/** Une discussion avec son maître : le lien grandit, une fois par jour. */
+	private void chat(ServerPlayer player) {
+		long day = level().getOverworldClockTime() / 24000;
+		if (talkDay != day) {
+			talkDay = day;
+			addBond(BOND_PER_TALK);
+			player.sendOverlayMessage(Component.translatable("companion.mushoku.talked", getDisplayName(), bond, MAX_BOND));
+		}
+	}
+
+	/** Un cadeau de son maître : le lien grandit, davantage pour celui qu'il préfère ; trois par jour. */
+	private void receiveGift(ServerPlayer player, NovelCharacter c, ItemStack gift) {
+		long day = level().getOverworldClockTime() / 24000;
+		if (giftDay != day) {
+			giftDay = day;
+			giftsToday = 0;
+		}
+		if (giftsToday >= GIFTS_PER_DAY) {
+			say(player, "companion.mushoku.gift.enough");
+			return;
+		}
+		giftsToday++;
+		boolean loved = Gifts.favorite(c, gift);
+		gift.consume(1, player);
+		addBond(loved ? BOND_PER_FAVORITE : BOND_PER_GIFT);
+		say(player, loved ? "companion.mushoku.gift.loved" : "companion.mushoku.gift.liked");
+		player.sendOverlayMessage(Component.translatable("companion.mushoku.bond", getDisplayName(), bond, MAX_BOND));
+		if (level() instanceof ServerLevel level) {
+			level.sendParticles(ParticleTypes.HEART, getX(), getEyeY() + 0.4, getZ(), loved ? 5 : 2, 0.3, 0.2, 0.3, 0);
+			level.playSound(null, blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.7f, loved ? 1.3f : 1f);
 		}
 	}
 
@@ -463,6 +530,22 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		return owner != null;
 	}
 
+	public boolean isOwnedBy(Player player) {
+		return owner != null && owner.equals(player.getUUID());
+	}
+
+	/** Sa maison : le lit où il dort. */
+	public Optional<GlobalPos> home() {
+		return Optional.ofNullable(home);
+	}
+
+	public void setHome(GlobalPos home) {
+		this.home = home;
+		if (home == null && isSleeping()) {
+			stopSleeping();
+		}
+	}
+
 	public Optional<Player> owner() {
 		return owner == null ? Optional.empty() : Optional.ofNullable(level().getPlayerByUUID(owner));
 	}
@@ -525,6 +608,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		}
 		if (tickCount % 200 == 0) {
 			restock();
+		}
+		// Rechargé endormi, ou réveillé par le jour : il se lève.
+		if (isSleeping() && (goHome == null || !goHome.wanted())) {
+			stopSleeping();
 		}
 		if (bossBar == null) {
 			return;
@@ -692,6 +779,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		output.storeNullable("Owner", UUIDUtil.CODEC, owner);
 		output.putBoolean("Waiting", entityData.get(WAITING));
 		output.putInt("Bond", bond);
+		output.storeNullable("Home", GlobalPos.CODEC, home);
+		output.putLong("TalkDay", talkDay);
+		output.putLong("GiftDay", giftDay);
+		output.putInt("GiftsToday", giftsToday);
 		output.putBoolean("Enraged", enraged);
 		output.putBoolean("Revived", revived);
 		output.putLong("RestockDay", restockDay);
@@ -705,6 +796,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 		entityData.set(WAITING, input.getBooleanOr("Waiting", false));
 		bond = input.getIntOr("Bond", 0);
+		home = input.read("Home", GlobalPos.CODEC).orElse(null);
+		talkDay = input.getLongOr("TalkDay", -1);
+		giftDay = input.getLongOr("GiftDay", -1);
+		giftsToday = input.getIntOr("GiftsToday", 0);
 		enraged = input.getBooleanOr("Enraged", false);
 		revived = input.getBooleanOr("Revived", false);
 		restockDay = input.getLongOr("RestockDay", -1);
@@ -753,6 +848,79 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 				getNavigation().stop();
 			} else {
 				getNavigation().moveTo(target, 1.1);
+			}
+		}
+	}
+
+	/**
+	 * Rentrer dormir : la nuit, un compagnon qu'on a laissé attendre (ou dont le maître n'est pas là) retourne à son
+	 * lit et s'y couche. Le jour, un ennemi, ou son maître qui le rappelle le réveillent.
+	 */
+	private final class GoHomeGoal extends Goal {
+		private int trip;
+
+		GoHomeGoal() {
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		boolean wanted() {
+			if (home == null || owner == null || getTarget() != null || !level().dimension().equals(home.dimension())
+					|| !level().isDarkOutside()) {
+				return false;
+			}
+			return (entityData.get(WAITING) || owner().isEmpty()) && home.pos().distToCenterSqr(position()) < HOME_RANGE * HOME_RANGE;
+		}
+
+		@Override
+		public boolean canUse() {
+			return wanted();
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return wanted();
+		}
+
+		@Override
+		public void start() {
+			trip = 0;
+		}
+
+		@Override
+		public void stop() {
+			if (isSleeping()) {
+				stopSleeping();
+			}
+			getNavigation().stop();
+		}
+
+		@Override
+		public void tick() {
+			if (isSleeping()) {
+				return;
+			}
+			BlockPos bed = home.pos();
+			BlockState state = level().getBlockState(bed);
+			if (!(state.getBlock() instanceof BedBlock)) {
+				// Son lit a disparu : il n'a plus de maison.
+				owner().ifPresent(p -> p.sendOverlayMessage(Component.translatable("companion.mushoku.home.lost", getDisplayName())));
+				home = null;
+				return;
+			}
+			if (distanceToSqr(Vec3.atBottomCenterOf(bed)) < 4) {
+				getNavigation().stop();
+				if (!state.getValue(BedBlock.OCCUPIED)) {
+					startSleeping(bed);
+				}
+				return;
+			}
+			if (trip++ % 20 == 0) {
+				getNavigation().moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, 1.0);
+			}
+			if (trip > 600) {
+				// Coincé en route depuis trente secondes : il finit par trouver le chemin.
+				teleportTo(bed.getX() + 0.5, bed.getY() + 0.6, bed.getZ() + 0.5);
+				getNavigation().stop();
 			}
 		}
 	}

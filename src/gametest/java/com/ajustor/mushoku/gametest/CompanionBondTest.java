@@ -39,6 +39,15 @@ public class CompanionBondTest implements FabricClientGameTest {
 		return s.getPlayerList().getPlayers().getFirst();
 	}
 
+	/** Un clic droit (debout) sur Roxy, ceci en main ; rend ce qu'il reste en main. */
+	private static ItemStack talk(MinecraftServer s, ItemStack held) {
+		ServerPlayer p = player(s);
+		p.setItemInHand(InteractionHand.MAIN_HAND, held);
+		CharacterEntity roxy = find(s, "roxy");
+		roxy.interact(p, InteractionHand.MAIN_HAND, roxy.position());
+		return p.getMainHandItem();
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -68,6 +77,53 @@ public class CompanionBondTest implements FabricClientGameTest {
 				roxy.killedEntity(s.overworld(), zombie, s.overworld().damageSources().mobAttack(roxy));
 			});
 			check(server.computeOnServer(s -> find(s, "roxy").bond()) == 2, "Le combat n'a pas renforcé le lien");
+
+			// Discuter : deux points, une fois par jour.
+			server.runOnServer(s -> talk(s, ItemStack.EMPTY));
+			server.runOnServer(s -> talk(s, ItemStack.EMPTY));
+			check(server.computeOnServer(s -> find(s, "roxy").bond()) == 4, "Discuter n'a pas renforcé le lien une seule fois");
+			// Des cadeaux : deux points, cinq pour son préféré (un livre) ; trois par jour.
+			server.runOnServer(s -> talk(s, new ItemStack(Items.COOKED_BEEF)));
+			server.runOnServer(s -> talk(s, new ItemStack(Items.BOOK)));
+			server.runOnServer(s -> talk(s, new ItemStack(Items.BREAD)));
+			check(server.computeOnServer(s -> find(s, "roxy").bond()) == 13, "Les cadeaux n'ont pas renforcé le lien : "
+					+ server.computeOnServer(s -> find(s, "roxy").bond()));
+			check(server.computeOnServer(s -> player(s).getMainHandItem().isEmpty()), "Le cadeau n'a pas été donné");
+			int kept = server.computeOnServer(s -> talk(s, new ItemStack(Items.BREAD)).getCount());
+			check(kept == 1 && server.computeOnServer(s -> find(s, "roxy").bond()) == 13, "Un quatrième cadeau a été accepté");
+
+			// Sa maison : Éris, recrutée et laissée en attente, prend le lit qu'on lui montre et y dort la nuit.
+			server.runCommand("setblock 6 -60 6 minecraft:red_bed[facing=south,part=foot]");
+			server.runCommand("setblock 6 -60 7 minecraft:red_bed[facing=south,part=head]");
+			server.runCommand("summon mushoku:eris 3 -60 4");
+			context.waitTicks(5);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.setShiftKeyDown(true);
+				CharacterEntity eris = find(s, "eris");
+				eris.interact(p, InteractionHand.MAIN_HAND, eris.position());
+				eris.interact(p, InteractionHand.MAIN_HAND, eris.position());
+				p.gameMode.useItemOn(p, s.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+						net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(6, -60, 6)), net.minecraft.core.Direction.UP,
+						new net.minecraft.core.BlockPos(6, -60, 6), false));
+				p.setShiftKeyDown(false);
+			});
+			check(server.computeOnServer(s -> find(s, "eris").home().map(h -> h.pos().equals(new net.minecraft.core.BlockPos(6, -60, 7)))
+					.orElse(false)), "Éris n'a pas pris le lit pour maison");
+			server.runCommand("tp @e[type=mushoku:eris] 0 -60 12");
+			server.runCommand("time set midnight");
+			for (int i = 0; i < 20 && !server.computeOnServer(s -> find(s, "eris").isSleeping()); i++) {
+				context.waitTicks(20);
+			}
+			check(server.computeOnServer(s -> find(s, "eris").isSleeping()), "Éris n'est pas rentrée dormir");
+			server.runCommand("tp @a 6.5 -60 3.5 0 30");
+			context.waitTicks(20);
+			context.takeScreenshot("companion_asleep");
+			server.runCommand("time set day");
+			context.waitTicks(5);
+			check(!server.computeOnServer(s -> find(s, "eris").isSleeping()), "Éris ne se réveille pas le jour venu");
+			server.runCommand("time set noon");
 
 			boolean hearthborn = HearthbornCompat.loaded();
 			if (hearthborn) {
