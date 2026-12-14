@@ -28,7 +28,7 @@ public final class MkItems {
 	/** Un parchemin vierge : on y transcrit, depuis son grimoire, un sort qu'on maîtrise. */
 	public static final Item BLANK_SCROLL = register("blank_scroll", Item::new, new Item.Properties().stacksTo(64));
 	/** Un éclat de pierre magique : le mana cristallisé. */
-	public static final Item MAGIC_CRYSTAL = register("magic_crystal", Item::new, new Item.Properties());
+	public static final Item MAGIC_CRYSTAL = register("magic_crystal", com.ajustor.mushoku.item.MagicCrystalItem::new, new Item.Properties());
 	public static final Item MAGIC_CRYSTAL_ORE = register("magic_crystal_ore",
 			p -> new net.minecraft.world.item.BlockItem(MkBlocks.MAGIC_CRYSTAL_ORE, p), new Item.Properties().useBlockDescriptionPrefix());
 	public static final Item DEEPSLATE_MAGIC_CRYSTAL_ORE = register("deepslate_magic_crystal_ore",

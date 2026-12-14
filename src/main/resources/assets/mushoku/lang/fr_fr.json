@@ -128,7 +128,7 @@
   "learn.mushoku.known": "Déjà connu",
   "learn.mushoku.prerequisite": "Pour apprendre %s, maîtrisez d'abord un sort %s de %s à %s.",
   "grimoire.mushoku.title": "Grimoire",
-  "grimoire.mushoku.race": "%s — mana %s — aptitude au muei %s",
+  "grimoire.mushoku.race": "%s — mana %s — aptitude sans incantation %s",
   "grimoire.mushoku.empty": "Vous ne connaissez encore aucun sort. Lisez un manuel de magie (dans les temples des villages) ou un parchemin.",
   "grimoire.mushoku.prepare": "Préparer",
   "grimoire.mushoku.forget": "Oublier",
@@ -621,7 +621,7 @@
   "advancements.mushoku.student.description": "Recevez l'enseignement de Roxy, Zenith ou Sylphie",
   "advancements.mushoku.graduate.title": "Diplômé",
   "advancements.mushoku.graduate.description": "Terminez le programme d'un maître",
-  "advancements.mushoku.silent_cast.title": "Muei",
+  "advancements.mushoku.silent_cast.title": "Sans incantation",
   "advancements.mushoku.silent_cast.description": "Lancez un sort sans incantation",
   "advancements.mushoku.mastered.title": "Maîtrise parfaite",
   "advancements.mushoku.mastered.description": "Maîtrisez entièrement un sort",
@@ -793,5 +793,10 @@
   "terrain.mushoku.damaged": "Vos sorts abîment le terrain",
   "terrain.mushoku.button.spared": "Terrain : épargné",
   "terrain.mushoku.button.damaged": "Terrain : abîmé",
-  "terrain.mushoku.hint": "Vos sorts creusent-ils des cratères et mettent-ils le feu ? Les effets passagers (glace, eau, piliers, bourbier) restent."
+  "terrain.mushoku.hint": "Vos sorts creusent-ils des cratères et mettent-ils le feu ? Les effets passagers (glace, eau, piliers, bourbier) restent.",
+  "cast.mushoku.charge_dry": "Plus de mana à verser : le sort reste prêt, tel quel.",
+  "item.mushoku.magic_crystal.full": "Ton mana est déjà plein.",
+  "item.mushoku.magic_crystal.absorbed": "Le cristal se fond en toi : +%s de mana.",
+  "mana.mushoku.meditating": "Tu médites : le mana afflue.",
+  "hud.mushoku.ready": "Prêt : %s pour y verser du mana"
 }

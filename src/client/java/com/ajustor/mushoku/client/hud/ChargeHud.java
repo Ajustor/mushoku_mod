@@ -24,6 +24,11 @@ public final class ChargeHud {
 	private ChargeHud() {
 	}
 
+	/** La charge du projectile en main, telle que le serveur l'a dite (1 = juste lancé). */
+	public static float charge() {
+		return charge;
+	}
+
 	public static void update(float formed, float charge, int color) {
 		ChargeHud.formed = formed;
 		ChargeHud.charge = charge;
@@ -47,6 +52,10 @@ public final class ChargeHud {
 		if (forming) {
 			label = Component.translatable("hud.mushoku.forming", Math.round(formed * 100) + "%");
 			fill = formed;
+		} else if (charge < 1.01f) {
+			// Prêt à partir : il attend en main, sans rien coûter, qu'on y verse du mana ou qu'on le lâche.
+			label = Component.translatable("hud.mushoku.ready", mc.options.keyShift.getTranslatedKeyMessage());
+			fill = 1;
 		} else {
 			label = Component.translatable("hud.mushoku.charge", Math.round(charge * 100) + "%");
 			fill = charge - (float) Math.floor(charge);

@@ -1,0 +1,79 @@
+package com.ajustor.mushoku.gametest;
+
+import com.ajustor.mushoku.client.hud.ChargeHud;
+import com.ajustor.mushoku.magic.Casting;
+import com.ajustor.mushoku.magic.MagicState;
+import com.ajustor.mushoku.registry.MkItems;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Un projectile lancé reste prêt dans la main sans coûter de mana ; accroupi, on y verse son mana et la charge
+ * monte d'un palier toutes les trois secondes. Un cristal magique rend du mana ; la réserve de mana se puise.
+ */
+public class ChargeHoldTest implements FabricClientGameTest {
+	private static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+
+	private static ServerPlayer player(net.minecraft.server.MinecraftServer s) {
+		return s.getPlayerList().getPlayers().getFirst();
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			var server = world.getServer();
+			server.runCommand("time set noon");
+			server.runCommand("gamemode survival @a");
+			context.waitForScreen(com.ajustor.mushoku.client.screen.RaceScreen.class);
+			context.setScreen(() -> null);
+			server.runCommand("tp @a 0 -60 0 0 0");
+			// Une petite réserve, pour que la récupération ne masque pas ce que coûte la charge.
+			server.runOnServer(s -> MagicState.update(player(s), d -> d.learn("water_ball").withMaxMana(40).withMana(40)));
+			context.waitTicks(10);
+
+			server.runOnServer(s -> Casting.startChant(player(s), "water_ball"));
+			context.waitTicks(40);
+			server.runOnServer(s -> {
+				Casting.chantProgress(player(s), 1f);
+				Casting.cast(player(s), "water_ball", false, false);
+			});
+			context.waitTicks(15);
+			float before = server.computeOnServer(s -> MagicState.get(player(s)).mana());
+			// Tenu sans rien verser : le sort reste prêt, et le mana revient.
+			context.waitTicks(60);
+			float held = server.computeOnServer(s -> MagicState.get(player(s)).mana());
+			check(held >= before, "Garder le sort prêt coûte du mana : " + before + " → " + held);
+			check(context.computeOnClient(mc -> ChargeHud.charge()) < 1.05f, "La charge monte sans qu'on verse de mana");
+			check(server.computeOnServer(s -> Casting.channel(player(s)).held()), "Le sort prêt s'est éteint");
+
+			// Accroupi : on verse le mana, la charge monte d'un palier en trois secondes.
+			server.runOnServer(s -> MagicState.update(player(s), d -> d.withMaxMana(2000).withMana(1000)));
+			context.getInput().holdKey(options -> options.keyShift);
+			context.waitTicks(60);
+			float charge = context.computeOnClient(mc -> ChargeHud.charge());
+			context.getInput().releaseKey(options -> options.keyShift);
+			check(charge > 1.7f && charge < 2.3f, "Charge après trois secondes accroupi : " + charge);
+			context.takeScreenshot("charge_held");
+			server.runOnServer(s -> Casting.stopChant(player(s)));
+			context.waitTicks(20);
+
+			// Le cristal magique rend son mana.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				MagicState.update(p, d -> d.withMaxMana(200).withMana(10));
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MkItems.MAGIC_CRYSTAL, 2));
+				MkItems.MAGIC_CRYSTAL.use(p.level(), p, InteractionHand.MAIN_HAND);
+			});
+			check(server.computeOnServer(s -> MagicState.get(player(s)).mana()) >= 59, "Le cristal n'a pas rendu son mana");
+			check(server.computeOnServer(s -> player(s).getMainHandItem().getCount()) == 1, "Le cristal n'a pas été consommé");
+		}
+	}
+}

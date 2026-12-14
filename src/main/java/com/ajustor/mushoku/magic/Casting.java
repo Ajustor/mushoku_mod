@@ -81,6 +81,11 @@ public final class Casting {
 			this.held = cost > 0;
 		}
 
+		/** Ce que le sort a coûté à lancer. */
+		public float cost() {
+			return cost;
+		}
+
 		/** Le sort se maintient encore. */
 		public boolean held() {
 			return held;

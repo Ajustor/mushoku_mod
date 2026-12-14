@@ -16,6 +16,10 @@ public final class Mana {
 	private static final int PERIOD = 10;
 	/** Part de la réserve qui revient par seconde. */
 	private static final float REGEN_PER_SECOND = 0.02f;
+	/** Accroupi et immobile depuis tant de ticks, le mage médite : le mana revient trois fois plus vite. */
+	private static final int MEDITATION_TICKS = 100;
+	private static final java.util.Map<java.util.UUID, Long> STILL_SINCE = new java.util.HashMap<>();
+	private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_POS = new java.util.HashMap<>();
 	/** Mana gagné en réserve par point dépensé, au début. */
 	private static final float GROWTH = 0.03f;
 	/** Sous cette part de la réserve, le mage est épuisé. */
@@ -36,14 +40,36 @@ public final class Mana {
 				// Le vent qui porte le mage boit son mana : il ne revient pas pendant le vol.
 				if (data.mana() < data.maxMana() && player.isAlive() && !ElementalMovement.windFlying(player)) {
 					float regen = data.maxMana() * REGEN_PER_SECOND * data.race().regen() * PERIOD / 20f;
-					// Au repos (accroupi, ou couché), le mana revient deux fois plus vite.
-					if (player.isCrouching() || player.isSleeping()) {
+					// Au repos (accroupi, ou couché), le mana revient deux fois plus vite ; en méditation, trois fois.
+					if (meditating(player, server.getTickCount())) {
+						regen *= 3;
+					} else if (player.isCrouching() || player.isSleeping()) {
 						regen *= 2;
 					}
 					MagicState.set(player, data.withMana(data.mana() + Math.max(0.1f, regen)));
 				}
 			}
 		});
+	}
+
+	/**
+	 * Le mage médite-t-il ? Accroupi (ou endormi) sans bouger depuis {@link #MEDITATION_TICKS} ticks : il se
+	 * concentre, et le mana afflue. Le moindre pas rompt la méditation.
+	 */
+	public static boolean meditating(ServerPlayer player, long now) {
+		java.util.UUID id = player.getUUID();
+		net.minecraft.world.phys.Vec3 pos = player.position();
+		net.minecraft.world.phys.Vec3 last = LAST_POS.put(id, pos);
+		boolean resting = player.isCrouching() || player.isSleeping();
+		if (!resting || last == null || last.distanceToSqr(pos) > 0.0025) {
+			STILL_SINCE.put(id, now);
+			return false;
+		}
+		long since = STILL_SINCE.computeIfAbsent(id, k -> now);
+		if (now - since == MEDITATION_TICKS - MEDITATION_TICKS % PERIOD) {
+			player.sendOverlayMessage(Component.translatable("mana.mushoku.meditating"));
+		}
+		return now - since >= MEDITATION_TICKS;
 	}
 
 	/** Le joueur a-t-il assez de mana pour ce coût ? */
