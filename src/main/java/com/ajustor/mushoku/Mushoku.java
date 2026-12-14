@@ -49,6 +49,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.registerCompanions();
 		com.ajustor.mushoku.registry.MkBeasts.register();
 		com.ajustor.mushoku.character.CharacterSpawns.register();
+		com.ajustor.mushoku.character.CompanionHomes.register();
 		com.ajustor.mushoku.guild.Guild.register();
 		com.ajustor.mushoku.story.StoryQuests.register();
 		MkItems.register();
