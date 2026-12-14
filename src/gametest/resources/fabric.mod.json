@@ -13,6 +13,7 @@
       "com.ajustor.mushoku.gametest.FantasyMobsTest",
       "com.ajustor.mushoku.gametest.StoryQuestTest",
       "com.ajustor.mushoku.gametest.RaceLooksTest",
+      "com.ajustor.mushoku.gametest.StaffHoldTest",
       "com.ajustor.mushoku.gametest.BeastsTest",
       "com.ajustor.mushoku.gametest.ScrollShareTest",
       "com.ajustor.mushoku.gametest.StructuresTest",

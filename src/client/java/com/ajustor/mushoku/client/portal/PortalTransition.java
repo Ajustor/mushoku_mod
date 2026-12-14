@@ -37,6 +37,40 @@ public final class PortalTransition {
 		return waiting && Util.getMillis() - announcedAt < WINDOW_MS;
 	}
 
+	/** Après la bascule : jusque-là, les morceaux de monde s'affichent d'un coup, sans fondu. */
+	private static long instantUntil;
+	/** Après la bascule : jusque-là (au plus), la copie de l'autre côté couvre l'écran, le temps que la salle s'affiche. */
+	private static long coverUntil;
+	private static boolean covered;
+
+	/** Le client a repris un monde déjà prêt : rien à masquer, la lueur s'efface aussitôt. */
+	public static void swapped() {
+		waiting = false;
+		fade = previousFade = 0;
+		long now = Util.getMillis();
+		instantUntil = now + 3000;
+		coverUntil = now + 1500;
+		covered = true;
+		PortalViews.coverWithLastView();
+	}
+
+	/** Les morceaux de monde du nouveau monde s'affichent sans fondu (ils étaient déjà là, de l'autre côté du passage). */
+	public static boolean instantSections() {
+		return Util.getMillis() < instantUntil;
+	}
+
+	/** Faut-il encore couvrir l'écran de la copie ? Jusqu'à ce que la salle soit affichée, ou une seconde au plus. */
+	public static boolean covering() {
+		if (covered && Util.getMillis() > coverUntil) {
+			covered = false;
+		}
+		return covered;
+	}
+
+	public static void uncover() {
+		covered = false;
+	}
+
 	public static void tick(Minecraft mc) {
 		previousFade = fade;
 		if (waiting) {

@@ -87,6 +87,11 @@ dependencies {
 		"gametestRuntimeOnly"(create)
 	}
 
+	// -PmushokuSodium : les tests en jeu se jouent avec Sodium, qui remplace le rendu du terrain (passages, bascule de monde).
+	if (project.hasProperty("mushokuSodium")) {
+		"gametestRuntimeOnly"("maven.modrinth:sodium:${project.property("mushokuSodium").toString().ifEmpty { "mc26.3-0.9.4-fabric" }}")
+	}
+
 	testImplementation(platform("org.junit:junit-bom:5.13.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")

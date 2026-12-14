@@ -5,10 +5,12 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ClientLanguageMixin",
+		"ClientPacketListenerAccessor",
 		"ClientPacketListenerMixin",
 		"GameRendererMixin",
 		"LevelRendererMixin",
 		"RenderPipelinesAccessor",
+		"RenderSectionMixin",
 		"RenderTypeAccessor"
 	],
 	"injectors": {

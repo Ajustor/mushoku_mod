@@ -60,6 +60,13 @@ public final class PortalViews {
 	private static boolean registered;
 	/** Le passage dont l'image est à jour pour cette image du jeu (son identifiant d'entité), ou -1. */
 	private static int shown = -1;
+	/** La dernière vue montrée, et celle qui couvre l'écran juste après la bascule. */
+	private static View last;
+	private static View cover;
+	/** Vrai si l'image de cette image du jeu est la couverture plein écran. */
+	private static boolean covering;
+	/** Les images d'affilée où la salle semblait prête : on attend d'en être sûr avant de découvrir. */
+	private static int settled;
 
 	private PortalViews() {
 	}
@@ -72,6 +79,8 @@ public final class PortalViews {
 	private static final class Piece extends MovingBlockRenderState {
 		private final PortalSnapshot snapshot;
 		private final boolean skyAsBlock;
+		/** Ses faces, éclairées, calculées une fois pour toutes (voir {@link #bake}). */
+		private List<Face> faces;
 
 		Piece(PortalSnapshot snapshot, BlockPos pos, BlockState state, Holder<Biome> biome, boolean skyAsBlock) {
 			this.snapshot = snapshot;
@@ -95,6 +104,35 @@ public final class PortalViews {
 			}
 			return layer == LightLayer.BLOCK ? snapshot.blockLight(pos) : snapshot.skyLight(pos);
 		}
+	}
+
+	/** Une face de bloc toute prête : la forme, la lumière et la couleur déjà calculées. */
+	private record Face(float x, float y, float z, net.minecraft.client.resources.model.geometry.BakedQuad quad,
+			com.mojang.blaze3d.vertex.QuadInstance instance, net.minecraft.client.renderer.chunk.ChunkSectionLayer layer) {
+	}
+
+	/**
+	 * Calcule une fois les faces d'un bloc de la copie : c'est le plus coûteux (faces cachées, ombrage, teintes).
+	 * Ensuite, chaque image ne fait que les recopier.
+	 */
+	private static List<Face> bake(Minecraft mc, Piece piece) {
+		if (piece.faces != null) {
+			return piece.faces;
+		}
+		List<Face> faces = new ArrayList<>();
+		var renderer = new net.minecraft.client.renderer.block.ModelBlockRenderer(mc.options.ambientOcclusion().get(), false, mc.getBlockColors());
+		var model = mc.getModelManager().getBlockStateModelSet().get(piece.blockState);
+		renderer.tesselateBlock((x, y, z, quad, instance) -> {
+			var copy = new com.mojang.blaze3d.vertex.QuadInstance();
+			for (int v = 0; v < 4; v++) {
+				copy.setColor(v, instance.getColor(v));
+				copy.setLightCoords(v, instance.getLightCoords(v));
+			}
+			copy.setOverlayCoords(instance.overlayCoords());
+			faces.add(new Face(x, y, z, quad, copy, quad.materialInfo().layer()));
+		}, 0, 0, 0, piece, piece.blockPos, piece.blockState, model, piece.blockState.getSeed(piece.randomSeedPos));
+		piece.faces = faces;
+		return faces;
 	}
 
 	public static void receive(int entity, PortalSnapshot snapshot) {
@@ -130,6 +168,18 @@ public final class PortalViews {
 	public static void clear() {
 		VIEWS.clear();
 		shown = -1;
+		last = cover = null;
+	}
+
+	/** Juste après la bascule : la copie de l'autre côté, qu'on regardait, couvre l'écran le temps que la salle s'affiche. */
+	static void coverWithLastView() {
+		cover = last;
+		settled = 0;
+	}
+
+	/** Vrai si, cette image-ci, la copie couvre l'écran (voir {@link PortalRenderer}). */
+	public static boolean covering() {
+		return covering;
 	}
 
 	/** Le passage dont l'image vient d'être dessinée, ou -1 : les autres ne montrent qu'un voile. */
@@ -146,6 +196,18 @@ public final class PortalViews {
 	}
 
 	/** Le passage ouvert le plus proche qu'on regarde de face, s'il y en a un et si l'on connaît l'autre côté. */
+	/**
+	 * L'œil est-il dans le passage, ou juste au-delà ? On le franchit : le serveur va nous faire basculer, et
+	 * d'ici là (même si le jeu fige un instant), on ne doit plus voir que l'autre côté.
+	 */
+	private static boolean inside(DungeonPortalEntity portal, Vec3 camera) {
+		Vec3 rel = camera.subtract(portal.position());
+		double depth = rel.dot(Vec3.atLowerCornerOf(portal.facing().getUnitVec3i()));
+		double side = rel.dot(Vec3.atLowerCornerOf(portal.facing().getCounterClockWise().getUnitVec3i()));
+		return depth > 0 && depth < 2.5 && Math.abs(side) < DungeonPortalEntity.WIDTH / 2 + 0.3 && rel.y > -0.5
+				&& rel.y < DungeonPortalEntity.HEIGHT;
+	}
+
 	private static DungeonPortalEntity choose(ClientLevel level, Vec3 camera) {
 		DungeonPortalEntity best = null;
 		double bestDistance = MAX_DISTANCE * MAX_DISTANCE;
@@ -156,7 +218,7 @@ public final class PortalViews {
 			Vec3 rel = camera.subtract(portal.position());
 			double d = rel.lengthSqr();
 			// On ne voit l'autre côté que d'en face : de dos, le passage n'est qu'un voile.
-			if (d < bestDistance && rel.dot(Vec3.atLowerCornerOf(portal.facing().getUnitVec3i())) < 0.05) {
+			if (d < bestDistance && (rel.dot(Vec3.atLowerCornerOf(portal.facing().getUnitVec3i())) < 0.05 || inside(portal, camera))) {
 				best = portal;
 				bestDistance = d;
 			}
@@ -165,10 +227,41 @@ public final class PortalViews {
 	}
 
 	/** Dessine, avant le monde, ce qu'on voit à travers le passage le plus proche. */
+	/** Chaque image, quelques millisecondes pour préparer d'avance les faces des copies reçues. */
+	private static void warm(Minecraft mc) {
+		long until = System.nanoTime() + 2_500_000;
+		for (View view : VIEWS.values()) {
+			for (Piece piece : view.pieces()) {
+				if (piece.faces == null) {
+					bake(mc, piece);
+					if (System.nanoTime() > until) {
+						return;
+					}
+				}
+			}
+		}
+	}
+
 	public static void render(CameraRenderState camera) {
 		shown = -1;
+		covering = false;
 		Minecraft mc = Minecraft.getInstance();
+		warm(mc);
 		ClientLevel level = mc.level;
+		if (cover != null && PortalTransition.covering()) {
+			if (TerrainReady.at(mc, BlockPos.containing(camera.pos)) && ++settled > 2) {
+				// La salle est là : plus rien à couvrir.
+				PortalTransition.uncover();
+				cover = null;
+			} else if (prepare(mc)) {
+				// La copie est déjà dans les coordonnées de ce monde-ci : on la dessine à sa place.
+				PoseStack pose = new PoseStack();
+				pose.translate(-camera.pos.x, -camera.pos.y, -camera.pos.z);
+				draw(mc, camera, cover, pose, null, false);
+				covering = true;
+				return;
+			}
+		}
 		if (level == null || VIEWS.isEmpty()) {
 			return;
 		}
@@ -178,15 +271,34 @@ public final class PortalViews {
 			return;
 		}
 		View view = VIEWS.get(portal.getId());
+		last = view;
+		boolean through = inside(portal, camera.pos);
 		// Passage dans le dos (et pas tout près) : rien à voir au travers cette image-ci.
 		Vec3 toPortal = portal.position().add(0, DungeonPortalEntity.HEIGHT / 2, 0).subtract(camera.pos);
 		Vec3 look = new Vec3(new org.joml.Vector3f(0, 0, -1).rotate(camera.orientation));
-		if (toPortal.lengthSqr() > 9 && toPortal.normalize().dot(look) < 0.2) {
+		if (!through && toPortal.lengthSqr() > 9 && toPortal.normalize().dot(look) < 0.2) {
 			return;
 		}
+		if (!prepare(mc)) {
+			return;
+		}
+		Vec3 p = portal.position().subtract(camera.pos);
+		Vec3 a = portal.dest();
+		PoseStack pose = new PoseStack();
+		pose.translate(p.x, p.y, p.z);
+		pose.rotateDegrees(Axis.YP, 90 * portal.turns());
+		pose.translate(-a.x, -a.y, -a.z);
+		draw(mc, camera, view, pose, portal, !through);
+		shown = portal.getId();
+		// Dans le passage : l'autre côté couvre tout l'écran.
+		covering = through;
+	}
+
+	/** Prépare l'image à part, à la taille de l'écran. */
+	private static boolean prepare(Minecraft mc) {
 		RenderTarget main = mc.gameRenderer.mainRenderTarget();
 		if (main == null || main.getColorTexture() == null) {
-			return;
+			return false;
 		}
 		if (!registered) {
 			mc.getTextureManager().register(TEXTURE_ID, TEXTURE);
@@ -199,6 +311,14 @@ public final class PortalViews {
 			target = new TextureTarget("Mushoku portal view", main.width, main.height, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
 			TEXTURE.show(target);
 		}
+		return true;
+	}
+
+	/**
+	 * Dessine la copie dans l'image à part, ses blocs placés par {@code pose} (relative à la caméra). Avec un
+	 * passage, on ne dessine que ce qu'on voit par son ouverture.
+	 */
+	private static void draw(Minecraft mc, CameraRenderState camera, View view, PoseStack pose, DungeonPortalEntity portal, boolean cull) {
 		int sky = view.snapshot().sky();
 		RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(),
 				new Vector4f((sky >> 16 & 255) / 255f, (sky >> 8 & 255) / 255f, (sky & 255) / 255f, 1f), target.getDepthTexture(), 0.0);
@@ -208,22 +328,22 @@ public final class PortalViews {
 		try {
 			modelView.mul(camera.viewRotationMatrix);
 			// Un bloc d'en face, en x', se dessine ici en P + R⁻¹(x' − A) : derrière le passage, à sa place.
-			Vec3 p = portal.position().subtract(camera.pos);
-			Vec3 a = portal.dest();
-			PoseStack pose = new PoseStack();
-			pose.translate(p.x, p.y, p.z);
-			pose.rotateDegrees(Axis.YP, 90 * portal.turns());
-			pose.translate(-a.x, -a.y, -a.z);
 			STORAGE.setUseImprovedTransparency(false);
+			Vec3 a = portal == null ? Vec3.ZERO : portal.dest();
 			// On ne dessine que les blocs qu'on voit par l'ouverture : la droite de l'œil au bloc doit passer
 			// dans le passage (avec une marge d'un bloc, pour ceux qui le touchent presque).
-			int turns = portal.turns();
-			Vec3 f = Vec3.atLowerCornerOf(portal.facing().getUnitVec3i());
-			Vec3 l = Vec3.atLowerCornerOf(portal.facing().getCounterClockWise().getUnitVec3i());
-			Vec3 eye = camera.pos.subtract(portal.position());
+			int turns = portal == null ? 0 : portal.turns();
+			Vec3 f = portal == null ? Vec3.ZERO : Vec3.atLowerCornerOf(portal.facing().getUnitVec3i());
+			Vec3 l = portal == null ? Vec3.ZERO : Vec3.atLowerCornerOf(portal.facing().getCounterClockWise().getUnitVec3i());
+			Vec3 eye = portal == null ? Vec3.ZERO : camera.pos.subtract(portal.position());
 			double eyeDepth = eye.dot(f), eyeSide = eye.dot(l);
 			double halfWidth = DungeonPortalEntity.WIDTH / 2 + 1.2;
+			List<Piece> visible = new ArrayList<>();
 			for (Piece piece : view.pieces()) {
+				if (portal == null || !cull) {
+					visible.add(piece);
+					continue;
+				}
 				// Le bloc, ramené ici, relativement au bas du passage.
 				Vec3 b = DungeonPortalEntity.rotate(Vec3.atCenterOf(piece.blockPos).subtract(a), -turns);
 				double depth = b.dot(f);
@@ -236,10 +356,36 @@ public final class PortalViews {
 				if (depth > 0.9 && (Math.abs(side) > halfWidth || up < -1.2 || up > DungeonPortalEntity.HEIGHT + 1.2)) {
 					continue;
 				}
-				pose.pushPose();
-				pose.translate(piece.blockPos.getX(), piece.blockPos.getY(), piece.blockPos.getZ());
-				STORAGE.submitMovingBlock(pose, piece, 0);
-				pose.popPose();
+				visible.add(piece);
+			}
+			// Les faces toutes prêtes, recopiées couche par couche.
+			for (var layer : net.minecraft.client.renderer.chunk.ChunkSectionLayer.values()) {
+				net.minecraft.client.renderer.rendertype.RenderType type = switch (layer) {
+					case SOLID -> net.minecraft.client.renderer.rendertype.RenderTypes.solidMovingBlock();
+					case CUTOUT -> net.minecraft.client.renderer.rendertype.RenderTypes.cutoutMovingBlock();
+					case TRANSLUCENT -> net.minecraft.client.renderer.rendertype.RenderTypes.translucentMovingBlock();
+				};
+				STORAGE.submitCustomGeometry(pose, type, (base, vc) -> {
+					PoseStack at = new PoseStack();
+					at.mulPose(base.pose());
+					for (Piece piece : visible) {
+						List<Face> faces = bake(mc, piece);
+						if (faces.isEmpty()) {
+							continue;
+						}
+						at.pushPose();
+						at.translate(piece.blockPos.getX(), piece.blockPos.getY(), piece.blockPos.getZ());
+						for (Face face : faces) {
+							if (face.layer() == layer) {
+								at.pushPose();
+								at.translate(face.x(), face.y(), face.z());
+								vc.putBakedQuad(at.last(), face.quad(), face.instance());
+								at.popPose();
+							}
+						}
+						at.popPose();
+					}
+				});
 			}
 			FeatureRenderDispatcher dispatcher = mc.gameRenderer.featureRenderDispatcher();
 			try (FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(STORAGE);
@@ -248,7 +394,6 @@ public final class PortalViews {
 				RenderSystem.bindDefaultUniforms(pass);
 				FeatureRenderDispatcher.renderAllFeatures(pass, frame);
 			}
-			shown = portal.getId();
 		} finally {
 			modelView.popMatrix();
 		}

@@ -33,6 +33,8 @@ public final class PortalRenderer {
 	private static final RenderType WINDOW = create("window", 0, true, BlendFunction.TRANSLUCENT);
 	private static final RenderType VEIL = create("veil", 1, false, BlendFunction.TRANSLUCENT);
 	private static final RenderType ORB = create("orb", 2, false, BlendFunction.LIGHTNING);
+	/** Juste après la bascule, la copie de l'autre côté couvre l'écran, le temps que la salle s'affiche. */
+	private static final RenderType COVER = create("cover", 3, true, BlendFunction.TRANSLUCENT);
 	/** La durée de l'ouverture, en ticks : la boule s'élargit d'un coup, avec un léger rebond. */
 	private static final float OPENING = 7f;
 
@@ -80,6 +82,11 @@ public final class PortalRenderer {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		PoseStack poses = context.poseStack();
+		if (PortalViews.covering()) {
+			var cam = context.levelState().cameraRenderState;
+			Vec3 ahead = new Vec3(new org.joml.Vector3f(0, 0, -1).rotate(cam.orientation)).scale(0.3);
+			context.submitNodeCollector().submitCustomGeometry(poses, COVER, (pose, vc) -> billboard(pose, vc, ahead, 3f, 0xFFFFFF, cam));
+		}
 		for (Entity e : level.entitiesForRendering()) {
 			if (!(e instanceof DungeonPortalEntity portal)) {
 				continue;

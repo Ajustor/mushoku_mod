@@ -74,6 +74,10 @@ public class DungeonPortalEntity extends Entity {
 	private final Map<UUID, Double> side = new HashMap<>();
 	/** Ceux qui viennent d'arriver par ce portail ne le reprennent pas aussitôt. */
 	private final Map<UUID, Integer> cooldown = new HashMap<>();
+	/** Les joueurs qui ont déjà reçu l'autre côté (voir {@link RemoteChunks}). */
+	private final java.util.Set<UUID> preloaded = new java.util.HashSet<>();
+	/** À cette distance, on envoie d'avance l'autre côté au joueur. */
+	private static final double PRELOAD_DISTANCE = 32;
 	/** Le portail d'en face, sa copie à faire, et la tâche de charge (le portail d'un donjon). */
 	private Runnable onBuild;
 	private Runnable onSnapshot;
@@ -112,6 +116,7 @@ public class DungeonPortalEntity extends Entity {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(View.TYPE, View.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Crossing.TYPE, Crossing.CODEC);
+		RemoteChunks.register();
 		EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
 			if (entity instanceof DungeonPortalEntity portal && portal.snapshot != null) {
 				ServerPlayNetworking.send(player, new View(portal.getId(), portal.snapshot));
@@ -236,6 +241,17 @@ public class DungeonPortalEntity extends Entity {
 						net.minecraft.world.level.ChunkPos.containing(net.minecraft.core.BlockPos.containing(dest())), 3);
 			}
 		}
+		if (tickCount % 5 == 0) {
+			ServerLevel other = level.getServer().getLevel(target);
+			if (other != null) {
+				for (ServerPlayer player : level.players()) {
+					if (!preloaded.contains(player.getUUID()) && player.distanceToSqr(this) < PRELOAD_DISTANCE * PRELOAD_DISTANCE
+							&& RemoteChunks.send(player, other, dest()) > 0) {
+						preloaded.add(player.getUUID());
+					}
+				}
+			}
+		}
 		cooldown.replaceAll((id, t) -> t - 1);
 		cooldown.values().removeIf(t -> t <= 0);
 		Vec3 f = Vec3.atLowerCornerOf(facing().getUnitVec3i());
@@ -301,8 +317,11 @@ public class DungeonPortalEntity extends Entity {
 		boolean entering = !Dungeons.isDungeon(level);
 		for (DungeonPortalEntity other : to.getEntitiesOfClass(DungeonPortalEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(4))) {
 			other.cooldown.put(player.getUUID(), 20);
+			// Son client vient de basculer dans ce monde-là : il lui faudra de nouveau l'autre côté.
+			other.preloaded.remove(player.getUUID());
 			other.side.put(player.getUUID(), 1.0);
 		}
+		preloaded.remove(player.getUUID());
 		ServerPlayNetworking.send(player, new Crossing(rank().color()));
 		player.teleport(new TeleportTransition(to, at, motion, yaw, player.getXRot(), TeleportTransition.DO_NOTHING));
 		to.playSound(null, net.minecraft.core.BlockPos.containing(at), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);
