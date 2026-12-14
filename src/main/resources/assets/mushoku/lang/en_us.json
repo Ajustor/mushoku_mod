@@ -621,7 +621,7 @@
   "advancements.mushoku.student.description": "Be taught by Roxy, Zenith or Sylphie",
   "advancements.mushoku.graduate.title": "Graduate",
   "advancements.mushoku.graduate.description": "Finish a master's curriculum",
-  "advancements.mushoku.silent_cast.title": "Silent Casting",
+  "advancements.mushoku.silent_cast.title": "Chantless Casting",
   "advancements.mushoku.silent_cast.description": "Cast a spell without an incantation",
   "advancements.mushoku.mastered.title": "Perfect Mastery",
   "advancements.mushoku.mastered.description": "Fully master a spell",
@@ -793,5 +793,10 @@
   "terrain.mushoku.damaged": "Your spells damage the terrain",
   "terrain.mushoku.button.spared": "Terrain: spared",
   "terrain.mushoku.button.damaged": "Terrain: damaged",
-  "terrain.mushoku.hint": "Do your spells dig craters and start fires? Passing effects (ice, water, pillars, quagmire) remain."
+  "terrain.mushoku.hint": "Do your spells dig craters and start fires? Passing effects (ice, water, pillars, quagmire) remain.",
+  "cast.mushoku.charge_dry": "No mana left to pour: the spell stays ready as it is.",
+  "item.mushoku.magic_crystal.full": "Your mana is already full.",
+  "item.mushoku.magic_crystal.absorbed": "The crystal melts into you: +%s mana.",
+  "mana.mushoku.meditating": "You meditate: mana flows in.",
+  "hud.mushoku.ready": "Ready: %s to pour in mana"
 }

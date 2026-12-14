@@ -29,8 +29,9 @@ import java.util.UUID;
  * Les boules et les lances, de leur formation à leur départ.
  * <ul>
  * <li>Pendant l'incantation, le projectile se forme dans la main du mage, mot après mot.</li>
- * <li>Une fois le sort lancé, tant que la touche reste tenue, le mage y verse son mana, sans limite :
- * le projectile grossit, se densifie, et partira d'autant plus fort et plus vite.</li>
+ * <li>Une fois le sort lancé, le projectile reste prêt dans la main, sans rien coûter, tant que la touche
+ * reste tenue. Accroupi, le mage y verse son mana, sans limite : le projectile grossit, se densifie, et
+ * partira d'autant plus fort et plus vite.</li>
  * <li>Il part quand la touche est lâchée. Si l'incantation est rompue, il se défait.</li>
  * </ul>
  * Le Canon de pierre a sa propre forme : un obus pointu qui tourne de plus en plus vite et, lâché,
@@ -40,6 +41,8 @@ public final class Charging {
 	private static final Map<UUID, Hold> HOLDS = new HashMap<>();
 	/** Le temps de maintien gratuit, le temps que le projectile finisse de se former. */
 	private static final int FREE_TICKS = 10;
+	/** Le temps qu'il faut pour verser dans le projectile, une fois de plus, ce que le sort a coûté. */
+	private static final int POUR_TICKS = 60;
 
 	private Charging() {
 	}
@@ -56,6 +59,10 @@ public final class Charging {
 		boolean cancelled;
 		Casting.Channel channel = Casting.Channel.NONE;
 		int castTick = -1;
+		/** Le mana versé : 1 au lancer, +1 chaque fois qu'on y a remis le coût du sort. */
+		float charge = 1;
+		/** Le mage n'a plus de mana à verser (prévenu une fois). */
+		boolean dry;
 
 		Hold(Spell spell, float multiplier) {
 			this.spell = spell;
@@ -112,7 +119,8 @@ public final class Charging {
 		hold.multiplier = multiplier;
 		hold.target = 1;
 		hold.channel = Casting.channel(player);
-		hold.channel.base(player, FREE_TICKS);
+		// Prêt à partir, il ne coûte rien à garder en main : seul le mana qu'on y verse se paie.
+		hold.channel.free();
 		hold.cast = true;
 	}
 
@@ -127,11 +135,6 @@ public final class Charging {
 	}
 
 	// ---- Charge -------------------------------------------------------------------------------
-
-	/** La charge après {@code held} ticks de maintien : +1 par seconde, sans limite tant qu'il y a du mana. */
-	private static float charge(int held) {
-		return 1 + Math.max(0, held) / 20f;
-	}
 
 	/** La charge à partir de laquelle le projectile cesse de grossir et se comprime. */
 	private static final float PEAK = 2.5f;
@@ -158,8 +161,27 @@ public final class Charging {
 		return Math.min(3f, 1 + 0.2f * (charge - 1));
 	}
 
+	/**
+	 * Accroupi, le mage verse son mana dans le projectile prêt : la charge monte d'un palier chaque fois qu'il
+	 * y a remis le coût du sort. Sans mana, elle s'arrête là, et le projectile reste prêt.
+	 */
+	private static void pour(ServerPlayer player, Hold hold, int t) {
+		if (!hold.cast || t - hold.castTick < FREE_TICKS || !player.isShiftKeyDown()) {
+			return;
+		}
+		float drain = hold.channel.cost() / POUR_TICKS;
+		if (Mana.has(player, drain)) {
+			Mana.spend(player, drain);
+			hold.charge += 1f / POUR_TICKS;
+			hold.dry = false;
+		} else if (!hold.dry) {
+			hold.dry = true;
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("cast.mushoku.charge_dry"));
+		}
+	}
+
 	/** Fait avancer la formation ; renvoie la charge, et sonne à chaque palier. */
-	private static float advance(ServerLevel level, Hold hold, int t, Vec3 at, float before) {
+	private static float advance(ServerPlayer player, ServerLevel level, Hold hold, int t, Vec3 at, float before) {
 		if (hold.cast) {
 			if (hold.castTick < 0) {
 				hold.castTick = t;
@@ -168,7 +190,8 @@ public final class Charging {
 		} else {
 			hold.formed += (hold.target - hold.formed) * 0.25f;
 		}
-		float charge = hold.cast ? charge(t - hold.castTick - FREE_TICKS) : 1;
+		pour(player, hold, t);
+		float charge = hold.cast ? hold.charge : 1;
 		if ((int) charge > (int) before) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f,
 					Math.min(2f, 0.6f + (int) charge * 0.12f));
@@ -209,7 +232,7 @@ public final class Charging {
 				return;
 			}
 			Vec3 at = muzzle(player);
-			charge[0] = advance(level, hold, t, at, charge[0]);
+			charge[0] = advance(player, level, hold, t, at, charge[0]);
 			float power = spell.power() * hold.multiplier;
 			if (released(hold, t)) {
 				status(player, -1, 0, element);
@@ -329,7 +352,7 @@ public final class Charging {
 				done[0] = true;
 				return;
 			}
-			charge[0] = advance(level, hold, t, at, charge[0]);
+			charge[0] = advance(player, level, hold, t, at, charge[0]);
 			float power = spell.power() * hold.multiplier;
 			size[0] = Math.max(0.01f, (0.45f + power * 0.15f) * growth(charge[0]) * hold.formed);
 			if (released(hold, t)) {
@@ -436,7 +459,7 @@ public final class Charging {
 				done[0] = true;
 				return;
 			}
-			charge[0] = advance(level, hold, t, at, charge[0]);
+			charge[0] = advance(player, level, hold, t, at, charge[0]);
 			float power = spell.power() * hold.multiplier;
 			float size = Math.min(1f, 0.3f + power * 0.07f);
 			flightSize[0] = size * growth(charge[0]);

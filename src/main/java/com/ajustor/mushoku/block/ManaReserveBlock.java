@@ -47,7 +47,15 @@ public class ManaReserveBlock extends net.minecraft.world.level.block.Block impl
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof ManaReserveBlockEntity reserve) {
-			if (!sp.isShiftKeyDown()) {
+			if (sp.isShiftKeyDown()) {
+				// Puiser : le mana du cristal revient au mage.
+				MagicData data = MagicState.get(sp);
+				float drawn = reserve.draw(Math.min(POUR, data.maxMana() - data.mana()));
+				if (drawn > 0) {
+					MagicState.set(sp, data.withMana(data.mana() + drawn));
+					level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 1.4f);
+				}
+			} else {
 				// Verser : le mana passe du mage au cristal, sans l'épuisement qui entraîne (ce n'est pas un sort).
 				MagicData data = MagicState.get(sp);
 				float poured = reserve.fill(Math.min(POUR, data.mana()));
