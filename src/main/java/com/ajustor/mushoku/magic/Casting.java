@@ -163,6 +163,14 @@ public final class Casting {
 		});
 	}
 
+	/**
+	 * Le mage est-il occupé par un sort : une incantation en cours, un projectile prêt en main, un sort
+	 * maintenu ? Concentré sur son mana, il ne se repose pas.
+	 */
+	public static boolean busy(ServerPlayer player) {
+		return CHANTS.containsKey(player.getUUID()) || channel(player).held();
+	}
+
 	public static Chant chant(ServerPlayer player) {
 		return CHANTS.get(player.getUUID());
 	}
