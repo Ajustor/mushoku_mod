@@ -83,9 +83,8 @@ public class SpellBookItem extends Item {
 				1f, 1f);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE,
 				SoundSource.PLAYERS, 1f, 1.2f);
-		if (!textbook) {
-			stack.consume(1, player);
-		}
+		// Le manuel, comme un parchemin, se consume une fois lu.
+		stack.consume(1, player);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

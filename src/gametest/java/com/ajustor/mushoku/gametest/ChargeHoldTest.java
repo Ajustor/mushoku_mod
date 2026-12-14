@@ -78,6 +78,15 @@ public class ChargeHoldTest implements FabricClientGameTest {
 			});
 			check(server.computeOnServer(s -> MagicState.get(player(s)).mana()) >= 59, "Le cristal n'a pas rendu son mana");
 			check(server.computeOnServer(s -> player(s).getMainHandItem().getCount()) == 1, "Le cristal n'a pas été consommé");
+
+			// Le manuel de magie apprend ses sorts, puis se consume comme un parchemin.
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MkItems.MAGIC_TEXTBOOK));
+				MkItems.MAGIC_TEXTBOOK.use(p.level(), p, InteractionHand.MAIN_HAND);
+			});
+			check(server.computeOnServer(s -> MagicState.get(player(s)).learned().contains("fireball")), "Le manuel n'a rien appris");
+			check(server.computeOnServer(s -> player(s).getMainHandItem().isEmpty()), "Le manuel n'a pas été consommé");
 		}
 	}
 }
