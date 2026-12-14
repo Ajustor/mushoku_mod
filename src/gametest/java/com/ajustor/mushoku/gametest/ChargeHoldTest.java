@@ -54,13 +54,17 @@ public class ChargeHoldTest implements FabricClientGameTest {
 			check(context.computeOnClient(mc -> ChargeHud.charge()) < 1.05f, "La charge monte sans qu'on verse de mana");
 			check(server.computeOnServer(s -> Casting.channel(player(s)).held()), "Le sort prêt s'est éteint");
 
-			// Accroupi : on verse le mana, la charge monte d'un palier en trois secondes.
-			server.runOnServer(s -> MagicState.update(player(s), d -> d.withMaxMana(2000).withMana(1000)));
+			// Accroupi : on verse le mana, la charge monte d'un palier en trois secondes. Concentré sur le sort, le
+			// mage ne se repose pas : la récupération reste normale, et ne couvre pas ce qu'il verse.
+			server.runOnServer(s -> MagicState.update(player(s), d -> d.withMaxMana(100).withMana(50)));
 			context.getInput().holdKey(options -> options.keyShift);
 			context.waitTicks(60);
 			float charge = context.computeOnClient(mc -> ChargeHud.charge());
+			float poured = server.computeOnServer(s -> MagicState.get(player(s)).mana());
 			context.getInput().releaseKey(options -> options.keyShift);
 			check(charge > 1.7f && charge < 2.3f, "Charge après trois secondes accroupi : " + charge);
+			// 50 − 8 versés + 2 %/s × 100 × 3 s = 48 ; avec le bonus de repos, on serait à 54.
+			check(poured < 50, "Le repos rembourse ce qu'on verse dans le sort : " + poured);
 			context.takeScreenshot("charge_held");
 			server.runOnServer(s -> Casting.stopChant(player(s)));
 			context.waitTicks(20);
