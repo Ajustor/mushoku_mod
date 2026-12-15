@@ -259,6 +259,7 @@
   "sheet.mushoku.detail.not_a_poison": "To poison an enemy, this is not the school.",
   "create.mushoku.error.not_skilled": "Your knowledge of %s magic is not enough: learn a %s spell of this school first.",
   "voice.mushoku.no_model": "Voice model not downloaded: enable voice in the grimoire.",
+  "voice.mushoku.loading": "Voice model loading… this incantation is recited without voice.",
   "voice.mushoku.mic_error": "Microphone unavailable: %s",
   "voice.mushoku.downloading": "Downloading voice model (%s)… %s",
   "command.mushoku.unknown_race": "Unknown race: %s",

@@ -90,7 +90,7 @@ public class OptionsScreen extends Screen {
 	private static void fetchModel() {
 		VoiceModels.Lang lang = ChantController.voiceLang();
 		if (ClientConfig.get().voice && VoiceModels.installed(lang).isEmpty() && VoiceModels.downloading == null) {
-			VoiceModels.download(lang);
+			VoiceModels.download(lang).thenRun(() -> com.ajustor.mushoku.client.voice.VoiceRecognizer.preload(lang));
 		}
 	}
 

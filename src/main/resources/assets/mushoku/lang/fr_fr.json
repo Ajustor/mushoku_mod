@@ -259,6 +259,7 @@
   "sheet.mushoku.detail.not_a_poison": "Pour empoisonner un ennemi, ce n'est pas cette école.",
   "create.mushoku.error.not_skilled": "Votre savoir en magie de %s ne suffit pas : apprenez d'abord un sort %s de cette école.",
   "voice.mushoku.no_model": "Modèle vocal absent : activez la voix dans le grimoire.",
+  "voice.mushoku.loading": "Le modèle vocal se charge… cette incantation se récite sans la voix.",
   "voice.mushoku.mic_error": "Micro indisponible : %s",
   "voice.mushoku.downloading": "Téléchargement du modèle vocal (%s)… %s",
   "command.mushoku.unknown_race": "Race inconnue : %s",

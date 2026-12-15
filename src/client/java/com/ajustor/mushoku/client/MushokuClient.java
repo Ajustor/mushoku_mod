@@ -134,6 +134,12 @@ public final class MushokuClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(MushokuClient::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(com.ajustor.mushoku.client.portal.PortalTransition::tick);
+		// Le modèle vocal se charge dès l'entrée dans le monde, en arrière-plan : plus de gel au premier sort.
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			if (ClientConfig.get().voice) {
+				com.ajustor.mushoku.client.voice.VoiceRecognizer.preload(ChantController.voiceLang());
+			}
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			com.ajustor.mushoku.client.portal.PortalViews.clear();
 			com.ajustor.mushoku.client.portal.RemoteLevels.clear();

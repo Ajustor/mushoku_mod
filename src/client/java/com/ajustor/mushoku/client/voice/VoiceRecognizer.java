@@ -40,6 +40,8 @@ public final class VoiceRecognizer {
 
 	private static Model model;
 	private static VoiceModels.Lang modelLang;
+	/** La langue dont le modèle se charge en ce moment, en arrière-plan (null sinon). */
+	private static VoiceModels.Lang loading;
 	private static Thread thread;
 	private static volatile boolean listening;
 	/** Tout ce qui a été entendu depuis le début de l'écoute. */
@@ -53,28 +55,59 @@ public final class VoiceRecognizer {
 	private VoiceRecognizer() {
 	}
 
-	/** Le modèle de cette langue est-il chargé (ou chargeable tout de suite) ? */
+	/** Le modèle de cette langue est-il chargé ? Sinon, il commence à se charger en arrière-plan. */
 	public static synchronized boolean ready(VoiceModels.Lang lang) {
 		if (model != null && modelLang == lang) {
 			return true;
 		}
+		preload(lang);
+		return false;
+	}
+
+	/** Le modèle de cette langue est-il en train de se charger ? */
+	public static synchronized boolean loading(VoiceModels.Lang lang) {
+		return loading == lang;
+	}
+
+	/**
+	 * Charge le modèle de cette langue sur un fil à part : la bibliothèque de Vosk et ses quelques dizaines de Mo de
+	 * modèle prennent plusieurs secondes, qui gelaient le jeu au premier sort. Sans effet s'il est déjà chargé, en
+	 * cours de chargement, ou pas téléchargé.
+	 */
+	public static synchronized void preload(VoiceModels.Lang lang) {
+		if (model != null && modelLang == lang || loading == lang) {
+			return;
+		}
 		Path path = VoiceModels.installed(lang).orElse(null);
 		if (path == null) {
-			return false;
+			return;
 		}
-		try {
-			LibVosk.setLogLevel(LogLevel.WARNINGS);
-			if (model != null) {
-				model.close();
+		loading = lang;
+		Thread loader = new Thread(() -> {
+			Model loaded = null;
+			try {
+				LibVosk.setLogLevel(LogLevel.WARNINGS);
+				loaded = new Model(toNative(path.toString()));
+			} catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
+				error = e.getMessage();
+				Mushoku.LOG.error("Modèle vocal {} illisible", path, e);
 			}
-			model = new Model(toNative(path.toString()));
-			modelLang = lang;
-			return true;
-		} catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
-			error = e.getMessage();
-			Mushoku.LOG.error("Modèle vocal {} illisible", path, e);
-			return false;
-		}
+			synchronized (VoiceRecognizer.class) {
+				if (loading == lang) {
+					loading = null;
+				}
+				if (loaded != null) {
+					// L'ancien modèle n'est fermé que s'il ne sert plus à une écoute en cours.
+					if (model != null && !listening) {
+						model.close();
+					}
+					model = loaded;
+					modelLang = lang;
+				}
+			}
+		}, "Mushoku voice model");
+		loader.setDaemon(true);
+		loader.start();
 	}
 
 	/** Commence à écouter, pour une incantation faite de ces mots. */
