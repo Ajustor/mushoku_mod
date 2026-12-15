@@ -71,17 +71,17 @@ def totem_face():
 
 def entity_loot(pools):
     def pool(item, lo, hi, chance=None, player=False):
-        p = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item, "functions": [
-            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}},
-            {"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting",
+        p = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item, "modifier": [
+            {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}},
+            {"type": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting",
              "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]}
         conds = []
         if player:
-            conds.append({"condition": "minecraft:killed_by_player"})
+            conds.append({"type": "minecraft:killed_by_player"})
         if chance:
-            conds.append({"condition": "minecraft:random_chance", "chance": chance})
+            conds.append({"type": "minecraft:random_chance", "chance": chance})
         if conds:
-            p["conditions"] = conds
+            p["condition"] = conds[0] if len(conds) == 1 else {"type": "minecraft:all_of", "terms": conds}
         return p
     return {"type": "minecraft:entity", "pools": [pool(*p[:3], **p[3]) if len(p) > 3 else pool(*p) for p in pools]}
 
@@ -102,7 +102,7 @@ LOOT = {
 def chest_loot():
     def e(item, w, lo, hi):
         return {"type": "minecraft:item", "name": item, "weight": w,
-                "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]}
+                "modifier": {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}}
     return {"type": "minecraft:chest", "pools": [
         {"rolls": {"type": "minecraft:uniform", "min": 4, "max": 7}, "entries": [
             e("minecraft:bread", 10, 1, 3), e("minecraft:rotten_flesh", 10, 2, 6), e("minecraft:arrow", 8, 4, 12),

@@ -17,6 +17,7 @@
       "com.ajustor.mushoku.gametest.ChargeHoldTest",
       "com.ajustor.mushoku.gametest.BeastsTest",
       "com.ajustor.mushoku.gametest.ScrollShareTest",
+      "com.ajustor.mushoku.gametest.ScrollLootTest",
       "com.ajustor.mushoku.gametest.StructuresTest",
       "com.ajustor.mushoku.gametest.GuildHallTest",
       "com.ajustor.mushoku.gametest.CircleTest",

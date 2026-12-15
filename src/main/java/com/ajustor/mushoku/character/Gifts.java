@@ -30,6 +30,7 @@ public final class Gifts {
 			case GHISLAINE -> stack.is(Items.COOKED_BEEF) || stack.is(Items.COOKED_MUTTON) || stack.is(Items.COOKED_PORKCHOP);
 			case ERIS -> stack.is(Items.COOKED_BEEF) || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.COOKED_CHICKEN);
 			case RUIJERD -> stack.is(Items.BREAD) || stack.is(Items.BAKED_POTATO) || stack.is(Items.COOKED_COD);
+			case RUDEUS -> stack.is(Items.BAKED_POTATO) || stack.is(Items.COOKED_CHICKEN);
 			case SYLPHIE -> stack.is(ConventionalItemTags.FLOWERS) || stack.is(Items.SWEET_BERRIES);
 			default -> false;
 		};

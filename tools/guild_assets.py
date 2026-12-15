@@ -125,7 +125,7 @@ def main():
     write(DATA / "loot_table" / "blocks" / "guild_board.json", {
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "mushoku:guild_board"}],
-                   "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+                   "condition": {"type": "minecraft:survives_explosion"}}],
     })
 
     lang = {

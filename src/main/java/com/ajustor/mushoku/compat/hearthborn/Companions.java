@@ -31,6 +31,7 @@ public final class Companions {
 		PROFILES.put(NovelCharacter.RUIJERD, new Profile(false, Race.SUPERD, 0.2, 0.7, 0, 0.9, 0.35, 0.1));
 		PROFILES.put(NovelCharacter.ERIS, new Profile(true, Race.HUMAN, 0.1, 0.15, 1.0, 0.8, 0.45, 0.5));
 		PROFILES.put(NovelCharacter.SYLPHIE, new Profile(true, Race.HUMAN, 0.05, 0.0, 0, 0.4, 0.55, 0.3));
+		PROFILES.put(NovelCharacter.RUDEUS, new Profile(false, Race.HUMAN, 0.12, 0.6, 0.1, 0.8, 0.5, 0.1));
 	}
 
 	/** Le lien qu'il faut avec son maître pour chaque étape (se fréquenter, se fiancer, se marier, un enfant). */

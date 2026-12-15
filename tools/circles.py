@@ -111,7 +111,7 @@ def main():
         write(DATA / "loot_table" / "blocks" / f"{cid}.json", {
             "type": "minecraft:block",
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"mushoku:{cid}"}],
-                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+                       "condition": {"type": "minecraft:survives_explosion"}}]})
         write(DATA / "recipe" / f"{cid}.json", {
             "type": "minecraft:crafting_shapeless", "category": "misc",
             "ingredients": ["mushoku:magic_chalk", "mushoku:magic_crystal"] + extra,

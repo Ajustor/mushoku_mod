@@ -48,6 +48,10 @@ public enum NovelCharacter {
 	SYLPHIE(b("sylphie", 0.9f, 34, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.MAGE_STAFF)
 			.curriculum(Spells.AIR_SLASH, Spells.HEALING, Spells.GALE, Spells.STONE_BULLET, Spells.TORNADO, Spells.GREATER_HEALING)
 			.combat(Spells.AIR_SLASH, Spells.STONE_BULLET)),
+	// Rudeus, le mage de la terre : le Canon de pierre et le Bourbier sont ses sorts.
+	RUDEUS(b("rudeus", 0.95f, 44, 3, MAGE).roles(MASTER, COMPANION).weapon(() -> MkItems.AQUA_HEARTIA)
+			.curriculum(Spells.STONE_BULLET, Spells.STONE_CANNON, Spells.EARTH_WALL, Spells.QUAGMIRE)
+			.combat(Spells.STONE_CANNON, Spells.STONE_BULLET)),
 	// ---- Les puissants ----
 	ORSTED(b("orsted", 1.1f, 400, 16, WARRIOR).roles(BOSS).boss(BossEvent.BossBarColor.WHITE)
 			.combat(Spells.STONE_CANNON, Spells.ELECTRIC)),
