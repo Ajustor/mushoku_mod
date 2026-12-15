@@ -92,7 +92,7 @@ public final class CharacterSpawns {
 		boolean demon = level.dimension() == DemonContinent.LEVEL;
 		return switch (c) {
 			// La famille Greyrat vit au village de Buena.
-			case PAUL, ZENITH, LILIA, NORN, AISHA -> overworld && level.isCloseToVillage(pos, 2);
+			case PAUL, ZENITH, LILIA, NORN, AISHA, RUDEUS -> overworld && level.isCloseToVillage(pos, 2);
 			// Roxy voyage : on la croise en forêt ou en plaine, ou chez les siens, au royaume démoniaque.
 			case ROXY -> overworld && (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.PLAINS))
 					|| demon && biome.is(DemonContinent.KINGDOM);

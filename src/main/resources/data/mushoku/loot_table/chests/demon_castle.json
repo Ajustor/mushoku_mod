@@ -12,46 +12,40 @@
           "type": "minecraft:item",
           "name": "mushoku:magic_crystal",
           "weight": 10,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 6
-              }
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:gold_ingot",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 6
-              }
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:emerald",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 3,
-                "max": 9
-              }
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 3,
+              "max": 9
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
@@ -77,131 +71,111 @@
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 2,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "electric"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "electric"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 2,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "frost_nova"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "frost_nova"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 2,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "exodus_flame"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "exodus_flame"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 2,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "tornado"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "tornado"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "cumulonimbus"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "cumulonimbus"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "saint_healing"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "saint_healing"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "lightning"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "lightning"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "flash_over"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "flash_over"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "violent_storm"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "violent_storm"
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "mushoku:spell_scroll",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "mushoku:scroll_spell": "disturb_magic"
-              }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mushoku:scroll_spell": "disturb_magic"
             }
-          ]
+          }
         }
       ]
     },

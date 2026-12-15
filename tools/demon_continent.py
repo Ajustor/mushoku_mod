@@ -171,13 +171,13 @@ PLACES = {"migurd_village": 70, "demon_castle": 260, "demon_ruin": 45}
 
 def scroll(spell, weight):
     return {"type": "minecraft:item", "name": "mushoku:spell_scroll", "weight": weight,
-            "functions": [{"function": "minecraft:set_components", "components": {"mushoku:scroll_spell": spell}}]}
+            "modifier": {"type": "minecraft:set_components", "components": {"mushoku:scroll_spell": spell}}}
 
 
 def item(name, weight, lo=1, hi=1):
     entry = {"type": "minecraft:item", "name": name, "weight": weight}
     if hi > 1:
-        entry["functions"] = [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]
+        entry["modifier"] = {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}
     return entry
 
 

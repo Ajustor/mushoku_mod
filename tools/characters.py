@@ -934,6 +934,33 @@ def sylphie():
 sylphie.egg = ("#3e7a52", "#e6eaf0")
 
 
+def rudeus():
+    """Rudeus Greyrat : mage aux cheveux châtains de son père, yeux verts, longue robe grise de mage
+    à galons bruns sur une chemise claire, bottes de voyage."""
+    m = Model("rudeus", slim=False)
+    skin, hair_c, eye = rgb("#f0d4b8"), rgb("#7a5634"), rgb("#4a8a4a")
+    robe, robe_dark, trim_c, shirt = rgb("#6c6e74"), rgb("#4a4c52"), rgb("#7a5a3a"), rgb("#e4ded0")
+    pants, boot, belt = rgb("#3a3a44"), rgb("#2c221c"), rgb("#3a2a1e")
+    m.humanoid(skin, {
+        "head": head(skin, hair_c, eye, bangs=2, sides=1, male=True, brows=shade(hair_c, 0.7)),
+        "hat": hair_shell(hair_c, bangs=3),
+        "body": {"front": chain(solid(robe), stripe(shirt, 3, 4), stripe(trim_c, 2, 2), stripe(trim_c, 5, 5), band(belt, 8, 8)),
+                 "back": chain(solid(robe), band(belt, 8, 8)), "all": solid(robe)},
+        "right_arm": solid(robe), "left_arm": solid(robe),
+        "right_leg": legs(pants, boot, 5), "left_leg": legs(pants, boot, 5),
+    })
+    arm_details(m, skin, cuff=trim_c, slim=False)
+    # Le bas de la robe, ouvert devant, et le col sur les épaules.
+    skirt(m, robe, length=5, flare=1.2, trim_c=trim_c, front=stripe(pants, 3, 4))
+    m.cube("body", (-4.5, -0.2, -2.5), (9, 2, 5), chain(solid(robe_dark), trim(trim_c, "bottom")), inflate=0.1, name="collar")
+    m.bone("hair_back", "head", (0, -2, 4), (0.15, 0, 0))
+    m.cube("hair_back", (-4, 0, 0), (8, 2, 1), hair(hair_c), name="hair_back")
+    return m
+
+
+rudeus.egg = ("#6c6e74", "#7a5634")
+
+
 # ---- Les puissants ---------------------------------------------------------------------------
 
 def orsted():
@@ -1255,7 +1282,7 @@ def adventurer_mage():
 adventurer_mage.egg = ("#5a2e4a", "#b8b4bc")
 
 
-CHARACTERS = [roxy, paul, zenith, lilia, norn, aisha, ghislaine, ruijerd, eris, sylphie, orsted, badigadi, kishirika, perugius,
+CHARACTERS = [roxy, paul, zenith, lilia, norn, aisha, ghislaine, ruijerd, eris, sylphie, rudeus, orsted, badigadi, kishirika, perugius,
               migurd, demon_warrior, demon_brute, guild_receptionist, adventurer_swordsman, adventurer_mage]
 
 EGG = [
