@@ -88,6 +88,21 @@ public class ChargeHoldTest implements FabricClientGameTest {
 			});
 			check(server.computeOnServer(s -> MagicState.get(player(s)).learned().contains("fireball")), "Le manuel n'a rien appris");
 			check(server.computeOnServer(s -> player(s).getMainHandItem().isEmpty()), "Le manuel n'a pas été consommé");
+
+			// Les livres du mod se rangent dans une bibliothèque sculptée.
+			server.runCommand("setblock 0 -60 2 minecraft:chiseled_bookshelf[facing=north]");
+			boolean shelved = server.computeOnServer(s -> {
+				ServerPlayer p = player(s);
+				net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(0, -60, 2);
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MkItems.THEORY_BOOKS.get(com.ajustor.mushoku.magic.Theory.FIRE)));
+				p.gameMode.useItemOn(p, s.overworld(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+						new net.minecraft.world.phys.Vec3(0.5, -59.25, 2), net.minecraft.core.Direction.NORTH, pos, false));
+				return s.overworld().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity shelf
+						&& !shelf.isEmpty();
+			});
+			check(shelved, "Le traité ne se range pas dans la bibliothèque");
+			check(server.computeOnServer(s -> new ItemStack(MkItems.MAGIC_TEXTBOOK).is(net.minecraft.tags.ItemTags.BOOKSHELF_BOOKS)),
+					"Le manuel ne se range pas dans la bibliothèque");
 		}
 	}
 }

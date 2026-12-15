@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "mushoku:magic_textbook",
+    "mushoku:theory_introduction",
+    "mushoku:theory_fire",
+    "mushoku:theory_water",
+    "mushoku:theory_wind",
+    "mushoku:theory_earth",
+    "mushoku:theory_healing",
+    "mushoku:theory_barrier",
+    "mushoku:theory_detox",
+    "mushoku:theory_forms",
+    "mushoku:theory_amplification"
+  ]
+}
