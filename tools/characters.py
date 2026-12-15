@@ -1169,8 +1169,94 @@ def demon_brute():
 demon_brute.egg = ("#7a2e2a", "#2a2420")
 
 
+# ---- La guilde des aventuriers ---------------------------------------------------------------
+
+def guild_receptionist():
+    """La réceptionniste de la guilde : cheveux châtains en queue basse, yeux verts, sourire de comptoir,
+    chemisier blanc, corsage vert sombre à boutons dorés, ruban rouge au col, longue jupe."""
+    m = Model("guild_receptionist", slim=True)
+    skin, hair_c, eye = rgb("#f6dcc8"), rgb("#7a4a2a"), rgb("#3a8a5a")
+    white, green, gold, red, skirt_c, boot = (rgb("#f2efe6"), rgb("#2e5a3e"), rgb("#d8b060"), rgb("#b8343c"),
+                                              rgb("#3a3240"), rgb("#2a2020"))
+    m.humanoid(skin, {
+        "head": head(skin, hair_c, eye, bangs=2, sides=1, smile=True, blush=True),
+        "hat": hair_shell(hair_c, bangs=2),
+        "body": {"front": chain(solid(white), stripe(green, 0, 1, 3, 11), stripe(green, 6, 7, 3, 11), band(green, 7, 11),
+                                lambda s: s.rect(3, 0, 4, 1, red), lambda s: [s.set(x, 8, gold) for x in (2, 5)]),
+                 "back": chain(solid(white), band(green, 3, 11)), "all": chain(solid(white), band(green, 4, 11))},
+        "right_arm": chain(solid(white), band(green, 10, 10)), "left_arm": chain(solid(white), band(green, 10, 10)),
+        "right_leg": legs(skirt_c, boot, 3), "left_leg": legs(skirt_c, boot, 3),
+    })
+    bust(m, chain(solid(white), stripe(green, 0, 0), stripe(green, 5, 5)), depth=1.0, width=6)
+    arm_details(m, skin, cuff=white)
+    m.bone("hair_tail", "head", (0, -3, 4.2), (0.2, 0, 0))
+    m.cube("hair_tail", (-1.25, 0, 0), (2.5, 8, 1.5), hair(hair_c), name="hair_tail")
+    m.cube("hair_tail", (-1.5, -0.25, -0.25), (3, 1, 2), solid(red), name="hair_tail_tie")
+    skirt(m, skirt_c, length=5, flare=1.2, trim_c=gold)
+    return m
+
+
+guild_receptionist.egg = ("#2e5a3e", "#7a4a2a")
+
+
+def adventurer_swordsman():
+    """Un épéiste aventurier : cheveux bruns courts, yeux noisette, cicatrice sur la joue, brigandine de cuir
+    sur une chemise grise, épaulière de fer, écharpe rouge, fourreau au côté."""
+    m = Model("adventurer_swordsman", slim=False)
+    skin, hair_c, eye = rgb("#e8c4a0"), rgb("#4a3424"), rgb("#8a6a3a")
+    leather, leather_dark, shirt, iron, scarf, pants, boot = (rgb("#6a4a30"), rgb("#4a3220"), rgb("#8a8a90"),
+                                                             rgb("#9a9ea6"), rgb("#a8323a"), rgb("#4a4440"), rgb("#2a1e16"))
+    m.humanoid(skin, {
+        "head": head(skin, hair_c, eye, bangs=2, male=True, brows=shade(hair_c, 0.7), mole=(1, 6)),
+        "hat": hair_shell(hair_c, bangs=2),
+        "body": {"front": chain(solid(leather), stripe(leather_dark, 3, 4), band(scarf, 0, 1), band(leather_dark, 8, 8),
+                                lambda s: [s.set(x, y, shade(leather, 1.15)) for x in (1, 6) for y in (3, 5)]),
+                 "all": chain(solid(leather), band(scarf, 0, 1), band(leather_dark, 8, 8))},
+        "right_arm": chain(solid(shirt), lambda s: s.rect(0, 5, s.w - 1, 5, shade(shirt, 0.9))),
+        "left_arm": chain(solid(shirt), lambda s: s.rect(0, 5, s.w - 1, 5, shade(shirt, 0.9))),
+        "right_leg": legs(pants, boot, 5), "left_leg": legs(pants, boot, 5),
+    })
+    arm_details(m, skin, glove=leather_dark, bracer=leather, slim=False)
+    m.cube("left_arm", (-1.5, -2.6, -2.5), (4.5, 3, 5), chain(solid(iron), trim(shade(iron, 1.25), "bottom")), inflate=0.2,
+           name="pauldron")
+    m.cube("body", (3.6, 7, -1), (1, 6, 2), chain(solid(rgb("#3a2a1e")), band(rgb("#b09050"), 0, 0)), name="scabbard")
+    m.bone("cape", "body", (0, 0.5, 2.2), (0.15, 0, 0))
+    m.cube("cape", (-1.5, 0, 0), (3, 6, 0.6), chain(solid(scarf), band(shade(scarf, 0.8), 5, 5)), name="scarf_tail")
+    return m
+
+
+adventurer_swordsman.egg = ("#6a4a30", "#a8323a")
+
+
+def adventurer_mage():
+    """Une mage aventurière : longs cheveux gris cendré, yeux violets, robe de voyage prune à galons argentés,
+    courte cape grise, ceinture de cuir et sacoche."""
+    m = Model("adventurer_mage", slim=True)
+    skin, hair_c, eye = rgb("#f6e2d6"), rgb("#b8b4bc"), rgb("#8a4ac0")
+    robe, robe_dark, silver, cloak, belt, boot = (rgb("#5a2e4a"), rgb("#3e1e32"), rgb("#c8ccd4"), rgb("#5a5e66"),
+                                                  rgb("#4a3020"), rgb("#2a2024"))
+    m.humanoid(skin, {
+        "head": head(skin, hair_c, eye, bangs=3, sides=1, sleepy=True),
+        "hat": hair_shell(hair_c, bangs=3),
+        "body": {"front": chain(solid(robe), stripe(silver, 3, 4, 0, 7), band(belt, 7, 7), lambda s: s.set(5, 7, rgb("#c0a060"))),
+                 "all": chain(solid(robe), band(belt, 7, 7))},
+        "right_arm": solid(robe), "left_arm": solid(robe),
+        "right_leg": legs(robe_dark, boot, 4), "left_leg": legs(robe_dark, boot, 4),
+    })
+    bust(m, chain(solid(robe), stripe(silver, 2, 3)), depth=0.9, width=6)
+    arm_details(m, skin, cuff=silver)
+    long_hair(m, hair_c, 11, width=8.5)
+    skirt(m, robe, length=5, flare=1.4, trim_c=silver)
+    cape(m, cloak, length=8, lining=robe_dark, collar=cloak)
+    m.cube("body", (-4.6, 7.5, -1), (1, 2, 2), chain(solid(belt), band(shade(belt, 1.2), 0, 0)), name="satchel")
+    return m
+
+
+adventurer_mage.egg = ("#5a2e4a", "#b8b4bc")
+
+
 CHARACTERS = [roxy, paul, zenith, lilia, norn, aisha, ghislaine, ruijerd, eris, sylphie, orsted, badigadi, kishirika, perugius,
-              migurd, demon_warrior, demon_brute]
+              migurd, demon_warrior, demon_brute, guild_receptionist, adventurer_swordsman, adventurer_mage]
 
 EGG = [
     "......####......",

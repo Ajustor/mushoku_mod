@@ -151,7 +151,11 @@ public class SwordWheelTest implements FabricClientGameTest {
 				slots = Wheel.swap(slots, 1, Wheel.SLOTS + 1);
 				Wheel.save(slots);
 			});
-			context.waitTicks(10);
+			// La roue part au serveur : on l'attend (la suite complète charge le jeu, dix ticks ne suffisent pas toujours).
+			for (int i = 0; i < 100 && server.computeOnServer(s -> player(s).getAttachedOrElse(MkAttachments.WHEEL, List.of()))
+					.size() < 2 * Wheel.SLOTS; i++) {
+				context.waitTicks(1);
+			}
 			List<String> two = server.computeOnServer(s -> player(s).getAttachedOrElse(MkAttachments.WHEEL, List.of()));
 			check(two.size() == 2 * Wheel.SLOTS && two.get(Wheel.SLOTS + 1).equals(Spells.FIREBALL.id()) && two.get(1).isEmpty(),
 					"La seconde roue n'est pas gardée : " + two);

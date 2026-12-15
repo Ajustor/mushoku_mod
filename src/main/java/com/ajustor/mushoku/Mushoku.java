@@ -51,6 +51,7 @@ public final class Mushoku implements ModInitializer {
 		com.ajustor.mushoku.character.CharacterSpawns.register();
 		com.ajustor.mushoku.character.CompanionHomes.register();
 		com.ajustor.mushoku.guild.Guild.register();
+		com.ajustor.mushoku.guild.GuildHalls.register();
 		com.ajustor.mushoku.story.StoryQuests.register();
 		MkItems.register();
 		com.ajustor.mushoku.compat.create.CreateCompat.register();

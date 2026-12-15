@@ -18,6 +18,7 @@
       "com.ajustor.mushoku.gametest.BeastsTest",
       "com.ajustor.mushoku.gametest.ScrollShareTest",
       "com.ajustor.mushoku.gametest.StructuresTest",
+      "com.ajustor.mushoku.gametest.GuildHallTest",
       "com.ajustor.mushoku.gametest.CircleTest",
       "com.ajustor.mushoku.gametest.SwordWheelTest",
       "com.ajustor.mushoku.gametest.TheoryTest",
