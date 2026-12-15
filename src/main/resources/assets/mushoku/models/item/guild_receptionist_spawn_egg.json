@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mushoku:item/guild_receptionist_spawn_egg"
+  }
+}

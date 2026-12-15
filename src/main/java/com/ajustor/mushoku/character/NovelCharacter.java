@@ -64,7 +64,20 @@ public enum NovelCharacter {
 	/** Un guerrier démon : neutre, il ne se bat que si on l'attaque. */
 	DEMON_WARRIOR(b("demon_warrior", 1.05f, 40, 7, WARRIOR).roles(VILLAGER).common().weapon(() -> Items.IRON_AXE)),
 	/** Une brute démoniaque : elle attaque tout ce qui passe, surtout la nuit. */
-	DEMON_BRUTE(b("demon_brute", 1.3f, 50, 9, WARRIOR).roles(MONSTER).common());
+	DEMON_BRUTE(b("demon_brute", 1.3f, 50, 9, WARRIOR).roles(MONSTER).common()),
+	// ---- La guilde des aventuriers (dans son hall : pas d'apparition ailleurs) ----
+	/** La réceptionniste : elle inscrit les aventuriers et leur donne les quêtes du tableau. */
+	GUILD_RECEPTIONIST(b("guild_receptionist", 0.95f, 24, 1, WARRIOR).roles(VILLAGER).common()),
+	/** Un épéiste qui attend sa prochaine quête. */
+	ADVENTURER_SWORDSMAN(b("adventurer_swordsman", 1.0f, 36, 6, WARRIOR).roles(VILLAGER).common().weapon(() -> Items.IRON_SWORD)),
+	/** Une mage d'une équipe d'aventuriers. */
+	ADVENTURER_MAGE(b("adventurer_mage", 0.95f, 28, 3, MAGE).roles(VILLAGER).common().weapon(() -> MkItems.WAND)
+			.combat(Spells.FIREBALL, Spells.STONE_BULLET));
+
+	/** Le personnel du hall de la guilde, qui reste chez lui. */
+	public boolean guildStaff() {
+		return this == GUILD_RECEPTIONIST || this == ADVENTURER_SWORDSMAN || this == ADVENTURER_MAGE;
+	}
 
 	/** Ce qu'un personnage peut être pour le joueur. */
 	public enum Role {

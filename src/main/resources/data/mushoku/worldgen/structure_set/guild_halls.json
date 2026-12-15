@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "mushoku:guild_hall_plains",
+      "weight": 1
+    },
+    {
+      "structure": "mushoku:guild_hall_desert",
+      "weight": 1
+    },
+    {
+      "structure": "mushoku:guild_hall_savanna",
+      "weight": 1
+    },
+    {
+      "structure": "mushoku:guild_hall_snowy",
+      "weight": 1
+    },
+    {
+      "structure": "mushoku:guild_hall_taiga",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 12,
+    "salt": 1844157236
+  }
+}

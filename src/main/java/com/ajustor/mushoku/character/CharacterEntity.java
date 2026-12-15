@@ -260,6 +260,12 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			return InteractionResult.SUCCESS;
 		} else if (c.is(NovelCharacter.Role.MASTER) && teach(sp, c)) {
 			return InteractionResult.SUCCESS;
+		} else if (c == NovelCharacter.GUILD_RECEPTIONIST && getTarget() == null) {
+			// La réceptionniste tient le registre de la guilde : inscription, puis les quêtes du jour.
+			if (!spoke) {
+				say(sp, c.key("line." + random.nextInt(NovelCharacter.LINES)));
+			}
+			com.ajustor.mushoku.guild.Guild.open(sp);
 		} else if (c.is(NovelCharacter.Role.VILLAGER) && getTarget() == null && tradingPlayer == null && !getOffers().isEmpty()) {
 			if (!spoke) {
 				say(sp, c.key("line." + random.nextInt(NovelCharacter.LINES)));
@@ -767,6 +773,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		}
 		if (!level().isClientSide() && getMainHandItem().isEmpty() && character().weapon() != null) {
 			equip();
+		}
+		// Le personnel de la guilde reste dans son hall : la réceptionniste derrière son comptoir.
+		if (!level().isClientSide() && !hasHome() && character().guildStaff()) {
+			setHomeTo(blockPosition(), character() == NovelCharacter.GUILD_RECEPTIONIST ? 1 : 4);
 		}
 		if (owner != null && !level().isClientSide() && tickCount % BOND_TICKS == 0 && !entityData.get(WAITING) && withOwner()) {
 			addBond(1);

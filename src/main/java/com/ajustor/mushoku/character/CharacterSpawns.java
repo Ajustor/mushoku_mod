@@ -107,6 +107,8 @@ public final class CharacterSpawns {
 			case ORSTED -> (overworld || demon) && level.isDarkOutside() && !level.getFluidState(pos).is(FluidTags.WATER);
 			// Les peuples démons apparaissent par les règles des biomes, pas ici.
 			case MIGURD, DEMON_WARRIOR, DEMON_BRUTE -> false;
+			// La guilde vit dans son hall, placé avec lui.
+			case GUILD_RECEPTIONIST, ADVENTURER_SWORDSMAN, ADVENTURER_MAGE -> false;
 		};
 	}
 }

@@ -11,6 +11,7 @@
 	"icon": "assets/mushoku/icon.png",
 	"environment": "*",
 	"mixins": [
+		"mushoku.mixins.json",
 		{
 			"config": "mushoku.client.mixins.json",
 			"environment": "client"
