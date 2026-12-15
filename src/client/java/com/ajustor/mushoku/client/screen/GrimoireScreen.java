@@ -118,7 +118,9 @@ public class GrimoireScreen extends Screen {
 		ClientConfig.save();
 		VoiceModels.Lang lang = ChantController.voiceLang();
 		if (config.voice && VoiceModels.installed(lang).isEmpty() && VoiceModels.downloading == null) {
-			VoiceModels.download(lang);
+			VoiceModels.download(lang).thenRun(() -> com.ajustor.mushoku.client.voice.VoiceRecognizer.preload(lang));
+		} else if (config.voice) {
+			com.ajustor.mushoku.client.voice.VoiceRecognizer.preload(lang);
 		}
 		voice.setMessage(voiceLabel());
 	}

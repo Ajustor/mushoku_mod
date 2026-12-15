@@ -145,6 +145,9 @@ public final class ChantController {
 			VoiceModels.Lang lang = voiceLang();
 			if (VoiceModels.installed(lang).isEmpty()) {
 				mc.player.sendOverlayMessage(Component.translatable("voice.mushoku.no_model"));
+			} else if (!VoiceRecognizer.ready(lang)) {
+				// Le modèle se charge encore en arrière-plan : cette incantation se récite sans la voix.
+				mc.player.sendOverlayMessage(Component.translatable("voice.mushoku.loading"));
 			} else if (VoiceRecognizer.start(lang, spokenWords(text), ClientConfig.get().microphone)) {
 				mode = Mode.VOICE;
 			} else {
