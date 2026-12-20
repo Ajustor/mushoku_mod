@@ -17,6 +17,12 @@ public class CharacterRenderer extends HumanoidMobRenderer<CharacterEntity, Char
 		super(context, new CharacterModel(context.bakeLayer(CharacterModels.layer(character)), character), 0.5f * character.scale());
 		this.character = character;
 		this.texture = Mushoku.id("textures/entity/character/" + character.id() + ".png");
+		if (com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded()) {
+			// Avec Hearthborn : le ventre d'une compagne qui attend un enfant, peint avec sa texture.
+			var size = CharacterModels.read(character).getAsJsonArray("texture");
+			addLayer(com.ajustor.mushoku.client.compat.HearthbornClientCompat.bellyLayer(this, size.get(0).getAsInt(),
+					size.get(1).getAsInt()));
+		}
 	}
 
 	@Override
@@ -30,6 +36,9 @@ public class CharacterRenderer extends HumanoidMobRenderer<CharacterEntity, Char
 		int ticks = entity.castingTicks();
 		state.casting = ticks <= 0 ? 0 : Math.min(1, (ticks - partialTick + 1) / 4f);
 		state.phase = (entity.getId() * 37) % 200;
+		if (com.ajustor.mushoku.compat.hearthborn.HearthbornCompat.loaded()) {
+			com.ajustor.mushoku.client.compat.HearthbornClientCompat.extractBelly(entity, state);
+		}
 	}
 
 	@Override

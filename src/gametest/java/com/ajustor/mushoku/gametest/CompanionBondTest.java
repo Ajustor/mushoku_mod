@@ -139,11 +139,20 @@ public class CompanionBondTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> find(s, "roxy").bond()) == 85, "Le lien n'est pas lu depuis la sauvegarde");
 
 			if (hearthborn) {
+				profile(context, server, "companion_before");
 				String problem = server.computeOnServer(Hb::marry);
 				check(problem == null, String.valueOf(problem));
 				context.waitTicks(40);
 				check(server.computeOnServer(s -> com.ajustor.hearthborn.api.HearthbornApi.get().pregnancyDay(find(s, "roxy")) > 0),
 						"Roxy n'attend pas d'enfant");
+				// Au sixième jour, son ventre s'est arrondi : le rendu de Mushoku le dessine (vue de profil).
+				for (int day = 0; day < 7; day++) {
+					server.runCommand("time add 24000");
+					context.waitTicks(40);
+				}
+				check(server.computeOnServer(s -> com.ajustor.hearthborn.api.HearthbornApi.get().pregnancyDay(find(s, "roxy"))) >= 7,
+						"La grossesse de Roxy n'avance pas");
+				profile(context, server, "companion_pregnant");
 				for (int day = 0; day < 12 && Hb.BORN.isEmpty(); day++) {
 					server.runCommand("time add 24000");
 					context.waitTicks(40);
@@ -153,6 +162,29 @@ public class CompanionBondTest implements FabricClientGameTest {
 				context.takeScreenshot("companion_family");
 			}
 		}
+	}
+
+	/** Roxy, toujours au même endroit, vue des quatre côtés (le ventre se voit de profil) ; Paul écarté. */
+	private static void profile(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,
+			String name) {
+		server.runCommand("tp @e[type=mushoku:paul] 12 -60 -8");
+		server.runCommand("tp @e[type=mushoku:roxy] 0.5 -60 3.5 0 0");
+		String[] views = {"3.5 -59.4 3.5 90 5", "2.5 -59.4 5.5 135 10", "-1.5 -59.4 5.5 -135 10"};
+		context.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle();
+			}
+		});
+		for (int i = 0; i < views.length; i++) {
+			server.runCommand("tp @a " + views[i]);
+			context.waitTicks(10);
+			context.takeScreenshot(name + "_" + i);
+		}
+		context.runOnClient(mc -> {
+			if (mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle();
+			}
+		});
 	}
 
 	/** Ce qui nomme Hearthborn : chargé seulement s'il est installé. */

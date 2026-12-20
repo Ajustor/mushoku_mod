@@ -117,7 +117,7 @@ public final class CharacterModels {
 		return values;
 	}
 
-	private static JsonObject read(NovelCharacter c) {
+	static JsonObject read(NovelCharacter c) {
 		return read("/assets/mushoku/character_models/" + c.id() + ".json");
 	}
 
