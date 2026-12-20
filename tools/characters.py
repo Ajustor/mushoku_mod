@@ -1282,8 +1282,126 @@ def adventurer_mage():
 adventurer_mage.egg = ("#5a2e4a", "#b8b4bc")
 
 
+# ---- L'académie de magie ---------------------------------------------------------------------
+# Un professeur par école ; tous portent la toge de Ranoa (bleu nuit, galons dorés) aux couleurs de leur école.
+
+def academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim, bust_depth=0.0):
+    """La toge de professeur : longue robe bleu nuit, étole de la couleur de l'école, col doré."""
+    m.humanoid(skin, {
+        "body": {"front": chain(solid(robe), stripe(school, 2, 2), stripe(school, 5, 5), band(gold, 8, 8)),
+                 "back": chain(solid(robe), band(gold, 8, 8)), "all": solid(robe)},
+        "right_arm": solid(robe), "left_arm": solid(robe),
+        "right_leg": legs(robe_dark, rgb("#2a2024"), 4), "left_leg": legs(robe_dark, rgb("#2a2024"), 4),
+    } | heads)
+    if bust_depth:
+        bust(m, chain(solid(robe), stripe(school, 1, 1), stripe(school, 4, 4)), depth=bust_depth, width=6)
+    arm_details(m, skin, cuff=school, slim=slim)
+    skirt(m, robe, length=6, flare=1.4, trim_c=gold, front=stripe(school, 4, 4))
+    m.cube("body", (-4.5, -0.2, -2.5), (9, 2, 5), chain(solid(robe_dark), trim(gold, "bottom")), inflate=0.1, name="collar")
+
+
+def professor_fire():
+    """Le professeur de feu : cheveux roux en bataille, yeux ambre, barbe courte, toge à étole écarlate,
+    et un chapeau pointu de mage cerclé de rouge."""
+    m = Model("professor_fire", slim=False)
+    skin, hair_c, eye = rgb("#f0cca8"), rgb("#b8401e"), rgb("#e09020")
+    robe, robe_dark, school, gold = rgb("#2a3458"), rgb("#1c2440"), rgb("#c8302a"), rgb("#d8b060")
+    beard = lambda s: s.rect(1, 6, 6, 7, shade(hair_c, 0.85)) if s.face == "front" else None
+    heads = {"head": head(skin, hair_c, eye, bangs=2, male=True, brows=shade(hair_c, 0.7), fierce=True) | {
+        "front": chain(face(skin, eye, hair_c, bangs=2, male=True, brows=shade(hair_c, 0.7), fierce=True), beard)},
+        "hat": hair_shell(hair_c, bangs=2, top=False)}
+    academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim=False)
+    hat_c = rgb("#3a2a40")
+    m.bone("hat_brim", "head", (0, -8, 0))
+    m.cube("hat_brim", (-6, -1, -6), (12, 1, 12), chain(solid(hat_c), trim(school, "bottom,top,left,right")), name="brim")
+    m.cube("hat_brim", (-4, -4, -4), (8, 3, 8), chain(solid(hat_c), band(school, 2, 2)), name="crown")
+    m.bone("hat_tip", "hat_brim", (0, -4, 0.5), (-0.3, 0, 0))
+    m.cube("hat_tip", (-2.5, -3, -2.5), (5, 3, 5), solid(hat_c), name="tip")
+    m.bone("hat_point", "hat_tip", (0, -3, 0.5), (-0.45, 0, -0.1))
+    m.cube("hat_point", (-1.25, -3, -1.25), (2.5, 3, 2.5), solid(shade(hat_c, 0.9)), name="point")
+    return m
+
+
+professor_fire.egg = ("#2a3458", "#c8302a")
+
+
+def professor_water():
+    """La professeure d'eau : longs cheveux bleu glacier, yeux bleus, lunettes, toge à étole bleu clair."""
+    m = Model("professor_water", slim=True)
+    skin, hair_c, eye = rgb("#f8e4d8"), rgb("#7ab4e0"), rgb("#2a6ac8")
+    robe, robe_dark, school, gold = rgb("#2a3458"), rgb("#1c2440"), rgb("#5ab0f0"), rgb("#d8b060")
+    glasses = lambda s: [s.set(x, 4, rgb("#c0c4cc")) for x in (0, 3, 4, 7)] if s.face == "front" else None
+    heads = {"head": head(skin, hair_c, eye, bangs=2, sides=1) | {
+        "front": chain(face(skin, eye, hair_c, bangs=2, sides=1), glasses)}, "hat": hair_shell(hair_c, bangs=2)}
+    academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim=True, bust_depth=1.0)
+    long_hair(m, hair_c, 12, width=8.5)
+    return m
+
+
+professor_water.egg = ("#2a3458", "#5ab0f0")
+
+
+def professor_wind():
+    """La professeure de vent, une elfe : cheveux vert pâle en longue tresse, yeux émeraude, oreilles
+    pointues, toge à étole vert tendre."""
+    m = Model("professor_wind", slim=True)
+    skin, hair_c, eye = rgb("#fbeadc"), rgb("#b8dca0"), rgb("#2a9a5a")
+    robe, robe_dark, school, gold = rgb("#2a3458"), rgb("#1c2440"), rgb("#7ad070"), rgb("#d8b060")
+    heads = {"head": head(skin, hair_c, eye, bangs=2, sides=1, smile=True), "hat": hair_shell(hair_c, bangs=2)}
+    academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim=True, bust_depth=0.8)
+    ears(m, skin, skin)
+    m.bone("hair_tail", "head", (0, -3, 4.2), (0.15, 0, 0))
+    m.cube("hair_tail", (-1.25, 0, 0), (2.5, 12, 1.5), chain(hair(hair_c), band(shade(hair_c, 0.8), 4, 4),
+                                                             band(shade(hair_c, 0.8), 8, 8)), name="hair_tail")
+    m.cube("hair_tail", (-1.5, 11.5, -0.25), (3, 1, 2), solid(gold), name="hair_tail_tie")
+    return m
+
+
+professor_wind.egg = ("#2a3458", "#7ad070")
+
+
+def professor_earth():
+    """Le professeur de terre, un nain : trapu, crâne dégarni, grande barbe brune tressée, yeux noirs,
+    toge à étole ocre."""
+    m = Model("professor_earth", slim=False)
+    skin, hair_c, eye = rgb("#e0b48c"), rgb("#6a4424"), rgb("#2a2420")
+    robe, robe_dark, school, gold = rgb("#2a3458"), rgb("#1c2440"), rgb("#b08040"), rgb("#d8b060")
+    beard = lambda s: s.rect(0, 5, 7, 7, shade(hair_c, 0.95)) if s.face == "front" else None
+    heads = {"head": head(skin, hair_c, eye, bangs=0, male=True, brows=shade(hair_c, 0.8)) | {
+        "front": chain(face(skin, eye, hair_c, bangs=0, male=True, brows=shade(hair_c, 0.8), mouth=False), beard),
+        "top": solid(skin)}, "hat": hair_shell(hair_c, bangs=0, top=False)}
+    academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim=False)
+    m.bone("beard", "head", (0, 0, -4.2), (-0.1, 0, 0))
+    m.cube("beard", (-3.5, 0, -1), (7, 6, 1.5), hair(hair_c), name="beard")
+    m.cube("beard", (-1, 6, -1), (2, 3, 1.5), chain(hair(hair_c), band(gold, 2, 2)), name="beard_braid")
+    return m
+
+
+professor_earth.egg = ("#2a3458", "#b08040")
+
+
+def professor_healing():
+    """La professeure de soin : cheveux blond miel en chignon, yeux verts doux, toge à étole blanche
+    brodée d'or, et un voile court."""
+    m = Model("professor_healing", slim=True)
+    skin, hair_c, eye = rgb("#f8e2d0"), rgb("#e0bc6a"), rgb("#5aa06a")
+    robe, robe_dark, school, gold = rgb("#2a3458"), rgb("#1c2440"), rgb("#f0ece0"), rgb("#d8b060")
+    heads = {"head": head(skin, hair_c, eye, bangs=2, sides=1, smile=True, blush=True),
+                      "hat": hair_shell(hair_c, bangs=2)}
+    academy_robe(m, skin, heads, robe, robe_dark, school, gold, slim=True, bust_depth=1.4)
+    m.bone("hair_bun", "head", (0, -6, 4))
+    m.cube("hair_bun", (-2, -1, 0), (4, 3, 2.5), hair(hair_c), name="hair_bun")
+    m.bone("hair_back", "head", (0, -7.5, 4.3), (0.1, 0, 0))
+    m.cube("hair_back", (-4.5, 0, 0), (9, 5, 0.6), chain(solid(school), trim(gold, "bottom")), name="veil")
+    return m
+
+
+professor_healing.egg = ("#2a3458", "#f0ece0")
+
+
 CHARACTERS = [roxy, paul, zenith, lilia, norn, aisha, ghislaine, ruijerd, eris, sylphie, rudeus, orsted, badigadi, kishirika, perugius,
-              migurd, demon_warrior, demon_brute, guild_receptionist, adventurer_swordsman, adventurer_mage]
+              migurd, demon_warrior, demon_brute, guild_receptionist, adventurer_swordsman, adventurer_mage,
+              professor_fire, professor_water, professor_wind, professor_earth, professor_healing]
 
 EGG = [
     "......####......",

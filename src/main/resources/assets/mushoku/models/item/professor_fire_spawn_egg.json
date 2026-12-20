@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mushoku:item/professor_fire_spawn_egg"
+  }
+}

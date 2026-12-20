@@ -183,7 +183,7 @@ public final class MushokuClient implements ClientModInitializer {
 
 		// Le sort d'un parchemin, et s'il est à la portée du lecteur.
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-			if (!stack.is(MkItems.SPELL_SCROLL)) {
+			if (!stack.is(MkItems.SPELL_SCROLL) && !stack.is(MkItems.SPELL_TOME)) {
 				return;
 			}
 			String author = stack.get(com.ajustor.mushoku.registry.MkComponents.SCROLL_AUTHOR);
@@ -208,6 +208,10 @@ public final class MushokuClient implements ClientModInitializer {
 					}
 				}
 				return;
+			}
+			if (stack.is(MkItems.SPELL_TOME)) {
+				lines.add(1, Component.translatable("academy.mushoku.tome_tooltip").withStyle(ChatFormatting.DARK_GRAY,
+						ChatFormatting.ITALIC));
 			}
 			SpellBookItem.scrollSpell(stack).ifPresent(spell -> {
 				lines.add(1, spell.displayName().copy().withColor(spell.element().color()));

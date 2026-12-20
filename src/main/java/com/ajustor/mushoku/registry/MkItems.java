@@ -25,6 +25,9 @@ public final class MkItems {
 	/** Un parchemin de sort : il enseigne un sort, et se consume. */
 	public static final Item SPELL_SCROLL = register("spell_scroll", p -> new SpellBookItem(false, p),
 			new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+	/** Un tome de sort, rangé dans les bibliothèques de l'académie : il enseigne un sort, et reste. */
+	public static final Item SPELL_TOME = register("spell_tome", p -> new SpellBookItem(false, false, p),
+			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 	/** Un parchemin vierge : on y transcrit, depuis son grimoire, un sort qu'on maîtrise. */
 	public static final Item BLANK_SCROLL = register("blank_scroll", Item::new, new Item.Properties().stacksTo(64));
 	/** Un éclat de pierre magique : le mana cristallisé. */
@@ -115,6 +118,13 @@ public final class MkItems {
 		return stack;
 	}
 
+	/** Le tome qui enseigne ce sort. */
+	public static ItemStack tome(Spell spell) {
+		ItemStack stack = new ItemStack(SPELL_TOME);
+		stack.set(MkComponents.SCROLL_SPELL, spell.id());
+		return stack;
+	}
+
 	public static void register() {
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, TAB, FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.mushoku.mushoku"))
@@ -158,6 +168,9 @@ public final class MkItems {
 					MkBeasts.eggs().values().forEach(output::accept);
 					for (Spell spell : Spells.all()) {
 						output.accept(scroll(spell));
+					}
+					for (Spell spell : Spells.all()) {
+						output.accept(tome(spell));
 					}
 				})
 				.build());
