@@ -3,7 +3,12 @@ package com.ajustor.mushoku.client.compat;
 import com.ajustor.hearthborn.client.api.HearthbornClientApi;
 import com.ajustor.mushoku.client.screen.RaceScreen;
 import com.ajustor.mushoku.registry.MkAttachments;
+import com.ajustor.mushoku.character.CharacterEntity;
+import com.ajustor.mushoku.client.character.CharacterModel;
+import com.ajustor.mushoku.client.character.CharacterRenderState;
+import com.ajustor.mushoku.client.character.CharacterRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 
 import java.util.function.BooleanSupplier;
 
@@ -20,5 +25,14 @@ public final class HearthbornClientCompat {
 			return raceScreenPending.getAsBoolean() || mc.gui.screen() instanceof RaceScreen
 					|| mc.player != null && mc.player.getAttached(MkAttachments.RACE) == null;
 		});
+	}
+
+	/** Le ventre de Hearthborn sur le modèle d'un personnage du roman, peint avec sa propre texture. */
+	public static RenderLayer<CharacterRenderState, CharacterModel> bellyLayer(CharacterRenderer renderer, int width, int height) {
+		return HearthbornClientApi.bellyLayer(renderer, renderer::getTextureLocation, width, height);
+	}
+
+	public static void extractBelly(CharacterEntity entity, CharacterRenderState state) {
+		HearthbornClientApi.extractBelly(entity, state);
 	}
 }
