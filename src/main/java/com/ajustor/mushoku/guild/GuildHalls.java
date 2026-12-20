@@ -60,15 +60,20 @@ public final class GuildHalls {
 
 	/** Ajoute une pièce au pool, avec le poids du hall, une seule fois. */
 	public static void add(StructureTemplatePool pool, StructurePoolElement element) {
+		add(pool, element, WEIGHT);
+	}
+
+	/** Ajoute une pièce au pool, avec ce poids, une seule fois. */
+	public static void add(StructureTemplatePool pool, StructurePoolElement element, int weight) {
 		StructureTemplatePoolAccessor access = (StructureTemplatePoolAccessor) pool;
 		String name = element.toString();
 		if (access.mushoku$rawTemplates().stream().anyMatch(p -> p.getFirst().toString().equals(name))) {
 			return;
 		}
 		List<Pair<StructurePoolElement, Integer>> raw = new ArrayList<>(access.mushoku$rawTemplates());
-		raw.add(Pair.of(element, WEIGHT));
+		raw.add(Pair.of(element, weight));
 		access.mushoku$setRawTemplates(raw);
-		for (int i = 0; i < WEIGHT; i++) {
+		for (int i = 0; i < weight; i++) {
 			access.mushoku$templates().add(element);
 		}
 	}

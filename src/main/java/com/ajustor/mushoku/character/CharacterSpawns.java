@@ -109,6 +109,8 @@ public final class CharacterSpawns {
 			case MIGURD, DEMON_WARRIOR, DEMON_BRUTE -> false;
 			// La guilde vit dans son hall, placé avec lui.
 			case GUILD_RECEPTIONIST, ADVENTURER_SWORDSMAN, ADVENTURER_MAGE -> false;
+			// Les professeurs vivent dans l'académie ou l'école de magie, placés avec elles.
+			case PROFESSOR_FIRE, PROFESSOR_WATER, PROFESSOR_WIND, PROFESSOR_EARTH, PROFESSOR_HEALING -> false;
 		};
 	}
 }

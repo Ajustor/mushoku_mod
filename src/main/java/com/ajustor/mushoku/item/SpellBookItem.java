@@ -24,7 +24,8 @@ import java.util.Optional;
 
 /**
  * Ce qui enseigne des sorts : le manuel de magie (les sorts débutants, comme celui que Rudeus lisait
- * enfant) et les parchemins (un sort chacun). On lit, on apprend ; le parchemin se consume.
+ * enfant), les parchemins (un sort chacun) et les tomes des bibliothèques de l'académie (un sort chacun). On
+ * lit, on apprend ; le manuel et le parchemin se consument, le tome reste : on le range, on le prête.
  * <p>
  * On n'apprend pas un sort au-dessus de son niveau : pour un sort intermédiaire, il faut avoir une
  * maîtrise de 50 dans un sort débutant de la même école, et ainsi de suite.
@@ -33,10 +34,29 @@ public class SpellBookItem extends Item {
 	public static final float PREREQUISITE_MASTERY = 50;
 
 	private final boolean textbook;
+	private final boolean consumed;
 
 	public SpellBookItem(boolean textbook, Properties properties) {
+		this(textbook, true, properties);
+	}
+
+	/** Un livre qui enseigne ; s'il n'est pas consommé, on peut le relire ou le prêter (les tomes). */
+	public SpellBookItem(boolean textbook, boolean consumed, Properties properties) {
 		super(properties);
 		this.textbook = textbook;
+		this.consumed = consumed;
+	}
+
+	/** Le tome porte le nom de son sort : sur une étagère, on doit savoir lequel prendre. */
+	@Override
+	public Component getName(ItemStack stack) {
+		if (!textbook && !consumed) {
+			Optional<Spell> spell = scrollSpell(stack);
+			if (spell.isPresent()) {
+				return Component.translatable("item.mushoku.spell_tome.named", spell.get().displayName());
+			}
+		}
+		return super.getName(stack);
 	}
 
 	public static Optional<Spell> scrollSpell(ItemStack stack) {
@@ -83,8 +103,10 @@ public class SpellBookItem extends Item {
 				1f, 1f);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE,
 				SoundSource.PLAYERS, 1f, 1.2f);
-		// Le manuel, comme un parchemin, se consume une fois lu.
-		stack.consume(1, player);
+		// Le manuel, comme un parchemin, se consume une fois lu ; le tome d'une bibliothèque reste.
+		if (consumed) {
+			stack.consume(1, player);
+		}
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

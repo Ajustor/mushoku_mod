@@ -60,6 +60,23 @@ def scroll():
     return outline(img)
 
 
+def tome():
+    """Le tome de sort des bibliothèques de l'académie : reliure de cuir prune, coins dorés, une rune sur le plat."""
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 2, 12, 13], fill=(110, 40, 70, 255))      # couverture
+    d.rectangle([3, 2, 4, 13], fill=(75, 25, 48, 255))        # dos
+    d.rectangle([12, 3, 13, 13], fill=(235, 225, 200, 255))   # pages
+    for x, y in ((5, 3), (11, 3), (5, 12), (11, 12)):         # coins dorés
+        img.putpixel((x, y), (230, 190, 80, 255))
+    # La rune : un losange doré et son cœur clair.
+    for x, y in ((8, 5), (7, 6), (9, 6), (6, 7), (10, 7), (7, 8), (9, 8), (8, 9)):
+        img.putpixel((x, y), (240, 200, 90, 255))
+    img.putpixel((8, 7), (255, 240, 170, 255))
+    d.line([5, 11, 11, 11], fill=(150, 60, 95, 255))          # le titre gravé
+    return outline(img)
+
+
 def blank_scroll():
     """Le parchemin vierge : roulé, tenu par un cordon, prêt à recevoir un sort."""
     img = canvas()
@@ -169,6 +186,7 @@ def main():
     ITEMS.mkdir(parents=True, exist_ok=True)
     textbook().save(ITEMS / "magic_textbook.png")
     scroll().save(ITEMS / "spell_scroll.png")
+    tome().save(ITEMS / "spell_tome.png")
     blank_scroll().save(ITEMS / "blank_scroll.png")
     crystal().save(ITEMS / "magic_crystal.png")
     # Les bâtons sont des modèles 3D (blockbench/*.bbmodel) sur la palette staff_parts.png.

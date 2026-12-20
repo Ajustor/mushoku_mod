@@ -76,11 +76,43 @@ public enum NovelCharacter {
 	ADVENTURER_SWORDSMAN(b("adventurer_swordsman", 1.0f, 36, 6, WARRIOR).roles(VILLAGER).common().weapon(() -> Items.IRON_SWORD)),
 	/** Une mage d'une équipe d'aventuriers. */
 	ADVENTURER_MAGE(b("adventurer_mage", 0.95f, 28, 3, MAGE).roles(VILLAGER).common().weapon(() -> MkItems.WAND)
-			.combat(Spells.FIREBALL, Spells.STONE_BULLET));
+			.combat(Spells.FIREBALL, Spells.STONE_BULLET)),
+	// ---- L'académie de magie (dans l'académie ou l'école d'un village : pas d'apparition ailleurs) ----
+	/** Le professeur de feu : il enseigne toute l'école du feu, jusqu'au Flash Over. */
+	PROFESSOR_FIRE(b("professor_fire", 1.0f, 36, 3, MAGE).roles(MASTER, VILLAGER).common().weapon(() -> MkItems.RANOA_WAND)
+			.curriculum(Spells.FIREBALL, Spells.FLAME_BURST, Spells.FIRE_WALL, Spells.EXODUS_FLAME, Spells.FLASH_OVER)
+			.combat(Spells.FIREBALL, Spells.FLAME_BURST)),
+	/** La professeure d'eau. */
+	PROFESSOR_WATER(b("professor_water", 0.95f, 34, 3, MAGE).roles(MASTER, VILLAGER).common().weapon(() -> MkItems.RANOA_WAND)
+			.curriculum(Spells.WATER_BALL, Spells.WATERFALL, Spells.MIST, Spells.ICE_LANCE, Spells.FROST_NOVA, Spells.ELECTRIC,
+					Spells.CUMULONIMBUS, Spells.LIGHTNING)
+			.combat(Spells.WATER_BALL, Spells.ICE_LANCE)),
+	/** La professeure de vent, une elfe. */
+	PROFESSOR_WIND(b("professor_wind", 0.95f, 32, 3, MAGE).roles(MASTER, VILLAGER).common().weapon(() -> MkItems.RANOA_WAND)
+			.curriculum(Spells.AIR_SLASH, Spells.GALE, Spells.TORNADO, Spells.VIOLENT_STORM)
+			.combat(Spells.AIR_SLASH, Spells.GALE)),
+	/** Le professeur de terre, un nain. */
+	PROFESSOR_EARTH(b("professor_earth", 0.85f, 44, 4, MAGE).roles(MASTER, VILLAGER).common().weapon(() -> MkItems.RANOA_WAND)
+			.curriculum(Spells.STONE_BULLET, Spells.STONE_CANNON, Spells.EARTH_WALL, Spells.QUAGMIRE)
+			.combat(Spells.STONE_BULLET, Spells.STONE_CANNON)),
+	/** La professeure de soin : soins, barrières et purification. */
+	PROFESSOR_HEALING(b("professor_healing", 0.95f, 32, 2, MAGE).roles(MASTER, VILLAGER).common().weapon(() -> MkItems.HEALER_STAFF)
+			.curriculum(Spells.HEALING, Spells.DETOXIFICATION, Spells.MAGIC_SHIELD, Spells.GREATER_HEALING, Spells.HOLY_WARD,
+					Spells.DISTURB_MAGIC, Spells.SAINT_HEALING)
+			.combat(Spells.STONE_BULLET));
+
+	/** Les professeurs de l'académie, un par école. */
+	public static final List<NovelCharacter> PROFESSORS = List.of(PROFESSOR_FIRE, PROFESSOR_WATER, PROFESSOR_WIND, PROFESSOR_EARTH,
+			PROFESSOR_HEALING);
 
 	/** Le personnel du hall de la guilde, qui reste chez lui. */
 	public boolean guildStaff() {
 		return this == GUILD_RECEPTIONIST || this == ADVENTURER_SWORDSMAN || this == ADVENTURER_MAGE;
+	}
+
+	/** Un professeur de l'académie, qui reste dans sa salle de classe. */
+	public boolean professor() {
+		return PROFESSORS.contains(this);
 	}
 
 	/** Ce qu'un personnage peut être pour le joueur. */

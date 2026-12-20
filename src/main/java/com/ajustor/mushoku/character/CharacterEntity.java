@@ -454,8 +454,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 			say(player, c.key("graduate"));
 			com.ajustor.mushoku.registry.MkAdvancements.award(player, "graduate");
 			gift(player, com.ajustor.mushoku.magic.Theory.AMPLIFICATION);
-			// Zenith, guérisseuse, offre son bâton de soin ; les autres maîtres, la baguette de fin d'apprentissage.
-			net.minecraft.world.item.Item gift = c == NovelCharacter.ZENITH ? MkItems.HEALER_STAFF : MkItems.GRADUATION_WAND;
+			// Zenith, guérisseuse, offre son bâton de soin ; les professeurs, la baguette de l'université de Ranoa ;
+			// les autres maîtres, la baguette de fin d'apprentissage.
+			net.minecraft.world.item.Item gift = c == NovelCharacter.ZENITH ? MkItems.HEALER_STAFF
+					: c.professor() ? MkItems.RANOA_WAND : MkItems.GRADUATION_WAND;
 			if (!player.getInventory().add(new ItemStack(gift))) {
 				spawnAtLocation((ServerLevel) level(), new ItemStack(gift));
 			}
@@ -777,6 +779,10 @@ public class CharacterEntity extends PathfinderMob implements RangedAttackMob, M
 		// Le personnel de la guilde reste dans son hall : la réceptionniste derrière son comptoir.
 		if (!level().isClientSide() && !hasHome() && character().guildStaff()) {
 			setHomeTo(blockPosition(), character() == NovelCharacter.GUILD_RECEPTIONIST ? 1 : 4);
+		}
+		// Les professeurs restent devant leur classe.
+		if (!level().isClientSide() && !hasHome() && character().professor()) {
+			setHomeTo(blockPosition(), 2);
 		}
 		if (owner != null && !level().isClientSide() && tickCount % BOND_TICKS == 0 && !entityData.get(WAITING) && withOwner()) {
 			addBond(1);

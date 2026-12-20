@@ -48,7 +48,7 @@
 - Les animations dépendent du nom des os (`CharacterModel`) : tresses et cheveux, jupe, chapeau, cape,
   oreilles, queue, bras en plus. Il y a aussi la respiration et la pose d'incantation.
 - Rôles (`NovelCharacter`) :
-  - **maîtres** (Roxy, Zenith, Sylphie) : ils enseignent leur programme de sorts, un sort après l'autre,
+  - **maîtres** (Roxy, Zenith, Sylphie, Rudeus, et les cinq professeurs de l'académie) : ils enseignent leur programme de sorts, un sort après l'autre,
     quand le précédent atteint une maîtrise de 20 ;
   - **compagnons** (Paul, Aisha, Roxy, Ghislaine, Ruijerd, Eris, Sylphie) : accroupi + clic pour
     recruter, puis pour attendre ou suivre ;
@@ -101,6 +101,22 @@
 - Rangs F à S, gagnés avec les points des quêtes rendues (`guild/`).
 - Quêtes du jour (chasse ou récolte), trois au plus en cours, récompense en émeraudes. On peut les
   abandonner.
+
+### Académie de magie
+- La **grande académie** (`tools/academy.py`, structure `mushoku:magic_academy`) : rare, seule en plaine,
+  prairie ou forêt. Une tour d'entrée, un couloir, cinq salles de classe et une salle d'étude.
+- Un **professeur par école** (feu, eau, vent, terre, soin), chacun dans sa classe. Ils enseignent toute
+  leur école, jusqu'aux sorts Saint et Roi, comme les maîtres. À la fin du programme, ils offrent la
+  baguette de Ranoa. Le feu a enfin son maître.
+- La **bibliothèque** : des bibliothèques sculptées rangent un **tome** de chaque sort du mod, plus tous les
+  traités et le manuel. Il y a une colonne par école, sous la bannière de sa couleur.
+  - Le tome (`spell_tome`) enseigne son sort sans se consumer : on peut le relire, le prêter, le ranger.
+  - Les prérequis de maîtrise s'appliquent toujours : les sorts Saint et Roi restent à mériter.
+  - La liste des sorts est lue dans `Spells.java` : un nouveau sort entre dans la bibliothèque quand on
+    relance `tools/academy.py`.
+- L'**école de magie** des villages (`Academies`) : une salle de classe dans le style du village, un
+  professeur, et les tomes débutants et intermédiaires de son école.
+- Test : `AcademyTest`.
 
 ### Théorie de la magie
 - Dix **traités** (`Theory`, `TheoryBookItem`, `tools/theory_books.py`) qui s'ouvrent dans le lecteur de
@@ -315,6 +331,8 @@
   - `SwordWheelTest` : enseignement, techniques, Flux, roue rangée, tout gardé à la mort.
   - `TheoryTest` : la création de sort bloquée sans la théorie, puis acceptée.
   - `GuildTest` : l'inscription, puis une quête prise et rendue.
+  - `AcademyTest` : écoles des villages, académie et professeurs, chaque sort dans la bibliothèque, tome
+    relu sans se consumer, sort saint refusé, professeur de feu.
   - `DemonContinentTour` : une capture de chaque biome.
   - `CharacterScreenshots` prend des captures de chaque personnage (face, profil, dos) et des bâtons.
   - `CharacterFeatures` vérifie le commerce, l'œil, les familiers, la perturbation, la résurrection de
